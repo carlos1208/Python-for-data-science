@@ -1,0 +1,10 @@
+{
+  "name": "aldrun-herramientas",
+  "private": true,
+  "type": "module",
+  "description": "Solo para regenerar lib/three.js y modelos/*.js; el juego no las necesita",
+  "scripts": {
+    "three": "esbuild three-entrada.js --bundle --minify --format=iife --global-name=THREE --target=es2021 --legal-comments=inline --outfile=../lib/three.js"
+  },
+  "devDependencies": { "three": "0.188.0", "esbuild": "*", "@gltf-transform/core": "*", "@gltf-transform/extensions": "*", "meshoptimizer": "*", "sharp": "*" }
+}

@@ -1,0 +1,120 @@
+// Modelos 3D: descodifica los paquetes de modelos/, los repinta por zonas y los anima. No sabe nada de las reglas del juego.
+const MODELOS = (() => {
+  const J = new Map(), espera = {};
+  return {
+    add(j, b64) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); for (const k in j) J.set(k, Object.assign(j[k], { buf: u.buffer, id: k })); },
+    pon(k, m) { J.set(k, Object.assign(m, { id: k })); }, get: k => J.get(k),
+    carga: n => espera[n] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = `modelos/${n}.js`; s.onload = () => { s.remove(); ok(); }; s.onerror = () => { delete espera[n]; no(Error('No se pudo cargar ' + n)); }; document.head.append(s); }),
+  };
+})();
+
+// ---- Color ----
+const rgbDe = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, hexDe = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+const mezcla = (a, b, k) => { const p = rgbDe(a), q = rgbDe(b); return hexDe(p.map((v, i) => v + (q[i] - v) * k)); }, claro = (h, k) => mezcla(h, '#ffffff', k), oscuro = (h, k) => mezcla(h, '#140a28', k);
+// Repinta conservando el degradado: luces hacia el blanco, sombras más frías.
+function repinta(c, l, m) { const k = l / Math.max(1, m); if (k >= 1) { const t = Math.min(.75, (k - 1) * .85); return c.map(v => v + (255 - v) * t); } return [c[0] * k ** 1.2, c[1] * k ** 1.12, c[2] * k ** .85]; }
+
+// Códigos de superficie que lleva cada vértice: 0 mate, 1 metal, 2 luz propia, 3 pulido, 4 hoja (la mueve el viento), 5 cristal con luz suave
+const GEO = new Map();
+function geoDe(m, partes, tinta = {}, cod = () => 0, clave) {
+  if (clave && GEO.has(clave)) return GEO.get(clave);
+  if (m.hace) { const o = m.hace(tinta, cod); if (clave) GEO.set(clave, o); return o; }
+  const P = partes.map(k => m.g[k]).filter(Boolean), nv = P.reduce((a, g) => a + g.v, 0), ni = P.reduce((a, g) => a + g.i, 0), sk = !!m.b;
+  const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint8Array(nv * 4), ix = new (nv > 65535 ? Uint32Array : Uint16Array)(ni), ji = sk && new Uint8Array(nv * 4), jw = sk && new Uint8Array(nv * 4), memo = new Map(); let v0 = 0, i0 = 0;
+  for (const k0 of partes) {
+    const g = m.g[k0]; if (!g) continue;
+    const B = m.buf, p = new Uint16Array(B, g.o[0], g.v * 3), n = new Int8Array(B, g.o[1], g.v * 3), c = new Uint8Array(B, g.o[2], g.v * 4), k = g.s / 65535;
+    for (let i = 0; i < g.v; i++) {
+      const v = v0 + i, q = i * 4; for (let z = 0; z < 3; z++) { pos[v * 3 + z] = g.l[z] + p[i * 3 + z] * k; nor[v * 4 + z] = n[i * 3 + z]; }
+      const cl = c[q], inf = m.c[cl] || [128], nom = inf[1] ?? cl, t = tinta[k0 + ':' + nom] || tinta[nom]; let r = [c[q + 1], c[q + 2], c[q + 3]];
+      if (t) { let b = memo.get(t); if (!b) memo.set(t, b = rgbDe(t)); r = repinta(b, .3 * r[0] + .59 * r[1] + .11 * r[2], inf[0]); } col.set(r, v * 4); col[v * 4 + 3] = cod(nom);
+    }
+    ix.set(new Uint16Array(B, g.o[3], g.i).map(x => x + v0), i0); if (sk) { ji.set(new Uint8Array(B, g.o[4], g.v * 4), v0 * 4); jw.set(new Uint8Array(B, g.o[5], g.v * 4), v0 * 4); } v0 += g.v; i0 += g.i;
+  }
+  const o = new THREE.BufferGeometry(), at = (k, a, n, z) => o.setAttribute(k, new THREE.BufferAttribute(a, n, z)); at('position', pos, 3); at('normal', nor, 4, true); at('aCol', col, 4, true); if (sk) { at('skinIndex', ji, 4); at('skinWeight', jw, 4, true); } o.setIndex(new THREE.BufferAttribute(ix, 1));
+  if (clave) GEO.set(clave, o); return o;
+}
+
+// ---- Material único del juego: luz física + color por vértice, contraluz, destello de golpe, disolución y capa de nieve, musgo o ceniza ----
+const RELOJ = { value: 0 }, CIMA = { value: new THREE.Color(1, 1, 1) }, CIMAK = { value: 0 }, VIENTO = { value: 1 };
+function material({ hoja = 0, cima = 0, std = {}, rim = 0, brizna = 0 } = {}) { // brizna: la cara de atrás no invierte la luz
+  const u = { uT: RELOJ, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uRim: { value: new THREE.Color(1, .95, .85) }, uRimK: { value: rim }, uAlfa: { value: 1 }, uLuz: { value: 1.7 }, uCima: CIMA, uCimaK: cima ? CIMAK : { value: 0 }, uViento: VIENTO };
+  const m = new THREE.MeshStandardMaterial({ roughness: .82, metalness: 0, ...std }); m.userData.u = u; m.customProgramCacheKey = () => 'aldrun' + hoja + brizna;
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aCol;varying vec4 vC;varying vec4 vI;uniform float uT,uViento;\n#ifdef USE_INSTANCING\nattribute vec4 aIns;\n#endif').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vC=aCol;vI=vec4(1.);
+      #ifdef USE_INSTANCING
+      vI=aIns;
+      #endif
+      ${hoja ? `if(aCol.a*255.>3.5&&aCol.a*255.<4.5){vec3 w=(modelMatrix*vec4(transformed,1.)).xyz;
+      #ifdef USE_INSTANCING
+      w=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+      #endif
+      float f=uT*1.7+w.x*.55+w.z*.75;transformed.xz+=vec2(sin(f+position.y*1.2),cos(f*.83+position.x*1.5))*.036*uViento*min(position.y,2.4);}` : ''}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vC;varying vec4 vI;uniform vec4 uFlash;uniform vec3 uRim,uCima;uniform float uRimK,uAlfa,uLuz,uCimaK;\nfloat b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}\nfloat b4(vec2 a){return b2(.5*a)*.25+b2(a);}')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat alf=uAlfa*vI.a;if(alf<.995&&b4(gl_FragCoord.xy)>=alf)discard;float cod=floor(vC.a*255.+.5);diffuseColor.rgb*=pow(vC.rgb,vec3(2.2))*vI.rgb;')
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>' + (brizna ? '\nnormal=normalize(vNormal);nonPerturbedNormal=normal;' : ''))
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif(cod==1.)roughnessFactor=.36;else if(cod==3.||cod==5.)roughnessFactor=.18;')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(cod==1.)metalnessFactor=.72;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float arr=smoothstep(.35,.75,inverseTransformDirection(normal,viewMatrix).y);if(cod!=2.&&cod!=5.)diffuseColor.rgb=mix(diffuseColor.rgb,uCima,arr*uCimaK);
+        if(cod==2.)totalEmissiveRadiance+=diffuseColor.rgb*uLuz;if(cod==5.)totalEmissiveRadiance+=diffuseColor.rgb*.75;
+        float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);totalEmissiveRadiance+=uRim*fr*uRimK*(.35+.65*arr)+uFlash.rgb*uFlash.a;`);
+  };
+  return m;
+}
+
+// ---- Personaje animado ----
+const CLIPS = new Map();
+function clipsDe(m) {
+  let o = CLIPS.get(m.id); if (o) return o; o = {};
+  for (const k in m.a || {}) {
+    const [d, tr] = m.a[k], T = []; for (const [b, t, n, off] of tr) {
+      const name = m.b[b][0], times = n === 1 ? [0] : Float32Array.from({ length: n }, (_, i) => d * i / (n - 1)); let val;
+      if (Array.isArray(off)) val = off; else if (t === 1) { const a = new Int16Array(m.buf, off, n * 4); val = Float32Array.from(a, x => x / 32767); } else val = new Float32Array(m.buf, off, n * 3);
+      T.push(new (t === 1 ? THREE.QuaternionKeyframeTrack : THREE.VectorKeyframeTrack)(name.replace(/[.[\]:/\s]/g, '_') + ['.position', '.quaternion', '.scale'][t], times, val, undefined));
+    }
+    o[k] = new THREE.AnimationClip(k, d, T);
+  }
+  CLIPS.set(m.id, o); return o;
+}
+const ESCALA = 1.14; // tamaño de los personajes respecto a la casilla
+class Actor { // look: {m modelo, p piezas, t tinta, k códigos, h alto, y vuelo, alt equivalencias de animación}
+  constructor(look) {
+    this.look = look; this.g = new THREE.Group(); this.c = new THREE.Group(); this.g.add(this.c); const m = this.m = MODELOS.get(look.m); if (!m) throw Error('Falta el modelo ' + look.m);
+    this.B = {}; const B = m.b.map(([n, p, ...v]) => { const b = new THREE.Bone(); b.name = n.replace(/[.[\]:/\s]/g, '_'); b.position.set(v[0], v[1], v[2]); b.quaternion.set(v[3], v[4], v[5], v[6]); b.scale.set(v[7], v[8], v[9]); this.B[n] = b; return b; });
+    m.b.forEach(([, p], i) => (p < 0 ? this.c : B[p]).add(B[i])); const ib = m.ibm ||= new Float32Array(m.buf.slice(m.ib, m.ib + m.j.length * 64));
+    const sk = new THREE.Skeleton(m.j.map(i => B[i]), m.j.map((_, i) => new THREE.Matrix4().fromArray(ib, i * 16)));
+    const cod = n => { const k = look.k && look.k[n]; return k ?? (typeof n === 'string' ? /Eye|^Black$/.test(n) ? 3 : /Horn|Teeth|Beak/.test(n) ? 3 : 0 : CODKK[n] || 0); };
+    this.mat = material({ rim: look.rim ?? .55, std: look.std }); if (look.luz) this.mat.userData.u.uLuz.value = look.luz; this.u = this.mat.userData.u;
+    this.mesh = new THREE.SkinnedMesh(geoDe(m, look.p || Object.keys(m.g || {}), look.t, cod, look.key || JSON.stringify([look.m, look.p, look.t, look.k])), this.mat); this.mesh.bind(sk, new THREE.Matrix4()); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = !look.std; this.c.add(this.mesh);
+    const b0 = look.b0 ?? m.h[0], h0 = look.h0 || m.h[1] - b0; this.s = (look.h || 1.5) * ESCALA / h0; this.alto = (look.h || 1.5) * ESCALA + (look.y || 0); this.c.scale.setScalar(this.s); this.y0 = (look.y || 0) - b0 * this.s; this.c.position.y = this.y0;
+    this.hs = Object.entries(look.hs || {}).filter(([n]) => this.B[n]).map(([n, v]) => [this.B[n], ...(Array.isArray(v) ? v : [v, v, v])]);
+    this.mx = new THREE.AnimationMixer(this.c); this.cl = clipsDe(m); this.act = null; this.t = Math.random() * 9; this.rot = 0; this.ang = 0; this.recto = []; this.fijos = []; if (look.extra) look.extra(this); this.base('idle', 0); this.asienta();
+  }
+  asienta() { // tras cambiar proporciones: pies en el suelo y objetos de la mano derechos
+    const v = new THREE.Vector3(), bajo = () => { this.c.updateMatrixWorld(true); return Math.min(...Object.values(this.B).map(b => b.getWorldPosition(v).y)); }; this.mx.update(0);
+    if (this.hs.length) { const a = bajo(); this.proporcion(); this.y0 += (a - bajo()) * (this.look.y ? 0 : 1); this.c.position.y = this.y0; }
+    this.c.updateMatrixWorld(true); for (const [o, q] of this.recto) o.quaternion.copy(o.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q));
+    for (const [o, m] of this.fijos) { o.matrix.copy(o.parent.matrixWorld).invert().multiply(m); o.matrix.decompose(o.position, o.quaternion, o.scale); }
+  }
+  proporcion() { for (const [b, x, y, z] of this.hs) b.scale.set(x, y, z); }
+  nombre(n) { const a = this.look.alt && this.look.alt[n]; if (a && this.cl[a]) return a; if (this.cl[n]) return n; const s = { run: 'walk', walk: 'idle', cast: 'attack', attack: 'cast', combat: 'idle', punch: 'attack' }[n]; return s ? this.nombre(s) : null; }
+  base(n, f = .18) { // animación de fondo en bucle
+    n = this.nombre(n) || 'idle'; if (this.bn === n) return; this.bn = n; const a = this.mx.clipAction(this.cl[n]); a.reset(); a.setLoop(THREE.LoopRepeat); a.setEffectiveWeight(1); a.setEffectiveTimeScale(1); if (n === 'idle') a.time = this.t % a.getClip().duration; a.play();
+    if (this.ba && this.ba !== a) this.ba.crossFadeTo(a, f, false); else if (f) a.fadeIn(f); this.ba = a;
+  }
+  una(n, { v = 1, f = .1, queda = 0 } = {}) { // animación de una sola vez; devuelve su duración en segundos
+    n = this.nombre(n); if (!n) return 0; const a = this.mx.clipAction(this.cl[n], undefined); if (a === this.ba) return .3; if (this.oa && this.oa !== a) this.oa.fadeOut(f);
+    a.reset(); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.setEffectiveTimeScale(v); a.setEffectiveWeight(1); a.fadeIn(f); a.play(); this.oa = a; const d = a.getClip().duration / v; this.fin = queda ? 1e9 : this.reloj + d - .16; if (this.ba) { this.ba.fadeOut(f); } return d;
+  }
+  suelta(f = .18) { if (!this.oa) return; this.oa.fadeOut(f); this.oa = null; if (this.ba) { this.ba.reset(); this.ba.fadeIn(f); this.ba.play(); } }
+  reloj = 0;
+  update(dt) {
+    this.reloj += dt; if (this.oa && this.reloj > this.fin) this.suelta(); this.mx.update(dt); if (this.hs.length) this.proporcion();
+    let d = this.rot - this.ang; d = Math.atan2(Math.sin(d), Math.cos(d)); this.ang += d * Math.min(1, dt * 14); this.g.rotation.y = this.ang; if (this.look.y) this.c.position.y = this.y0 + Math.sin(this.reloj * 2.1 + this.t) * .05;
+    if (this.tick) this.tick(dt, this.reloj);
+  }
+  libera() { this.g.removeFromParent(); this.mat.dispose(); this.mesh.skeleton.dispose(); this.mx.stopAllAction(); if (this.alLiberar) this.alLiberar(); }
+}
