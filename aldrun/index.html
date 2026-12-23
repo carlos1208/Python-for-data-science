@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Crónicas de Aldrún</title>
+<meta name="claude:search" content="Juego de rol táctico por turnos en español, de estilo parecido a Dofus. Se crea un héroe entre diez clases, se exploran diez regiones isométricas y se combate en una cuadrícula con puntos de acción y de movimiento. Tiene equipo, forja, misiones, mazmorras con jefe, grupo de hasta tres héroes y progresión hasta el nivel 200. Dibujos vectoriales coloridos.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="Tablero de juego"></canvas>
+
+<section id="title">
+  <h1>Crónicas de Aldrún</h1>
+  <p>Diez clases, diez regiones y doscientos niveles de combate táctico por turnos.</p>
+  <div id="titlebtns"></div>
+  <small id="cloudmsg"></small>
+</section>
+
+<div id="hud" hidden>
+  <header id="top">
+    <div id="place"><b id="pname"></b><span id="psub"></span></div>
+    <div id="line" aria-label="Orden de turnos"></div>
+    <div id="mini" aria-label="Mapa de la región"></div>
+  </header>
+  <div id="chal" hidden></div>
+  <footer id="bar"></footer>
+</div>
+
+<div id="tip" hidden></div>
+<div id="toasts" role="status"></div>
+<div id="veil" hidden><div id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle"><header><h2 id="ptitle"></h2><button id="pclose" aria-label="Cerrar">×</button></header><div id="pbody"></div></div></div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
