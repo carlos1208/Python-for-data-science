@@ -54,7 +54,7 @@ CLASE({
       sp: [
         S('Luz guardiana', 3, [0, 6], [H(4.6, { rec: 1.1 })], { todo: 5, min: 1, pt: 2, ico: 'hand-of-god', vfx: ['cura', 'luz'], d: 'Gasta todo tu Honor: cada punto hace la cura mucho mayor.' }),
         S('Consagración', 3, [0, 4], [ZONE('glyph', 2, 3, [H(2), D('*', 1.5)])], { nl: 1, cd: 3, ico: 'sun-radiations', vfx: ['zona', 'luz'], d: 'Tierra sagrada: cura a quien empiece ahí su turno si es de los tuyos, y quema a los demás.' }),
-        S('Escudo de fe', 2, [0, 6], [SH(4.5, 2), PON('regeneracion', 2, 3)], { cd: 2, gana: 1, ico: 'healing-shield', vfx: ['escudo', 'luz'], d: 'Escudo ahora y vida poco a poco después.' }),
+        S('Escudo de fe', 2, [0, 6], [SH(3.6, 2), PON('regeneracion', 2, 3)], { cd: 2, gana: 1, ico: 'healing-shield', vfx: ['escudo', 'luz'], d: 'Escudo ahora y vida poco a poco después.' }),
         S('Milagro', 6, [0, 0], [H(6.5), QUITA('malos', 3), SH(4, 2)], { a: ['c', 6], cd: 5, val: (f, u) => { const n = f.aliados(u, 6).filter(w => !w.owner && w.hp < w.mhp * .6).length; return n > 1 ? 9 : n ? 4 : -4; }, ico: 'angel-wings', vfx: ['cura', 'luz', { clip: 'summon' }], d: 'Cura a todo el grupo, lo limpia de males y lo cubre de luz.' }),
       ],
     },

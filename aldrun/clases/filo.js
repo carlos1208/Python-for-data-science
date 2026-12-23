@@ -93,7 +93,7 @@
       [ // 170: maestría de cada senda
         { asesino: TAL('Golpe maestro', 'Al acecho suma un 70 % de daño en vez de un 40 %.', 'executioner-hood', { inicio(f, u) { u.mem.maestro = 1; } }),
           ponzonero: TAL('Destilado puro', 'El Veneno que dejan sus golpes hace un 25 % más de daño.', 'chemical-tank', { inicio(f, u) { u.mem.destilado = 1; } }),
-          danzante: TAL('Paso a dos', 'Contradanza cura un 40 % más.', 'ballerina-shoes', { hech: { 'Contradanza': s => ({ ...s, fx: s.fx.map(q => q.k === 'heal' ? { ...q, recv: q.recv * 1.4 } : q) }) } }) },
+          danzante: TAL('Paso a dos', 'Contradanza cura un 20 % más.', 'ballerina-shoes', { hech: { 'Contradanza': s => ({ ...s, fx: s.fx.map(q => q.k === 'heal' ? { ...q, recv: q.recv * 1.2 } : q) }) } }) },
         { asesino: TAL('Último aliento', 'Degollar pega un 40 % más a quien tenga menos del 40 % de la vida.', 'decapitation', { hech: { 'Degollar': s => ({ ...s, fx: [{ ...s.fx[0], rem: [40, 40] }] }) } }),
           ponzonero: TAL('Plaga', 'Contagio alcanza 2 casillas más y deja 1 de Veneno al objetivo antes de repartirlo.', 'plague-doctor-profile', { inicio(f, u) { u.mem.plaga = 1; }, hech: { 'Contagio': s => ({ ...s, fx: [s.fx[0], PON('veneno', 1, 3), s.fx[1]] }) } }),
           danzante: TAL('Público entregado', 'Burla alcanza 2 casillas más y da 2 de Combo.', 'jester-hat', { hech: { 'Burla': s => ({ ...s, a: ['c', 5], gana: 2 }) } }) },

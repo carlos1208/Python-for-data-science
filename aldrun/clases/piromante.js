@@ -1,17 +1,110 @@
-// Clase piromante
-CLASE({ id: 'piromante', n: 'Piromante', els: ['f', 't'], col: '#e2612d', dif: 1,
-  d: 'Áreas enormes de fuego. Pega muchísimo, pero se rompe con facilidad.',
-  pas: { n: 'Brasas', d: 'Sus golpes de fuego queman otro 20 % del daño en el turno siguiente.', ico: 'star-swirl', golpe(f, u, c) { if (c.e === 'f' && !c.w.dead) f.pon(u, c.w, 'quemado', 1, 1, { v: (c.d + c.abs) * .2 }); } },
-  sp: [
-    S('Chispa', 3, [1, 6], [D('f', 2.9)]),
-    S('Escoria fundida', 4, [1, 4], [D('t', 4.4)], { pt: 2 }),
-    S('Llamarada', 4, [1, 5], [D('f', 3.3)], { a: ['x', 1], pt: 2 }),
-    S('Capa de humo', 2, [0, 0], [SH(5, 2, ME), PUSH(2)], { a: ['c', 1], cd: 3 }),
-    S('Círculo ígneo', 3, [1, 6], [ZONE('glyph', 2, 3, [D('f', 2.6)])], { cd: 3, nl: 1 }),
-    S('Combustión', 2, [0, 0], [B('dp', 35, 2, ME)], { cd: 4 }),
-    S('Lengua de dragón', 4, [1, 1], [D('f', 4.8)], { a: ['l', 4], pt: 1, lin: 1 }),
-    S('Erupción', 4, [1, 6], [D('t', 3.9), RPM(1)], { a: ['c', 1], pt: 1, nl: 1 }),
-    S('Meteoro', 5, [2, 8], [D('f', 5.8)], { a: ['c', 3], cd: 2, nl: 1 }),
-    S('Corazón del sol', 6, [0, 7], [D('f', 8.6), DOT('f', 2, 2)], { a: ['c', 3], cd: 3 }),
-  ],
-});
+// Piromante: mago de fuego. Recurso: Calor (lo dan sus llamas; lo gastan los hechizos grandes y, si se llena, entra en ignición).
+{
+  const arde = (f, u, w, k = 1) => f.pon(u, w, 'quemado', k, 2);
+  CLASE({
+    id: 'piromante', n: 'Piromante', els: ['f', 't'], col: '#e2612d', dif: 2,
+    d: 'Juega con el fuego y con su propio Calor. Prende a los enemigos, los hace estallar y camina siempre al borde de la ignición.',
+    rec: { n: 'Calor', max: 8, ico: 'burning-embers', c: '#ff8a3c', val: .28, d: 'Se gana al lanzar fuego. Lo gastan los hechizos grandes. Si empiezas el turno con el Calor lleno entras en ignición y lo pierdes todo.' },
+    pas: {
+      n: 'Sangre ardiente', ico: 'burning-passion', d: 'Sus golpes dejan 1 de Quemado, y hace un 2 % más de daño por cada punto de Calor. Si empieza su turno con el Calor lleno entra en ignición: lo pierde todo y estalla sobre los enemigos a 2 casillas.',
+      dano: (f, u, c) => 2 * Math.max(u.rec, c.gastado || 0), golpe(f, u, c) { arde(f, u, c.w); },
+      turno(f, u) {
+        if (!u.recMax || u.rec < u.recMax) return; f.gasta(u, 99); u.mem.ignicion = f.round; f.texto(u, '¡Ignición!', '#ffa94d'); f.ev.push({ t: 'boom', x: u.x, y: u.y, n: 2, e: 'f' });
+        for (const w of f.enemigos(u, 2)) { f.pega(u, w, 2.6); arde(f, u, w, 2); }
+        if (u.esp === 'magma') f.shield(u, u.mhp * .12, 2, u); else if (u.esp === 'fenix') for (const w of f.aliados(u, 4)) f.cura(u, w, 2.4);
+      },
+    },
+    estados: {
+      pluma: { n: 'Pluma de fénix', ico: 'feather', c: '#ffb45a', t: 3, v: 25, val: 1.4, d: 'Si un golpe fuera a matarlo, la pluma arde y lo levanta con parte de su vida.', salva(f, u, c, b) { f.quita(u, 'pluma'); u.hp = 1; f.texto(u, '¡Pluma de fénix!', '#ffb45a'); f.heal(u, u.mhp * b.v / 100, b.src, { sec: 1 }); } },
+    },
+    sp: [
+      S('Chispa', 3, [1, 6], [D('*', 2.4)], { gana: 1, ico: 'fireball', vfx: ['tiro', '*', { obj: 'bola' }], d: 'La llama más pequeña enciende el bosque.' }),
+      S('Llamarada', 4, [1, 5], [D('*', 2.6)], { a: ['x', 1], pt: 1, gana: 2, ico: 'fire-wave', vfx: ['tiro', '*', { obj: 'bola', gran: 1.5 }], d: 'Da mucho Calor y prende a todos los que pilla en cruz.' }),
+      S('Cortina de humo', 2, [0, 0], [SH(3.4, 2, { self: 1, rec: .6 }), PUSH(2)], { a: ['c', 1], todo: 3, min: 0, cd: 3, val: (f, u) => f.enemigos(u, 1).length ? .6 : 0, ico: 'heat-haze', vfx: ['humareda', 't'], d: 'Suelta hasta 3 de Calor en forma de humo: te cubre y aparta a quien tengas pegado.' }),
+      S('Círculo ígneo', 3, [1, 6], [ZONE('glyph', 2, 3, [D('*', 1.5), PON('quemado', 1, 2)])], { nl: 1, cd: 3, gana: 1, ico: 'fire-ring', vfx: ['zona', '*'], d: 'Un corro de llamas en el suelo. Quien empiece ahí su turno sale ardiendo.' }),
+      S('Combustión', 2, [1, 7], [FN((f, u, w) => { const k = f.quita(w, 'quemado'); if (!k) return; f.ev.push({ t: 'boom', x: w.x, y: w.y, n: 1, e: 'f' }); f.pega(u, w, .9 * k); for (const q of f.enemigos(u)) if (q !== w && dist(q, w) === 1) f.pega(u, q, .4 * k); if (u.mem.cauteriza) f.heal(u, u.mhp * .015 * k, u, { sec: 1 }); }, { foe: 1, val: (f, u, w) => { const k = f.est(w, 'quemado'); return k < 2 ? 0 : k * (.7 + .4 * f.enemigos(u).filter(q => q !== w && dist(q, w) === 1).length); } })], { pt: 1, ico: 'burn', vfx: ['brote', '*', { gran: 1.2 }], d: 'Todo el Quemado del objetivo estalla de golpe y salpica a los que tenga al lado.' }),
+      S('Lengua de dragón', 4, [1, 1], [D('*', 2.8, { con: 'quemado', cada: 6 })], { a: ['l', 5], lin: 1, pt: 1, gana: 1, ico: 'dragon-breath', vfx: ['linea', '*', { clip: 'cast' }], d: 'Un aliento en línea recta. Duele más a quien ya arde.' }),
+      S('Erupción', 4, [1, 6], [D('*', 2.6), PUSH(2)], { a: ['c', 1], nl: 1, cd: 2, gana: 1, ico: 'volcano', vfx: ['brote', '*', { gran: 1.5 }], d: 'El suelo revienta y lanza a los enemigos hacia fuera.' }),
+      S('Meteoro', 5, [2, 8], [D('*', 3, { rec: .32 }), PON('quemado', 1, 2)], { a: ['c', 2], nl: 1, cd: 3, todo: 4, min: 0, ico: 'burning-meteor', vfx: ['cielo', '*', { obj: 'meteoro', gran: 1.8 }], d: 'Cae donde quieras. Gasta hasta 4 de Calor para que caiga más grande.' }),
+    ],
+    esp: [
+      {
+        id: 'incendiario', n: 'Incendiario', rol: 'dano', el: 'f', rep: { int: 3, vit: 1 }, ico: 'wildfires', tal: [2, 0, 1, 0, 0, 0],
+        d: 'Enciende a uno y deja que el fuego haga amigos. A su lado ningún enemigo arde solo.',
+        juego: 'Prende con Chispa y Llamarada, pasa el fuego a todo el grupo con Propagar y hazlo estallar con Combustión. Con 6 o más de Calor lanza Sol en miniatura. Llegar a 8 y entrar en ignición solo compensa si estás rodeado.',
+        pas: { n: 'Fuego hambriento', ico: 'burning-forest', d: 'Hace un 4 % más de daño por cada acumulación de Quemado que tenga el objetivo.', dano: (f, u, c) => c.w ? 4 * f.est(c.w, 'quemado') : 0 },
+        cum: { n: 'Mundo en llamas', ico: 'burning-tree', d: 'Cuando cae un enemigo que ardía, estalla sobre los que tenga a 2 casillas y les pasa todo su Quemado.', mata(f, u, c) { const k = f.est(c.w, 'quemado'); if (!k) return; f.ev.push({ t: 'boom', x: c.w.x, y: c.w.y, n: 2, e: 'f' }); for (const q of f.enemigos(u)) if (dist(q, c.w) <= 2) { f.pega(u, q, .6 * k); arde(f, u, q, k); } } },
+        sp: [
+          S('Propagar', 2, [1, 6], [D('*', .8), FN((f, u, w) => { const k = f.est(w, 'quemado') + (u.mem.piromano || 0); for (const q of f.enemigos(u)) if (q !== w && dist(q, w) <= 2) f.pon(u, q, 'quemado', k, 2); }, { foe: 1, val: (f, u, w) => f.enemigos(u).filter(q => q !== w && dist(q, w) <= 2).reduce((v, q) => v + Math.max(0, Math.min(5, f.est(w, 'quemado') + 1) - f.est(q, 'quemado')) * .7, 0) })], { pt: 1, gana: 1, ico: 'flame-spin', vfx: ['cadena', 'f'], d: 'El fuego salta: los enemigos a 2 casillas del objetivo arden tanto como él.' }),
+          S('Sol en miniatura', 4, [1, 6], [D('*', 1.8, { rec: .37 })], { a: ['c', 1], todo: 10, min: 3, pt: 1, ico: 'sun', vfx: ['tiro', 'f', { obj: 'sol', gran: 1.9 }], d: 'Todo tu Calor en una esfera. Cuanto más hayas guardado, más grande revienta.' }),
+          S('Avivar', 1, [0, 0], [B('dp', 15, 2, ME)], { cd: 4, gana: 3, ico: 'small-fire', vfx: ['aura', 'f', { clip: 'taunt' }], d: 'Sopla sobre las brasas: Calor de golpe y dos turnos pegando más.' }),
+          S('Corazón del sol', 6, [0, 7], [D('*', 4.5), PON('quemado', 2, 2)], { a: ['c', 3], nl: 1, cd: 4, ico: 'heraldic-sun', vfx: ['cielo', 'f', { obj: 'sol', gran: 2.4 }], d: 'Baja el sol a la tierra. No queda nadie sin quemar.' }),
+        ],
+      },
+      {
+        id: 'magma', n: 'Corazón de magma', rol: 'tanque', el: 't', rep: { vit: 1, fue: 1 }, ico: 'smoking-volcano', tal: [2, 0, 0, 2, 1, 0],
+        d: 'Roca fundida por dentro y por fuera. Quien lo toca se quema, y cuanto más le pegan más se calienta.',
+        juego: 'Rugido del volcán para atraerlos a todos y Coraza de magma antes de que peguen. Los golpes te dan Calor: al llenarse, la ignición te da un escudo. Si necesitas vida ya, Colada la recupera a cambio de ese Calor.',
+        pas: { n: 'Piel de magma', ico: 'lava', d: 'Recibe un 8 % menos de daño y quien lo golpea cuerpo a cuerpo queda Quemado. Gana 1 de Calor por golpe recibido, hasta 2 por ronda, y la ignición le da un escudo del 12 % de su vida.', recibe: () => 8, turno(f, u) { u.mem.golpes = 0; }, herido(f, u, c) { if (c.src && !c.src.dead && dist(u, c.src) === 1) arde(f, u, c.src); if ((u.mem.golpes || 0) < 2) { u.mem.golpes = (u.mem.golpes || 0) + 1; f.gana(u, 1); } } },
+        cum: { n: 'Corazón eterno', ico: 'heart-battery', d: 'Una vez por combate, al bajar del 30 % de vida se cura un 22 % y clava en el sitio a todos los enemigos a 3 casillas.', herido(f, u) { if (u.mem.eterno || u.hp > u.mhp * .3) return; u.mem.eterno = 1; f.texto(u, 'Corazón eterno', '#ffa94d'); f.heal(u, u.mhp * .22, u, { sec: 1 }); for (const w of f.enemigos(u, 3)) f.pon(u, w, 'enraizado'); } },
+        sp: [
+          S('Rugido del volcán', 2, [0, 0], [PON('provocado'), PON('quemado', 1, 2)], { a: ['c', 3], cd: 2, gana: 1, ico: 'fire-breath', vfx: ['nova', 'f', { clip: 'taunt', carga: 0 }], d: 'Tiembla el suelo y todos los enemigos cercanos van a por ti, ya chamuscados.' }),
+          S('Coraza de magma', 2, [0, 0], [SHV(7.5, 2, ME), B('esp', 20, 2, ME)], { cd: 3, ico: 'layered-armor', vfx: ['escudo', 'f', { clip: 'block' }], d: 'Roca que se enfría sobre la piel: para los golpes y devuelve una parte.' }),
+          S('Colada', 3, [1, 1], [D('*', 1.7, { pv: 2.6 }), { k: 'heal', p: 0, recv: 1.5, self: 1 }], { todo: 6, min: 2, pt: 1, ico: 'boiling-bubbles', vfx: ['golpe', 'f', { s: 1.4, clip: 'chop2' }], d: 'Pega según tu vida máxima, y cada punto de Calor que gastes, hasta 6, te cura un 1,5 %.' }),
+          S('Despertar', 6, [0, 0], [D('*', 2.6, { pv: 2.5 }), PON('quemado', 2, 2), PON('enraizado'), SHV(8, 2, ME)], { a: ['c', 3], cd: 5, ico: 'fire-zone', vfx: ['nova', 'f', { clip: 'chop2', s: 1.4, sac: .9 }], d: 'La montaña abre los ojos. Los enemigos quedan clavados en la lava y tú, cubierto de roca.' }),
+        ],
+      },
+      {
+        id: 'fenix', n: 'Fénix', rol: 'sanador', el: 'f', rep: { int: 3, vit: 1 }, ico: 'eagle-emblem', tal: [1, 1, 1, 1, 2, 0],
+        d: 'El mismo fuego que consume al enemigo cura a los suyos. Y si alguien cae, sabe cómo devolverlo.',
+        juego: 'Quema a los enemigos: su dolor cura solo a los tuyos. Llama tibia es para las urgencias, Ascuas de vida para el grupo y la Pluma para quien vaya a recibir lo peor. Reserva Renacer para levantar a un caído.',
+        pas: { n: 'Fuego que cura', ico: 'candle-light', d: 'Cada vez que su Quemado hace daño, cura lo mismo al aliado más herido a 8 casillas. Su ignición cura también a los aliados a 4 casillas o menos.', tic(f, u, c) { if (c.id !== 'quemado') return; const l = f.aliados(u, 8).filter(w => w.hp < w.mhp).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp); if (l[0]) f.heal(l[0], c.d, u, { sec: 1 }); if (l[1] && u.mem.hogar) f.heal(l[1], c.d * .5, u, { sec: 1 }); } },
+        cum: { n: 'Ave inmortal', ico: 'fire-tail', d: 'Una vez por combate, si cae en combate renace al instante con un 40 % de vida y prende a todos los enemigos a 3 casillas.', salva(f, u) { if (u.mem.ave) return; u.mem.ave = 1; u.hp = 1; f.texto(u, '¡Renace!', '#ffb45a'); f.heal(u, u.mhp * .4, null); for (const w of f.enemigos(u, 3)) arde(f, u, w, 3); } },
+        sp: [
+          S('Llama tibia', 3, [0, 6], [H(3, { rec: .55 })], { todo: 4, min: 0, pt: 2, ico: 'candlebright', vfx: ['cura', 'f'], d: 'Una llama que no quema. Gasta hasta 4 de Calor para curar mucho más.' }),
+          S('Ascuas de vida', 4, [0, 6], [H(2.5), PON('regeneracion', 1, 3), D('*', 1)], { a: ['c', 2], nl: 1, cd: 2, gana: 1, ico: 'fire-flower', vfx: ['cielo', 'f', { lluvia: 'bola', n: 8 }], d: 'Llueven brasas: a los tuyos los calientan y a los demás los queman.' }),
+          S('Pluma de fénix', 2, [0, 6], [SH(3, 2), PON('pluma', 1, 3)], { cd: 3, ico: 'feather', vfx: ['escudo', 'f'], d: 'Quien la lleve no muere al primer golpe mortal: se levanta con un 25 % de vida.' }),
+          S('Renacer', 5, [0, 0], [FN((f, u) => { const w = f.caidos(u)[0]; if (w && f.revive(u, w, 45)) { f.texto(w, 'Renacer', '#ffb45a'); f.escuda(u, w, 3, 2); } }, { val: (f, u) => f.caidos(u).length ? 16 : 0 }), H(3.6)], { a: ['c', 6], cd: 6, val: (f, u) => f.caidos(u).length || f.aliados(u, 6).filter(w => !w.owner && w.hp < w.mhp * .65).length > 1 ? 3 : -9, ico: 'ankh', vfx: ['cura', 'f', { clip: 'summon' }], d: 'Levanta a un compañero caído con un 45 % de vida, y cura a todos los demás.' }),
+        ],
+      },
+    ],
+    tal: [
+      [ // 15: técnica
+        TAL('Chispa saltarina', 'Chispa salta a otro enemigo a 2 casillas y le hace la mitad de daño.', 'ember-shot', { golpe(f, u, c) { if (!c.sp || c.sp.n !== 'Chispa') return; const q = f.enemigos(u).filter(q => q !== c.w && dist(q, c.w) <= 2)[0]; if (q) { f.pega(u, q, 1.3); arde(f, u, q); } } }),
+        TAL('Yesca', 'Chispa deja 1 de Quemado más.', 'matchbox', { hech: { 'Chispa': s => ({ ...s, fx: [...s.fx, PON('quemado', 1, 2)] }) } }),
+        TAL('Dos fuegos', 'Llamarada puede usarse 2 veces por turno.', 'double-dragon', { hech: { 'Llamarada': s => ({ ...s, pt: 2 }) } }),
+      ],
+      [ // 35: aguante
+        TAL('Curtido al fuego', 'Un 12 % más de vida máxima y 3 % más de resistencia.', 'fire-shield', { stats(s) { s.hp *= 1.12; s.res += 3; } }),
+        TAL('Humo espeso', 'Cortina de humo da además un 25 % de esquiva hasta el final de su próximo turno.', 'dust-cloud', { hech: { 'Cortina de humo': s => ({ ...s, fx: [...s.fx, B('eva', 25, 1, ME)] }) } }),
+        TAL('Cauterizar', 'Combustión le cura un 1,5 % de su vida por cada acumulación que consume.', 'burning-dot', { inicio(f, u) { u.mem.cauteriza = 1; } }),
+      ],
+      [ // 60: movilidad y control
+        TAL('Paso de brasa', 'Cortina de humo da 2 PM para ese turno.', 'fire-dash', { hech: { 'Cortina de humo': s => ({ ...s, fx: [...s.fx, B('pm', 2, 0, ME)] }) } }),
+        TAL('Suelo de ceniza', 'Círculo ígneo quita además 2 PM a quien empiece en él.', 'flame-tunnel', { hech: { 'Círculo ígneo': s => ({ ...s, fx: [{ ...s.fx[0], fx: [...s.fx[0].fx, RPM(2)] }] }) } }),
+        TAL('Onda de calor', 'Erupción empuja 2 casillas más y recarga 1 turno antes.', 'explosion-rays', { hech: { 'Erupción': s => ({ ...s, cd: 1, fx: [s.fx[0], PUSH(4)] }) } }),
+      ],
+      [ // 85: calor
+        TAL('Horno encendido', 'Empieza cada combate con 4 de Calor.', 'furnace', { stats(s) { s.reci += 4; } }),
+        TAL('Válvula', 'Cada vez que entra en ignición gana 3 PA para ese turno.', 'pressure-cooker', { turno(f, u) { if (u.mem.ignicion === f.round) f.pa(u, 3); } }),
+        TAL('Caldera honda', 'Su Calor máximo sube a 10.', 'fire-bowl', { stats(s) { s.rec += 2; } }),
+      ],
+      [ // 110: combinación
+        TAL('Reacción violenta', 'Combustión da 2 de Calor y adelanta 1 turno la recarga de Meteoro.', 'bright-explosion', { lanza(f, u, c) { if (c.sp.n === 'Combustión') { f.gana(u, 2); f.cd(u, 'Meteoro', 1); } } }),
+        TAL('Aliento largo', 'Lengua de dragón alcanza 2 casillas más y deja 1 de Quemado más.', 'dragon-spiral', { hech: { 'Lengua de dragón': s => ({ ...s, a: ['l', 7], fx: [...s.fx, PON('quemado', 1, 2)] }) } }),
+        TAL('Cráter', 'Donde cae Meteoro queda un corro de llamas durante 2 turnos.', 'meteor-impact', { lanza(f, u, c) { if (c.sp.n === 'Meteoro') f.zona(u, { z: 'glyph', x: c.x, y: c.y, n: 2, t: 2, sp: c.sp, fx: [D(u.el, 1.5), PON('quemado', 1, 2)] }); } }),
+      ],
+      [ // 170: maestría de cada senda
+        { incendiario: TAL('Pirómano', 'Propagar reparte además 1 de Quemado extra a cada enemigo.', 'fire-silhouette', { inicio(f, u) { u.mem.piromano = 1; } }),
+          magma: TAL('Obsidiana', 'El escudo de Coraza de magma es un 30 % mayor y recarga 1 turno antes.', 'crystal-growth', { hech: { 'Coraza de magma': s => ({ ...s, cd: 2, fx: s.fx.map(q => q.k === 'shield' ? { ...q, pv: q.pv * 1.3 } : q) }) } }),
+          fenix: TAL('Nido de brasas', 'Pluma de fénix recarga 1 turno antes y levanta con un 40 % de vida.', 'nest-eggs', { hech: { 'Pluma de fénix': s => ({ ...s, cd: 2, fx: [s.fx[0], PON('pluma', 1, 3, { v: 40 })] }) } }) },
+        { incendiario: TAL('Supernova', 'Sol en miniatura alcanza 1 casilla más.', 'barbed-sun', { hech: { 'Sol en miniatura': s => ({ ...s, a: ['c', 2] }) } }),
+          magma: TAL('Tierra hirviente', 'Rugido del volcán alcanza 2 casillas más y deja 2 de Quemado.', 'earth-spit', { hech: { 'Rugido del volcán': s => ({ ...s, a: ['c', 5], fx: [s.fx[0], PON('quemado', 2, 2)] }) } }),
+          fenix: TAL('Calor de hogar', 'Su Quemado cura además al segundo aliado más herido, la mitad.', 'fireplace', { inicio(f, u) { u.mem.hogar = 1; } }) },
+        { incendiario: TAL('Fiebre', 'Avivar recarga 1 turno antes y da 2 de Calor más.', 'burning-eye', { hech: { 'Avivar': s => ({ ...s, cd: 3, gana: 5 }) } }),
+          magma: TAL('Río de lava', 'Colada cura un 35 % más y puede gastar hasta 8 de Calor.', 'river', { hech: { 'Colada': s => ({ ...s, todo: 8, fx: [s.fx[0], { ...s.fx[1], recv: s.fx[1].recv * 1.35 }] }) } }),
+          fenix: TAL('Hoguera sagrada', 'Ascuas de vida recarga 1 turno antes y deja 2 de Regeneración.', 'campfire', { hech: { 'Ascuas de vida': s => ({ ...s, cd: 1, fx: [s.fx[0], PON('regeneracion', 2, 3), s.fx[2]] }) } }) },
+      ],
+    ],
+  });
+}
