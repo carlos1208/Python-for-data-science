@@ -34,30 +34,38 @@ function bfs(from, blocked, max = 99) {
 const pathTo = n => { const p = []; while (n && n.p) { p.unshift({ x: n.x, y: n.y }); n = n.p; } return p; };
 
 // ---- Héroes y monstruos como unidades ----
+// Ganchos: momentos del combate en los que una pasiva, un talento o un estado puede actuar. Todos reciben (f, u, c); los estados, además, su acumulación b.
+const HOOKS = ['inicio', 'turno', 'fin', 'antes', 'lanza', 'golpe', 'herido', 'esquivo', 'tic', 'mata', 'cae', 'salva', 'aliado', 'mueve', 'empujon', 'curado', 'invoca', 'gano', // hacen cosas
+  'dano', 'recibe', 'critico', 'esquiva', 'cura', 'escudo', 'coste', 'alcance'];                                                                                                  // solo devuelven un número
+const ganchos = partes => { const h = {}; for (const p of partes) for (const k of HOOKS) if (typeof p[k] === 'function') (h[k] = h[k] || []).push(p[k]); return h; };
 function heroStats(h) {
-  const s = { vit: 0, sab: 0, fue: 0, int: 0, sue: 0, agi: 0, pow: 0, fl: 0, crit: 5, res: 0, pa: 6 + (h.lvl >= 100 ? 1 : 0), pm: 3, ran: 0, ini: h.lvl };
+  const s = { vit: 0, sab: 0, fue: 0, int: 0, sue: 0, agi: 0, pow: 0, fl: 0, crit: 5, res: 0, pa: 6 + (h.lvl >= 100 ? 1 : 0), pm: 3, ran: 0, ini: h.lvl, cur: 0, esc: 0, mcrit: 1.4, ame: 1, inv: 2, rec: 0, reci: 0 };
   for (const k in h.base) s[k] += h.base[k];
-  const cnt = {};
+  const cnt = {}, r = (e => e ? ROL[e.rol] : SIN_ROL)(sendaDe(h));
   const add = o => { for (const k in o) s[k] = (s[k] || 0) + o[k]; };
   for (const k in h.eq) if (h.eq[k]) { add(itemStats(h.eq[k])); cnt[h.eq[k].t] = (cnt[h.eq[k].t] || 0) + 1; }
   s.sets = [];
   for (const t in cnt) { const b = setBonus(+t, cnt[t]); if (b) { add(b); s.sets.push([+t, cnt[t], b]); } }
-  if (h.cls === 'tahur') s.crit += 12;
-  s.pa = Math.min(12, s.pa); s.pm = Math.min(6, s.pm); s.crit = Math.min(75, s.crit); s.res = Math.min(50, s.res);
-  s.hp = Math.round(55 + 5.5 * (h.lvl - 1) + s.vit);
+  s.res += r.res; s.ame *= r.ame; s.hp = (55 + 5.5 * (h.lvl - 1) + s.vit) * r.hp;
+  for (const p of partesDe(h)) if (p.stats) p.stats(s, h);
+  s.pa = Math.min(12, s.pa); s.pm = Math.min(6, s.pm); s.crit = Math.min(75, s.crit); s.res = Math.min(50, s.res); s.hp = Math.round(s.hp);
   s.ini += s.fue + s.int + s.sue + s.agi;
   return s;
 }
 const heroSpells = h => {
-  const c = CLS[h.cls], l = c.sp.filter((_, i) => SPELL_LV[i] <= h.lvl);
-  if (h.eq.arma) { const e = h.eq.arma.e; l.push(S('Golpe de arma', 4, [1, 1], [D(e === 'x' ? c.els[0] : e, 5)], { pt: 1, arma: 1 })); }
+  const c = CLS[h.cls], e = sendaDe(h), el = e ? e.el : c.els[0];
+  let l = c.sp.concat(e ? e.sp : []).filter(s => s.lv <= h.lvl).map(s => fijaEl(s, el));
+  for (const p of partesDe(h)) if (p.hech) l = l.map(s => p.hech[s.n] ? p.hech[s.n](s, h) : s);
+  if (h.eq.arma) { const w = h.eq.arma.e; l.push(S('Golpe de arma', 4, [1, 1], [D(w === 'x' ? el : w, 5)], { pt: 1, arma: 1, lv: 1, ico: 'gladius' })); }
   return l;
 };
 let UID = 1;
-const mkUnit = o => ({ id: UID++, x: 0, y: 0, st: { fue: 0, int: 0, sue: 0, agi: 0 }, pow: 0, fl: 0, crit: 5, ran: 0, res: { t: 0, f: 0, a: 0, v: 0 }, buffs: [], cds: {}, uses: {}, dead: false, ini: 0, s: 1, v: { x: -99, y: 0, hp: 1, a: 0, hit: 0, jump: 0 }, ...o });
+const mkUnit = o => ({ id: UID++, x: 0, y: 0, st: { fue: 0, int: 0, sue: 0, agi: 0 }, pow: 0, fl: 0, crit: 5, mcrit: 1.4, ran: 0, res: { t: 0, f: 0, a: 0, v: 0 }, buffs: [], cds: {}, uses: {}, hechos: [], dead: false, ini: 0, s: 1, el: 't',
+  rec: 0, recMax: 0, hk: {}, mem: {}, rol: null, dan: 1, cur: 1, esc: 1, ame: 1, pla: 0, maxInv: 2, log: { dano: 0, cura: 0, escudo: 0, recibido: 0, mata: 0 }, v: { x: -99, y: 0, hp: 1, a: 0, hit: 0, jump: 0 }, ...o });
 function heroUnit(h) {
-  const s = heroStats(h);
-  return mkUnit({ name: h.name, hero: h, cls: h.cls, side: 0, lvl: h.lvl, hp: s.hp, mhp: s.hp, mpa: s.pa, mpm: s.pm, st: { fue: s.fue, int: s.int, sue: s.sue, agi: s.agi }, pow: s.pow, fl: s.fl, crit: s.crit, ran: s.ran, res: { t: s.res, f: s.res, a: s.res, v: s.res }, ini: s.ini, du: 2.4 + h.lvl * .048, spells: heroSpells(h) });
+  const s = heroStats(h), c = CLS[h.cls], e = sendaDe(h), r = e ? ROL[e.rol] : SIN_ROL;
+  return mkUnit({ name: h.name, hero: h, cls: h.cls, esp: e && e.id, rol: e && e.rol, el: e ? e.el : c.els[0], elc: e && e.elc || 'f', side: 0, lvl: h.lvl, hp: s.hp, mhp: s.hp, mpa: s.pa, mpm: s.pm, st: { fue: s.fue, int: s.int, sue: s.sue, agi: s.agi }, pow: s.pow, fl: s.fl, crit: s.crit, mcrit: s.mcrit, ran: s.ran,
+    res: { t: s.res, f: s.res, a: s.res, v: s.res }, ini: s.ini, du: 2.4 + h.lvl * .048, dan: r.dan, cur: r.cur * (1 + s.cur / 100), esc: r.esc * (1 + s.esc / 100), ame: s.ame, pla: r.pla || 0, maxInv: s.inv, rec: c.rec ? (c.rec.ini || 0) + s.reci : 0, recMax: c.rec ? c.rec.max + s.rec : 0, hk: ganchos(partesDe(h)), spells: heroSpells(h) });
 }
 // Curvas pensadas a partir de lo que pega y aguanta un héroe equipado a su nivel.
 const expDmg = l => (6 + l / 45) * (2.4 + .048 * l) * (1 + .05 * l);
@@ -91,6 +99,8 @@ function areaCells(a, x, y, from) {
   return o;
 }
 
+const MALOS = { dmg: 1, dot: 1, rpa: 1, rpm: 1, push: 1, pull: 1 };
+const contra = f => !!(MALOS[f.k] || f.foe || (f.k === 'est' && EST[f.id].malo));   // ¿este efecto va contra enemigos?
 class Fight {
   constructor(map, heroes, foes, rnd = Math.random) {
     this.map = map; this.rnd = rnd; this.units = [...heroes, ...foes]; this.zones = []; this.round = 1; this.over = null; this.ev = []; this.i = -1;
@@ -103,50 +113,71 @@ class Fight {
   solid(x, y) { return !inGrid(x, y) || !!this.map.get(K(x, y)); }
   at(x, y) { return this.units.find(u => !u.dead && u.x === x && u.y === y); }
   get cur() { return this.order && this.order[this.i]; }
-  sum(u, s) { let v = 0; for (const b of u.buffs) if (b.s === s) v += b.v; return v; }
+  get fatiga() { return Math.max(0, this.round - 20); } // desde la ronda 21 se pega más y se cura menos: ningún combate es eterno
+  // Suma de mejoras y penalizaciones: pa pm ran dp(% daño) res crit vul(% daño que recibe) recu(% curas que recibe) cur esc eva(% esquiva) esp(% daño devuelto) robo(% vida robada) firme inv
+  sum(u, s) { let v = 0; for (const b of u.buffs) { if (b.s === s) v += b.v; else if (b.s === 'est') { const m = EST[b.id].mod; if (m && m[s]) v += m[s] * b.k; } } return v; }
   take() { const e = this.ev; this.ev = []; return e; }
+
+  // ---- Ganchos ----
+  run(u, k, c = {}) { const l = u.hk[k]; if (l) for (const h of l) h(this, u, c); if (u.buffs.length) for (const b of u.buffs.slice()) if (b.s === 'est' && EST[b.id][k]) EST[b.id][k](this, u, c, b); }
+  num(u, k, c = {}) { let v = 0; const l = u.hk[k]; if (l) for (const h of l) v += h(this, u, c) || 0; for (const b of u.buffs) if (b.s === 'est' && EST[b.id][k]) v += EST[b.id][k](this, u, c, b) || 0; return v; }
+
+  // ---- Turnos ----
   start() {
     const a = [0, 1].map(s => this.units.filter(u => u.side === s).sort((p, q) => q.ini - p.ini));
     this.order = []; let s = a[0][0].ini >= a[1][0].ini ? 0 : 1;
     while (a[0].length || a[1].length) { if (a[s].length) this.order.push(a[s].shift()); s = 1 - s; }
+    for (const u of this.order) this.run(u, 'inicio');
     this.next(); return this.take();
+  }
+  finTurno(u) { // acaba el turno de u: gana quien aguanta, caducan sus mejoras
+    if (!u.dead) this.run(u, 'fin');
+    const fuera = []; for (const b of u.buffs) { b.t--; if (b.t <= 0 && b.s === 'est' && EST[b.id].baja && b.k > 1) { b.k--; b.t = 1; } if (b.t <= 0) fuera.push(b); }
+    if (fuera.length) u.buffs = u.buffs.filter(b => b.t > 0);
+    if (!u.dead) for (const b of fuera) if (b.s === 'est' && EST[b.id].expira) EST[b.id].expira(this, u, {}, b);
   }
   next() {
     if (this.over) return;
-    const o = this.i >= 0 ? this.cur : null;
-    if (o) { for (const b of o.buffs) b.t--; o.buffs = o.buffs.filter(b => b.t > 0); }
+    if (this.i >= 0 && this.cur) this.finTurno(this.cur);
     for (let g = 0; g < 400 && !this.over; g++) {
       if (++this.i >= this.order.length) { this.i = 0; this.round++; }
-      if (!this.cur.dead && this.begin(this.cur)) return;
+      const u = this.cur; if (u.dead) continue; if (this.begin(u)) return; if (!u.dead && !this.over) this.finTurno(u);
     }
   }
-  begin(u) {
-    u.uses = {}; for (const k in u.cds) if (u.cds[k] > 0) u.cds[k]--;
+  begin(u) { // false si no llega a jugar (muere o está aturdido)
+    u.uses = {}; u.hechos = []; for (const k in u.cds) if (u.cds[k] > 0) u.cds[k]--;
     for (const z of this.zones) if (z.owner === u) z.t--;
     this.zones = this.zones.filter(z => z.t > 0);
-    this.ev.push({ t: 'turn', u });
-    for (const b of u.buffs.filter(b => b.s === 'dot')) { this.hurt(u, b.v, b.e, b.src, 0); if (u.dead) return false; }
-    if (u.cls === 'baluarte') this.shield(u, u.mhp * .05, 1);
-    if (u.cls === 'savia') for (const w of this.units) if (!w.dead && w.side === u.side && dist(u, w) <= 2) this.heal(w, u.mhp * .04);
-    for (const z of this.zones.filter(z => z.z === 'glyph' && z.owner.side !== u.side && Math.abs(z.x - u.x) + Math.abs(z.y - u.y) <= z.n)) { this.effects(z.owner, z.fx, [u], z, false, 1); if (u.dead) return false; }
+    this.ev.push({ t: 'turn', u }); if (u.vida !== undefined && u.vida-- <= 0) { this.kill(u); return false; }
+    for (const b of u.buffs.slice()) {
+      const E = b.s === 'est' ? EST[b.id] : null;
+      if (b.s === 'dot' || (E && E.dot)) { const d = this.hurt(u, b.v * (b.k || 1), b.e, b.src, 0, { sec: 1, dot: b.id || 'dot' }); if (b.src && !b.src.dead) this.run(b.src, 'tic', { w: u, d, id: b.id || 'dot', b }); }
+      else if (E && E.hot) this.heal(u, b.v * b.k, b.src, { hot: b.id });
+      if (u.dead) return false;
+    }
+    for (const z of this.zones.filter(z => z.z === 'glyph' && Math.abs(z.x - u.x) + Math.abs(z.y - u.y) <= z.n)) { this.effects(z.owner, z.fx, [u], { ...z, zona: 1 }, false); if (u.dead) return false; }
     u.pa = Math.max(Math.ceil(u.mpa / 2), u.mpa + this.sum(u, 'pa'));
-    u.pm = u.mpm ? Math.max(u.boss ? 1 : 0, u.mpm + this.sum(u, 'pm')) : 0;
-    u.aim = 0;
-    return !this.over;
+    u.pm = u.mpm ? Math.max(u.boss ? 1 : 0, u.mpm + this.sum(u, 'pm')) : 0; if (this.est(u, 'enraizado')) u.pm = 0;
+    u.aim = 0; u.pasos = 0;
+    if (this.est(u, 'aturdido')) { this.quita(u, 'aturdido'); this.pon(u, u, 'tenacidad', 1, 4); this.ev.push({ t: 'stun', u }); return false; }
+    this.run(u, 'turno');
+    return !this.over && !u.dead;
   }
-  tackle(u) { if (this.sum(u, 'inv')) return 0; const a = u.st.agi; return this.units.some(w => !w.dead && w.side !== u.side && dist(u, w) === 1 && w.st.agi > a) ? 1 : 0; }
+
+  // ---- Movimiento ----
+  tackle(u) { if (this.sum(u, 'inv') || this.sum(u, 'firme')) return 0; const a = u.st.agi; let t = 0; for (const w of this.units) if (!w.dead && w.side !== u.side && dist(u, w) === 1 && !this.est(w, 'aturdido')) t = Math.max(t, w.pla ? 2 : w.st.agi > a ? 1 : 0); return t; }
   reach(u) { const t = this.tackle(u); return bfs(u, (x, y) => this.solid(x, y) || !!this.at(x, y), Math.max(0, u.pm - t)); }
   move(u, path) {
     const t = this.tackle(u); if (!path.length || u.pm < path.length + t) return [];
     u.pm -= t; const done = [];
     for (const c of path) { u.x = c.x; u.y = c.y; u.pm--; done.push(c); if (this.zones.some(z => this.inTrap(z, u))) break; }
-    this.ev.push({ t: 'move', u, path: done }); this.traps(u); return this.take();
+    u.pasos += done.length; this.ev.push({ t: 'move', u, path: done }); this.traps(u); if (!u.dead) this.run(u, 'mueve', { n: done.length }); return this.take();
   }
   inTrap(z, u) { return z.z === 'trap' && z.owner.side !== u.side && Math.abs(z.x - u.x) + Math.abs(z.y - u.y) <= z.n; }
   traps(u) {
     for (const z of this.zones.filter(z => this.inTrap(z, u))) {
       this.zones = this.zones.filter(q => q !== z); this.ev.push({ t: 'boom', x: z.x, y: z.y, n: z.n, e: z.e });
-      this.effects(z.owner, z.fx, this.units.filter(w => !w.dead && w.side !== z.owner.side && dist(z, w) <= z.n), z, false, 1);
+      this.effects(z.owner, z.fx, this.units.filter(w => !w.dead && w.side !== z.owner.side && dist(z, w) <= z.n), { ...z, zona: 1 }, false);
     }
   }
   los(a, b) {
@@ -155,8 +186,15 @@ class Fight {
     for (let i = 1; i < n; i++) { const x = Math.round(a.x + (b.x - a.x) * i / n + 1e-6), y = Math.round(a.y + (b.y - a.y) * i / n + 1e-6); if ((x === a.x && y === a.y) || (x === b.x && y === b.y)) continue; if (this.map.get(K(x, y)) === 1 || this.at(x, y)) return false; }
     return true;
   }
-  range(u, sp) { return sp.r[1] > 1 ? Math.max(sp.r[0], sp.r[1] + u.ran + this.sum(u, 'ran')) : sp.r[1]; }
-  usable(u, sp) { return u.pa >= sp.ap && !(u.cds[sp.n] > 0) && !(sp.pt && (u.uses[sp.n] || 0) >= sp.pt) && !(sp.fx.some(f => f.k === 'sum') && this.units.filter(w => !w.dead && w.owner === u).length >= (u.cls === 'domador' ? 3 : 2)); }
+
+  // ---- Lanzar ----
+  ap(u, sp) { return Math.max(sp.ap && !(sp.pt || sp.cd) ? 1 : 0, sp.ap + Math.round(this.num(u, 'coste', { sp }))); }
+  range(u, sp) { return sp.r[1] > 1 ? Math.max(sp.r[0], sp.r[1] + u.ran + this.sum(u, 'ran') + this.num(u, 'alcance', { sp })) : sp.r[1]; }
+  gasto(u, sp) { return sp.todo ? Math.min(u.rec, sp.todo === true ? 99 : sp.todo) : sp.gasta || 0; } // recurso que consumiría ahora
+  usable(u, sp) {
+    return u.pa >= this.ap(u, sp) && !(u.cds[sp.n] > 0) && !(sp.pt && (u.uses[sp.n] || 0) >= sp.pt) && u.rec >= (sp.gasta || (sp.todo ? sp.min || 1 : 0)) && !(sp.req && !sp.req(this, u))
+      && !(sp.fx.some(f => f.k === 'sum') && this.units.filter(w => !w.dead && w.owner === u).length >= u.maxInv);
+  }
   inRange(u, sp, x, y, from = u) {
     const d = Math.abs(x - from.x) + Math.abs(y - from.y);
     if (d < sp.r[0] || d > this.range(u, sp) || this.solid(x, y)) return false;
@@ -174,169 +212,280 @@ class Fight {
   }
   power(u, e) { return 1 + Math.max(0, u.st[ELS[e].st] + u.pow) / 100; }
   best(u) { return Math.max(...Object.keys(ELS).map(e => this.power(u, e))); }
-  // Daño medio antes de crítico y azar; lo comparten el combate, la IA y las descripciones.
-  calc(u, f, w) {
-    let d = f.p * u.du * this.power(u, f.e) + u.fl * f.p / 3, m = 1 + this.sum(u, 'dp') / 100;
-    if (u.cls === 'sanguino') m += .5 * (1 - u.hp / u.mhp);
+  // Con qué fuerza cura: Inteligencia (o la característica de cura de la senda); con otra se aprovecha al 70 %.
+  sana(u) { return Math.max(this.power(u, 'f'), this.power(u, u.elc || 'f'), this.best(u) * .7); }
+  bruto(u, f, g = 0) { const p = f.p + (f.rec || 0) * g; return p * u.du * (f.k === 'heal' ? this.sana(u) : this.best(u) * .62) + ((f.pv || 0) + (f.recv || 0) * g) * u.mhp / 100; } // cura o escudo antes de bonificaciones
+  // Daño medio antes de crítico y azar; lo comparten el combate, la IA y las descripciones. c = contexto del lanzamiento, si lo hay.
+  calc(u, f, w, c) {
+    const e = f.e === '*' ? u.el : f.e, g = c && c.gastado || 0; let p = f.p + (f.rec || 0) * g;
+    let d = p * u.du * this.power(u, e) + u.fl * p / 3 + (f.pv ? u.mhp * f.pv / 100 : 0), m = 100 + this.sum(u, 'dp');
+    if (f.yo) { const k = this.est(u, f.yo); if (k) m += (f.yoMas || 0) + (f.yoCada || 0) * k; }
     if (w) {
-      if (u.cls === 'saeta') m += .03 * dist(u, w);
-      if (u.cls === 'filo' && !this.units.some(q => !q.dead && q !== w && q.side === w.side && dist(q, w) === 1)) m += .25;
-      if (u.cls === 'cronista' && (this.sum(w, 'pa') < 0 || this.sum(w, 'pm') < 0)) m += .2;
-      m *= 1 - Math.min(75, w.res[f.e] + this.sum(w, 'res')) / 100;
+      if (f.con) { const k = this.est(w, f.con); if (k) m += (f.mas || 0) + (f.cada || 0) * k; }
+      if (f.rem && w.hp < w.mhp * f.rem[0] / 100) m += f.rem[1];
     }
-    return Math.max(1, d * Math.max(.1, m));
+    const q = { ...c, w, fx: f, e }; m += this.num(u, 'dano', q); d *= Math.max(10, m) / 100 * u.dan * (1 + .1 * this.fatiga);
+    if (w) d *= (1 - Math.min(75, w.res[e] + this.sum(w, 'res')) / 100) * Math.max(.2, 1 + (this.sum(w, 'vul') - this.num(w, 'recibe', { ...q, src: u, w: undefined })) / 100);
+    return Math.max(1, d);
   }
   cast(u, sp, x, y) {
     if (!this.usable(u, sp) || !this.canCast(u, sp, x, y)) return [];
-    u.pa -= sp.ap; u.uses[sp.n] = (u.uses[sp.n] || 0) + 1; if (sp.cd) u.cds[sp.n] = sp.cd;
-    const crit = sp.fx.some(f => f.k === 'dmg' || f.k === 'heal') && this.rnd() * 100 < u.crit + this.sum(u, 'crit');
-    const cells = areaCells(sp.a, x, y, u);
-    this.ev.push({ t: 'cast', u, sp, x, y, cells, crit });
-    const c = new Set(cells.map(c => K(c.x, c.y)));
-    if (sp.fx.some(f => ['dmg', 'dot'].includes(f.k))) u.buffs = u.buffs.filter(b => b.s !== 'inv');
-    const hit = this.units.filter(w => !w.dead && c.has(K(w.x, w.y)));
-    this.effects(u, sp.fx, hit, { x, y, n: sp.a ? sp.a[1] : 0, line: sp.a && sp.a[0] === 'l' }, crit, 0);
+    const ap = this.ap(u, sp), gastado = this.gasto(u, sp);
+    u.pa -= ap; u.uses[sp.n] = (u.uses[sp.n] || 0) + 1; if (sp.cd) u.cds[sp.n] = sp.cd; if (gastado) this.gasta(u, gastado);
+    const cells = areaCells(sp.a, x, y, u), k = new Set(cells.map(c => K(c.x, c.y))), hit = this.units.filter(w => !w.dead && k.has(K(w.x, w.y)));
+    const c = { u, sp, x, y, cells, hit, gastado, ap, n: sp.a ? sp.a[1] : 0, line: sp.a && sp.a[0] === 'l', muertos: 0 };
+    c.crit = sp.fx.some(f => f.k === 'dmg' || f.k === 'heal') && this.rnd() * 100 < u.crit + this.sum(u, 'crit') + this.num(u, 'critico', c);
+    this.ev.push({ t: 'cast', u, sp, x, y, cells, crit: c.crit });
+    if (!sp.sigilo && sp.fx.some(f => contra(f) || f.k === 'fn' && f.foe)) u.buffs = u.buffs.filter(b => b.s !== 'inv');
+    this.run(u, 'antes', c);
+    this.effects(u, sp.fx, hit, c, c.crit);
+    if (sp.gana) this.gana(u, sp.gana);
+    if (!this.over && !u.dead) this.run(u, 'lanza', c);
+    u.hechos.push(sp.n);
     return this.take();
   }
-  effects(u, fx, hit, o, crit, zone) {
+  effects(u, fx, hit, c, crit) {
     for (const f of fx) {
       if (this.over) return;
-      const foe = ['dmg', 'dot', 'rpa', 'rpm', 'push', 'pull'].includes(f.k) || f.foe;
-      if (f.k === 'tp') { const p = { x: u.x, y: u.y }; u.x = o.x; u.y = o.y; this.ev.push({ t: 'tp', u, from: p }); this.traps(u); hit = this.units.filter(w => !w.dead && dist(w, u) <= o.n); if (u.dead) return; continue; }
+      const foe = contra(f);
+      if (f.k === 'tp') { const p = { x: u.x, y: u.y }; u.x = c.x; u.y = c.y; this.ev.push({ t: 'tp', u, from: p }); this.traps(u); hit = this.units.filter(w => !w.dead && dist(w, u) <= c.n); if (u.dead) return; continue; }
       if (f.k === 'swap') { const w = hit[0]; if (!w) continue; const p = { x: u.x, y: u.y }; u.x = w.x; u.y = w.y; w.x = p.x; w.y = p.y; this.ev.push({ t: 'tp', u, from: p }, { t: 'tp', u: w, from: { x: u.x, y: u.y } }); this.traps(u); this.traps(w); continue; }
-      if (f.k === 'sum') { this.summon(u, f, o); continue; }
-      if (f.k === 'zone') { this.zones.push({ z: f.z, x: o.x, y: o.y, n: f.n, t: f.t, owner: u, fx: f.fx, e: (f.fx.find(q => q.e) || {}).e }); this.ev.push({ t: 'zone' }); continue; }
+      if (f.k === 'sum') { this.summon(u, f, c); continue; }
+      if (f.k === 'gana') { this.gana(u, f.n); continue; }
+      if (f.k === 'zone') { this.zona(u, { z: f.z, x: c.x, y: c.y, n: f.n, t: f.t, fx: f.fx, sp: c.sp }); continue; }
+      if (f.k === 'fn' && !f.self && !f.foe && !f.ally) { f.f(this, u, null, c); continue; }
       let tg = f.self ? [u] : hit.filter(w => !w.dead && (foe ? w.side !== u.side : w.side === u.side));
       if (f.k === 'push' || f.k === 'pull') tg = tg.slice().sort((a, b) => (dist(b, u) - dist(a, u)) * (f.k === 'push' ? 1 : -1));
       for (const w of tg) {
         if (w.dead) continue;
         if (f.k === 'dmg') {
-          let d = this.calc(u, f, w); const v = f.w ?? .12;
-          d *= 1 - v + this.rnd() * 2 * v; if (crit) d *= u.cls === 'tahur' ? 1.7 : 1.4; if (zone && u.cls === 'runico') d *= 1.35;
-          const r = this.hurt(w, d, f.e, u, crit);
-          if (f.ls && !u.dead) this.heal(u, r * f.ls);
-          if (u.cls === 'piromante' && f.e === 'f' && !w.dead) this.addBuff(w, { s: 'dot', v: d * .2, e: 'f', t: 1, src: u, n: 'Brasas' });
-        } else if (f.k === 'heal') this.heal(w, f.p * u.du * Math.max(this.best(u) * .8, this.power(u, 'f')) * (crit ? 1.4 : 1));
-        else if (f.k === 'shield') this.shield(w, f.p * u.du * this.best(u) * .62, f.t);
-        else if (f.k === 'cost') { const v = Math.min(w.hp - 1, Math.round(w.mhp * f.v / 100)); w.hp -= v; this.ev.push({ t: 'dmg', u: w, v, e: 't', hp: w.hp }); }
-        else if (f.k === 'dot') this.addBuff(w, { s: 'dot', v: this.calc(u, f, w), e: f.e, t: f.t, src: u, n: 'Veneno' }, 1);
-        else if (f.k === 'rpa') this.addBuff(w, { s: 'pa', v: -f.n, t: 1 }, 1);
-        else if (f.k === 'rpm') this.addBuff(w, { s: 'pm', v: -f.n, t: 1 }, 1);
-        else if (f.k === 'buff') this.addBuff(w, { s: f.s, v: f.v, t: f.t }, 1);
-        else this.shove(u, w, f.n, f.k === 'pull', o);
+          let d = this.calc(u, f, w, c); const v = f.w ?? .12;
+          d *= 1 - v + this.rnd() * 2 * v; if (crit) d *= u.mcrit;
+          const r = this.hurt(w, d, f.e, u, crit, { c, fx: f }), ls = (f.ls || 0) + this.sum(u, 'robo') / 100;
+          if (f.come && f.con) c.comido = (c.comido || 0) + this.quita(w, f.con);
+          if (ls && !u.dead) this.heal(u, r * ls, u, { ls: 1 });
+        } else if (f.k === 'heal') this.heal(w, this.bruto(u, f, c.gastado) * (crit ? u.mcrit : 1), u, { c, fx: f, crit });
+        else if (f.k === 'shield') this.shield(w, this.bruto(u, f, c.gastado), f.t, u);
+        else if (f.k === 'cost') { const v = Math.min(w.hp - 1, Math.round(w.mhp * f.v / 100)); w.hp -= v; this.ev.push({ t: 'dmg', u: w, v, e: 't', hp: w.hp, propio: 1 }); }
+        else if (f.k === 'dot') this.addBuff(w, { s: 'dot', v: this.calc(u, f, w, c), e: f.e, t: f.t, src: u, n: f.n || 'Veneno' }, 1);
+        else if (f.k === 'est') this.pon(u, w, f.id, f.n, f.t, f);
+        else if (f.k === 'quita') c.quitado = (c.quitado || 0) + (f.id === 'malos' ? this.limpia(w, f.n) : this.quita(w, f.id, f.n));
+        else if (f.k === 'fn') f.f(this, u, w, c);
+        else if (f.k === 'rpa') this.addBuff(w, { s: 'pa', v: -f.n, t: 1, src: u }, 1);
+        else if (f.k === 'rpm') this.addBuff(w, { s: 'pm', v: -f.n, t: 1, src: u }, 1);
+        else if (f.k === 'buff') this.addBuff(w, { s: f.s, v: f.v, t: f.t, src: u, n: c.sp && c.sp.n }, 1);
+        else this.shove(u, w, f.n, f.k === 'pull', c);
       }
     }
   }
+
+  // ---- Herramientas (las usan los hechizos y los ganchos de cada clase) ----
+  aliados(u, r = 99) { return this.units.filter(w => !w.dead && w.side === u.side && dist(u, w) <= r); }                    // incluye a u
+  enemigos(u, r = 99) { return this.units.filter(w => !w.dead && w.side !== u.side && dist(u, w) <= r); }
+  masHerido(u, r = 99) { return this.aliados(u, r).filter(w => w.hp < w.mhp).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)[0]; } // undefined si nadie está herido
+  prob(pct) { return this.rnd() * 100 < pct; }
+  texto(u, s, c = '#ffe08a') { this.ev.push({ t: 'txt', u, s, c }); }
+  gana(u, n = 1) { const v = Math.min(u.recMax, u.rec + n) - u.rec; if (v > 0) { u.rec += v; this.ev.push({ t: 'rec', u, n: v, v: u.rec }); this.run(u, 'gano', { n: v }); } return v; }
+  gasta(u, n = 1) { const v = Math.min(u.rec, n); if (v > 0) { u.rec -= v; this.ev.push({ t: 'rec', u, n: -v, v: u.rec }); } return v; }
+  pa(u, n) { u.pa = Math.max(0, u.pa + n); this.ev.push({ t: 'buff', u, b: { s: 'pa', v: n, t: 0 } }); }                    // PA inmediatos, solo en su propio turno
+  pm(u, n) { u.pm = Math.max(0, u.pm + n); this.ev.push({ t: 'buff', u, b: { s: 'pm', v: n, t: 0 } }); }
+  cd(u, sp, n = 99) { if (u.cds[sp] > 0) u.cds[sp] = Math.max(0, u.cds[sp] - n); }                                            // adelanta la recarga de un hechizo
+  pega(u, w, p, e = '*', o = {}) { if (w.dead) return 0; e = e === '*' ? u.el : e; return this.hurt(w, this.calc(u, { k: 'dmg', e, p, ...o }, w, o.c), e, u, 0, { sec: 1, ...o }); } // golpe secundario de potencia p
+  cura(u, w, p) { return this.heal(w, p * u.du * this.sana(u), u, { sec: 1 }); }                                              // cura de potencia p
+  escuda(u, w, p, t = 2) { this.shield(w, p * u.du * this.best(u) * .62, t, u); }                                            // escudo de potencia p
+  est(w, id) { for (const b of w.buffs) if (b.s === 'est' && b.id === id) return b.k; return 0; }                            // acumulaciones de un estado
+  mejora(u, w, s, v, t = 1) { this.addBuff(w, { s, v, t, src: u }, 1); }                                                      // mejora o penalización suelta: ver sum()
+  pon(u, w, id, k = 1, t, o = {}) {
+    const E = EST[id]; if (!E || w.dead || k <= 0) return 0;
+    if (E.cc && (w.boss || (id === 'aturdido' && this.est(w, 'tenacidad')))) { if (w.boss) this.addBuff(w, { s: id === 'aturdido' ? 'pa' : 'pm', v: -2, t: 1, src: u }, 1); return 0; }
+    let b = w.buffs.find(b => b.s === 'est' && b.id === id); const mio = this.cur === w, max = o.max || E.max;
+    if (!b) { b = { s: 'est', id, n: E.n, k: 0, t: 0, v: E.v || 0, e: o.e || (E.dot === '*' ? u.el : E.dot), src: u }; w.buffs.push(b); }
+    const n = Math.min(max, b.k + k) - b.k; b.k = Math.max(b.k, b.k + n); b.t = Math.max(b.t, (t || E.t) + (mio && !E.malo ? 1 : 0));
+    if (E.dot) { const v = o.v || this.calc(u, { k: 'dot', e: b.e, p: o.p || E.p }, w); if (v >= b.v) { b.v = v; b.src = u; } }
+    else if (E.hot) { const v = o.v || (o.p || E.p) * u.du * this.sana(u); if (v >= b.v) { b.v = v; b.src = u; } }
+    else { b.src = u; if (o.v) b.v = o.v; }
+    if (mio && E.mod && n > 0) { if (E.mod.pa) w.pa = Math.max(0, w.pa + E.mod.pa * n); if (E.mod.pm) w.pm = Math.max(0, w.pm + E.mod.pm * n); }
+    this.ev.push({ t: 'est', u: w, id, k: b.k, n: Math.max(0, n) }); return b.k;
+  }
+  quita(w, id, k = 99) { // devuelve cuántas acumulaciones quitó
+    const b = w.buffs.find(b => b.s === 'est' && b.id === id); if (!b) return 0; const n = Math.min(k, b.k); b.k -= n; if (b.k <= 0) w.buffs = w.buffs.filter(q => q !== b); this.ev.push({ t: 'est', u: w, id, k: b.k, n: -n }); return n;
+  }
+  limpia(w, n = 1) { let q = 0; for (const b of w.buffs.slice()) if (q < n && ((b.s === 'est' && EST[b.id].malo) || b.s === 'dot' || (b.s !== 'est' && b.s !== 'sh' && b.v < 0))) { w.buffs = w.buffs.filter(a => a !== b); q++; } if (q) this.ev.push({ t: 'txt', u: w, s: 'Purificado', c: '#bff5ff' }); return q; }
+  zona(u, z) { this.zones.push({ ...z, owner: u, e: (z.fx.find(q => q.e) || {}).e || (z.fx.some(q => q.k === 'heal') ? 'vida' : null) }); this.ev.push({ t: 'zone' }); }
+  detona(z, m = 1) { // hace estallar una zona: aplica ya sus efectos, multiplicados, a todos los que alcanza. Devuelve a cuántos enemigos dio
+    const l = this.units.filter(w => !w.dead && Math.abs(z.x - w.x) + Math.abs(z.y - w.y) <= z.n); this.ev.push({ t: 'boom', x: z.x, y: z.y, n: z.n, e: z.e });
+    this.effects(z.owner, z.fx.map(f => f.p ? { ...f, p: f.p * m } : f), l, { ...z, zona: 1 }, false); return l.filter(w => w.side !== z.owner.side).length;
+  }
+  caidos(u) { return this.units.filter(w => w.dead && w.side === u.side && w.hero && w !== u); }                                // compañeros héroes que han caído
+  revive(u, w, pct) { // levanta a un compañero caído junto a u con un % de su vida
+    const c = [...bfs(u, (x, y) => this.solid(x, y), 4).values()].find(c => c.d && !this.at(c.x, c.y)); if (!w.dead || !c) return false;
+    w.dead = false; w.x = c.x; w.y = c.y; w.hp = Math.round(w.mhp * pct / 100); w.buffs = []; w.cds = {}; this.ev.push({ t: 'revive', u: w }); return true;
+  }
+  salta(u, x, y) { if (this.solid(x, y) || this.at(x, y)) return false; const from = { x: u.x, y: u.y }; u.x = x; u.y = y; this.ev.push({ t: 'tp', u, from }); this.traps(u); return true; }
   addBuff(w, b, show) {
-    const own = this.cur === w && b.v > 0 && b.s !== 'dot';
-    if (own) b.t++;
+    if (this.cur === w && b.v > 0 && b.s !== 'dot') b.t++;
     // si es su turno, los PA y PM ganados se usan ya; los perdidos también
     if (this.cur === w && b.s === 'pa') w.pa = Math.max(0, w.pa + b.v);
     if (this.cur === w && b.s === 'pm') w.pm = Math.max(0, w.pm + b.v);
     w.buffs.push(b); if (show) this.ev.push({ t: 'buff', u: w, b });
   }
-  shield(w, v, t) { v = Math.round(v); w.buffs.push({ s: 'sh', v, t: t + (this.cur === w ? 1 : 0) }); this.ev.push({ t: 'shield', u: w, v }); }
-  heal(w, v) { v = Math.min(w.mhp - w.hp, Math.round(v)); if (v > 0) { w.hp += v; this.ev.push({ t: 'heal', u: w, v, hp: w.hp }); } }
-  hurt(w, d, e, src, crit) {
-    d = Math.max(1, Math.round(d)); const full = d;
-    for (const b of w.buffs) if (b.s === 'sh' && d > 0) { const a = Math.min(b.v, d); b.v -= a; d -= a; }
+  shield(w, v, t, src) { if (src) v *= src.esc * (1 + (this.sum(src, 'esc') + this.num(src, 'escudo', { w })) / 100); v = Math.round(v); if (v < 1 || w.dead) return 0; w.buffs.push({ s: 'sh', v, t: t + (this.cur === w ? 1 : 0), src }); this.ev.push({ t: 'shield', u: w, v }); return v; }
+  heal(w, v, src, o = {}) { // devuelve lo que curó de verdad
+    if (w.dead) return 0; if (src && !o.ls) v *= src.cur * (1 + (this.sum(src, 'cur') + this.num(src, 'cura', { ...o.c, w, o })) / 100);
+    v = Math.round(v * Math.max(.1, 1 + this.sum(w, 'recu') / 100) * Math.max(.2, 1 - .06 * this.fatiga)); const r = Math.min(w.mhp - w.hp, v);
+    if (r > 0) { w.hp += r; this.ev.push({ t: 'heal', u: w, v: r, hp: w.hp, crit: o.crit }); if (src) (src.owner || src).log.cura += r; }
+    if (src && !src.dead && !o.sec && !o.ls) this.run(src, 'curado', { ...o.c, w, v: r, sobra: v - r, hot: o.hot });
+    return r;
+  }
+  // Aplica un daño ya calculado y devuelve la vida perdida. o.sec = secundario (veneno, reflejo, talento): no dispara más ganchos de golpe.
+  hurt(w, d, e, src, crit, o = {}) {
+    if (w.dead || this.over) return 0; const otro = src && src !== w;
+    if (!o.sec && otro) { const ev = Math.min(65, this.sum(w, 'eva') + this.num(w, 'esquiva', { src, e })); if (ev > 0 && this.rnd() * 100 < ev) { this.ev.push({ t: 'miss', u: w }); this.run(w, 'esquivo', { src, e }); return 0; } }
+    d = Math.max(1, Math.round(d));
+    const g = !o.sec && w.buffs.find(b => b.s === 'est' && b.id === 'protegido'); if (g && g.src && g.src !== w && !g.src.dead) { const r = Math.round(d * g.v / 100); if (r > 0) { d -= r; this.hurt(g.src, r, e, src, 0, { sec: 1, desvio: 1 }); if (this.over) return 0; } }
+    const full = d; for (const b of w.buffs) if (b.s === 'sh' && d > 0) { const a = Math.min(b.v, d); b.v -= a; d -= a; if (b.src) (b.src.owner || b.src).log.escudo += a; }
     w.buffs = w.buffs.filter(b => b.s !== 'sh' || b.v > 0);
-    d = Math.min(d, w.hp); w.hp -= d; this.ev.push({ t: 'dmg', u: w, v: d, abs: full - d, e, crit, hp: w.hp });
-    if (w.hp <= 0) this.kill(w);
+    const abs = full - d; d = Math.min(d, w.hp); w.hp -= d; w.log.recibido += d + abs; if (otro) (src.owner || src).log.dano += d + abs;
+    this.ev.push({ t: 'dmg', u: w, v: d, abs, e, crit, hp: w.hp, sec: o.sec, dot: o.dot });
+    if (w.hp <= 0) for (const h of [...(w.hk.salva || []).map(h => () => h(this, w, { src })), ...w.buffs.filter(b => b.s === 'est' && EST[b.id].salva).map(b => () => EST[b.id].salva(this, w, { src }, b))]) if (w.hp <= 0) h();
+    if (w.hp <= 0) this.kill(w, src);
+    if (this.over) return d;
+    if (!o.sec) {
+      const c = { ...o.c, w, src, d, abs, e, crit, fx: o.fx };
+      if (otro && !src.dead) this.run(src, 'golpe', c);
+      if (!w.dead) { this.run(w, 'herido', c); const es = this.sum(w, 'esp'); if (es > 0 && otro && !src.dead && !w.dead) this.hurt(src, (d + abs) * es / 100, e, w, 0, { sec: 1, espinas: 1 }); }
+      for (const a of this.units) if (a !== w && !a.dead && a.side === w.side && a.hk.aliado) this.run(a, 'aliado', c);
+    }
     return d;
   }
-  kill(w) {
-    w.dead = true; this.ev.push({ t: 'die', u: w }); this.zones = this.zones.filter(z => z.owner !== w);
+  kill(w, src) {
+    w.dead = true; w.hp = 0; this.ev.push({ t: 'die', u: w }); this.zones = this.zones.filter(z => z.owner !== w); this.run(w, 'cae', { src });
     for (const q of this.units) if (q.owner === w && !q.dead) this.kill(q);
     if (this.over) return;
-    for (const s of [0, 1]) if (!this.units.some(q => q.side === s && !q.dead && !q.owner)) { this.over = { win: s === 1 }; this.ev.push({ t: 'end', win: s === 1 }); }
+    for (const s of [0, 1]) if (!this.units.some(q => q.side === s && !q.dead && !q.owner)) { this.over = { win: s === 1 }; this.ev.push({ t: 'end', win: s === 1 }); return; }
+    if (src && !src.dead && src.side !== w.side) { (src.owner || src).log.mata++; this.run(src, 'mata', { w }); }
   }
-  shove(u, w, n, pull, o) {
-    if (w.mpm === 0 && w.owner) return;
+  shove(u, w, n, pull, o = {}) {
+    if ((w.mpm === 0 && w.owner) || this.sum(w, 'firme')) return;
     const src = !pull && o.n && !o.line ? (o.x === w.x && o.y === w.y ? u : o) : u;
     let dx = w.x - src.x, dy = w.y - src.y; if (Math.abs(dx) >= Math.abs(dy)) { dx = Math.sign(dx); dy = 0; } else { dy = Math.sign(dy); dx = 0; }
     if (pull) { dx = -dx; dy = -dy; }
     const from = { x: w.x, y: w.y }; let i = 0;
     for (; i < n; i++) { const x = w.x + dx, y = w.y + dy; if (this.solid(x, y) || this.at(x, y)) break; w.x = x; w.y = y; if (this.zones.some(z => this.inTrap(z, w))) { i = n; break; } }
     if (w.x !== from.x || w.y !== from.y) this.ev.push({ t: 'push', u: w, from });
-    if (!pull && i < n) this.hurt(w, (n - i) * .6 * u.du * this.best(u), 't', u, 0);
+    const choque = !pull && i < n ? n - i : 0; if (choque) this.hurt(w, choque * .6 * u.du * this.best(u) * u.dan, 't', u, 0, { sec: 1 });
     if (!w.dead) this.traps(w);
+    if (!w.dead && !this.over) this.run(u, 'empujon', { w, choque, pull });
   }
   summon(u, f, o) {
     let w;
     if (f.mob) { const [r] = u.mob.split('_'); w = mobUnit(+r, f.id, u.lvl); w.hp = w.mhp = Math.round(w.mhp * .5); w.du *= .6; w.s = .85; }
     else {
-      const d = SUMMONS[f.id], k = u.cls === 'domador' ? 1.3 : 1, hp = Math.round(u.mhp * d.hp * k);
-      w = mkUnit({ name: d.n, art: d.art, c: d.c, hp, mhp: hp, mpa: d.pa, mpm: d.pm, du: u.du * this.best(u) * d.du * k, spells: d.sp, lvl: u.lvl, st: { fue: 0, int: 0, sue: 0, agi: Math.round(u.lvl * 1.5) }, s: (d.s || 1) * .9 });
-      w.pow = -0; w.sum = f.id;
+      const d = SUMMONS[f.id], hp = Math.round(u.mhp * d.hp);
+      w = mkUnit({ name: d.n, art: d.art, c: d.c, hp, mhp: hp, mpa: d.pa, mpm: d.pm, du: u.du * this.best(u) * d.du, spells: d.sp, lvl: u.lvl, st: { fue: 0, int: 0, sue: 0, agi: Math.round(u.lvl * 1.5) }, s: (d.s || 1) * .9, el: u.el, ame: d.ame || 1, pla: d.pla || 0, hk: ganchos(d.pas ? [d.pas] : []) });
+      w.sum = f.id; w.look = d.look; if (d.vida) w.vida = d.vida;
     }
     w.owner = u; w.side = u.side; w.x = o.x; w.y = o.y; w.pa = w.mpa; w.pm = w.mpm;
-    this.units.push(w); this.order.splice(this.order.indexOf(u) + 1, 0, w); this.ev.push({ t: 'summon', u: w });
+    this.units.push(w); this.order.splice(this.order.indexOf(u) + 1, 0, w); this.ev.push({ t: 'summon', u: w }); this.run(u, 'invoca', { w }); return w;
+  }
+
+  // ---- Vista previa para la interfaz: qué pasaría con cada objetivo ----
+  preve(u, sp, x, y) {
+    const k = new Set(areaCells(sp.a, x, y, u).map(c => K(c.x, c.y))), c = { u, sp, x, y, gastado: this.gasto(u, sp), n: sp.a ? sp.a[1] : 0 }, o = [];
+    const tp = sp.fx[0].k === 'tp', cerca = w => tp ? Math.abs(w.x - x) + Math.abs(w.y - y) <= c.n : k.has(K(w.x, w.y));
+    for (const w of this.units) {
+      if (w.dead) continue; const q = { w, min: 0, max: 0, cura: 0, escudo: 0, est: [] };
+      for (const f of sp.fx) {
+        if (!(f.self ? w === u : cerca(w) && (contra(f) ? w.side !== u.side : w.side === u.side))) continue;
+        if (f.k === 'dmg') { const d = this.calc(u, f, w, c), v = f.w ?? .12; q.min += d * (1 - v); q.max += d * (1 + v); }
+        else if (f.k === 'heal') q.cura += this.bruto(u, f, c.gastado) * u.cur * (1 + (this.sum(u, 'cur') + this.num(u, 'cura', { ...c, w, o: {} })) / 100) * Math.max(.1, 1 + this.sum(w, 'recu') / 100);
+        else if (f.k === 'shield') q.escudo += this.bruto(u, f, c.gastado) * u.esc * (1 + (this.sum(u, 'esc') + this.num(u, 'escudo', { w })) / 100);
+        else if (f.k === 'est') q.est.push([f.id, f.n]);
+      }
+      if (q.max) { const sh = this.sum(w, 'sh'); q.mata = q.min - sh >= w.hp; q.puede = q.max - sh >= w.hp; }
+      if (q.max || q.cura || q.escudo || q.est.length) o.push(q);
+    }
+    return o;
   }
 
   // ---- IA: la usan monstruos, invocaciones y el modo automático ----
+  // Valor de un lanzamiento en puntos de vida. pw = lo que vale un punto de potencia.
   value(u, sp, x, y, from) {
-    const cells = new Set(areaCells(sp.a, x, y, from).map(c => K(c.x, c.y))), hit = this.units.filter(w => !w.dead && (cells.has(K(w.x, w.y))));
-    let v = 0; const foes = this.units.filter(w => !w.dead && w.side !== u.side), near = Math.min(...foes.map(w => dist(u, w)));
-    for (const f of sp.fx) {
-      const foe = ['dmg', 'dot', 'rpa', 'rpm', 'push', 'pull'].includes(f.k) || f.foe;
-      const tg = f.self ? [u] : hit.filter(w => foe ? w.side !== u.side : w.side === u.side);
-      for (const w of tg) {
-        if (f.k === 'dmg') { const d = this.calc(u, f, w), k = d >= w.hp; v += Math.min(d, w.hp) * (1 + .6 * (1 - w.hp / w.mhp)) * (w.owner ? .7 : 1) + (k ? u.du * 3 * (w.owner ? .5 : 1) * this.best(u) : 0); if (f.ls) v += Math.min(d * f.ls, u.mhp - u.hp) * .7; }
-        else if (f.k === 'dot') v += w.buffs.some(b => b.s === 'dot' && b.n === 'Veneno') ? 0 : Math.min(w.hp, this.calc(u, f, w) * f.t) * .75;
-        else if (f.k === 'heal') { const m = w.mhp - w.hp; if (m > w.mhp * .25) v += Math.min(m, f.p * u.du * this.best(u) * .8) * (w.owner ? .4 : 1.15); }
-        else if (f.k === 'shield') { if (near < 8 && !w.buffs.some(b => b.s === 'sh' && b.v > w.mhp * .06)) v += f.p * u.du * this.best(u) * .4 * (w.owner ? .3 : 1); }
-        else if (f.k === 'buff') { if (near < 8 && !w.buffs.some(b => b.s === f.s && b.v === f.v)) v += u.du * this.best(u) * ({ dp: Math.abs(f.v) * .07, pa: 3 * f.v, pm: f.v, res: f.v * .06, crit: f.v * .06, ran: .5, inv: 1.5 }[f.s] || 1) * (w.owner ? .4 : 1); }
-        else if (f.k === 'rpa') v += Math.max(0, f.n + Math.min(0, this.sum(w, 'pa') + 3)) * w.du * .35 * this.best(w);
-        else if (f.k === 'rpm') v += this.sum(w, 'pm') < 0 ? 0 : f.n * u.du * this.best(u) * .15;
-        else if (f.k === 'pull') v += dist(u, w) > 2 ? u.du * this.best(u) * .6 : 0;
-        else if (f.k === 'cost') v -= u.hp < u.mhp * .35 ? 1e9 : 0;
+    const k = new Set(areaCells(sp.a, x, y, from).map(c => K(c.x, c.y))), hit = this.units.filter(w => !w.dead && k.has(K(w.x, w.y))), pw = u.du * this.best(u), R = u.hero && CLS[u.cls].rec, rv = R ? (R.val ?? .4) * pw : 0;
+    const foes = this.units.filter(w => !w.dead && w.side !== u.side), near = Math.min(...foes.map(w => dist(u, w))), gastado = this.gasto(u, sp), c = { u, sp, x, y, from, hit, gastado, n: sp.a ? sp.a[1] : 0, ia: 1 };
+    let v = Math.min(sp.gana || 0, u.recMax - u.rec) * rv - gastado * rv; if (sp.val) v += (typeof sp.val === 'function' ? sp.val(this, u, c) : sp.val) * pw;
+    const imp = w => (w.owner ? .7 : 1) * (u.hero ? 1 : w.ame * (1 + this.sum(w, 'ame') / 100));  // los monstruos van a por quien más amenaza
+    const uno = (f, w, n) => {
+      if (f.k === 'dmg') { const d = this.calc(u, f, w, c), q = d >= w.hp; let r = Math.min(d, w.hp) * (1 + .6 * (1 - w.hp / w.mhp)) * imp(w) + (q ? u.du * 3 * (w.owner ? .5 : 1) * this.best(u) : 0); if (f.ls) r += Math.min(d * f.ls, u.mhp - u.hp) * .7; return r; }
+      if (f.k === 'dot') return w.buffs.some(b => b.s === 'dot' && b.src === u) ? 0 : Math.min(w.hp, this.calc(u, f, w, c) * f.t) * .75;
+      if (f.k === 'est') {
+        const E = EST[f.id], h = this.est(w, f.id), m = Math.min(f.n, (f.max || E.max) - h); if (f.id === 'provocado') return h || dist(u, w) > 6 ? 0 : (E.val * pw) * (u.rol === 'tanque' ? 1.3 : .5);
+        if (E.dot) return Math.min(w.hp, this.calc(u, { k: 'dot', e: E.dot === '*' ? u.el : E.dot, p: f.p || E.p }, w) * Math.max(m, .3) * (f.t || E.t)) * .7;
+        if (E.hot) return near > 9 && w.hp === w.mhp ? 0 : (f.p || E.p) * m * (f.t || E.t) * pw * (w.hp < w.mhp * .85 ? .75 : .3) * (w.owner ? .4 : 1);
+        return (E.malo || near < 9 ? 1 : 0) * Math.max(0, m) * (E.val ?? .35) * pw * (w.owner ? .5 : 1);
       }
-      if (f.k === 'sum') v += near < 12 ? u.du * this.best(u) * 5 : 0;
-      if (f.k === 'zone') { const n = foes.filter(w => Math.abs(w.x - x) + Math.abs(w.y - y) <= f.n).length; const d = f.fx.find(q => q.k === 'dmg'); v += (f.z === 'trap' ? (near < 5 ? .5 : 0) : n * .85) * (d ? this.calc(u, d) : 1); }
+      if (f.k === 'heal') { const m = w.mhp - w.hp, q = w.hp / w.mhp; if (m < w.mhp * .15) return 0; return Math.min(m, this.bruto(u, f, gastado) * u.cur) * (w.owner ? .4 : q < .35 ? 2 : q < .6 ? 1.4 : 1); }
+      if (f.k === 'shield') return near < 9 && !w.buffs.some(b => b.s === 'sh' && b.v > w.mhp * .06) ? this.bruto(u, f, gastado) * u.esc * .7 * (w.owner ? .3 : w.rol === 'tanque' ? 1.25 : 1) : 0;
+      if (f.k === 'buff') return near < 9 && !w.buffs.some(b => b.s === f.s && b.v === f.v && b.src === u) ? pw * ({ dp: Math.abs(f.v) * .07, pa: 3 * f.v, pm: f.v, res: f.v * .06, crit: f.v * .06, ran: .5, inv: 1.5, eva: f.v * .06, esp: f.v * .04, cur: f.v * .04, robo: f.v * .05, vul: f.v * .08, firme: .5 }[f.s] || 1) * (w.owner ? .4 : 1) * (f.t > 1 ? 1 : .7) : 0;
+      if (f.k === 'rpa') return Math.max(0, f.n + Math.min(0, this.sum(w, 'pa') + 3)) * w.du * .35 * this.best(w);
+      if (f.k === 'rpm') return this.sum(w, 'pm') < 0 ? 0 : f.n * pw * .15;
+      if (f.k === 'pull') return dist(u, w) > 2 ? pw * .6 : 0;
+      if (f.k === 'cost') return u.hp < u.mhp * .35 ? -1e9 : 0;
+      if (f.k === 'quita') return f.id === 'malos' ? Math.min(f.n, w.buffs.filter(b => b.s === 'est' && EST[b.id].malo).length) * pw * .6 : 0;
+      if (f.k === 'fn') return (typeof f.val === 'function' ? f.val(this, u, w, c) : f.val || 0) * pw;
+      return 0;
+    };
+    for (const f of sp.fx) {
+      if (f.k === 'sum') v += near < 12 ? pw * (sp.vinv || 5) : 0;
+      else if (f.k === 'zone') { const en = w => Math.abs(w.x - x) + Math.abs(w.y - y) <= f.n; for (const q of f.fx) for (const w of this.units) if (!w.dead && (contra(q) ? w.side !== u.side : w.side === u.side)) v += (f.z === 'trap' ? (en(w) || near < 5 ? .5 / foes.length : 0) : en(w) ? .85 : .04) * uno(q, w); }
+      else if (f.k === 'fn' && !f.self && !f.foe && !f.ally) v += (typeof f.val === 'function' ? f.val(this, u, null, c) : f.val || 0) * pw;
+      else for (const w of f.self ? [u] : hit) if (f.self || (contra(f) ? w.side !== u.side : w.side === u.side)) v += uno(f, w);
     }
     return v;
   }
   ai(u) {
-    const foes = this.units.filter(w => !w.dead && w.side !== u.side && !this.sum(w, 'inv')), pals = this.units.filter(w => !w.dead && w.side === u.side);
+    let foes = this.units.filter(w => !w.dead && w.side !== u.side && !this.sum(w, 'inv')); const pals = this.units.filter(w => !w.dead && w.side === u.side);
+    const pr = u.buffs.find(b => b.s === 'est' && b.id === 'provocado'); if (pr && pr.src && foes.includes(pr.src)) foes = [pr.src];
     if (!foes.length || this.over) return null;
     const reach = [...this.reach(u).values()], opts = [];
     let rmax = 1;
     for (const sp of u.spells) {
+      const of = sp.fx.some(f => contra(f) || (f.k === 'zone' && f.fx.some(contra)));
       if (sp.fx.some(f => f.k === 'dmg')) rmax = Math.max(rmax, this.range(u, sp));
       if (!this.usable(u, sp) || sp.fx[0].k === 'swap') continue;
-      let cs;
+      const ap = Math.pow(Math.max(.6, this.ap(u, sp)), .85); let cs;
       if (sp.r[1] === 0) cs = [null];
       else if (sp.fx[0].k === 'tp') { if (sp.fx.length === 1) continue; cs = foes.flatMap(w => DIRS.map(d => ({ x: w.x + d[0], y: w.y + d[1] }))); }
       else if (sp.fx[0].k === 'sum') cs = DIRS.map(d => ({ x: u.x + d[0], y: u.y + d[1] }));
       else if (sp.fx[0].k === 'zone' && sp.free) cs = foes.flatMap(w => DIRS.map(d => ({ x: w.x + d[0] * 2, y: w.y + d[1] * 2 })));
-      else cs = (sp.fx.some(f => ['dmg', 'dot', 'rpa', 'rpm', 'zone'].includes(f.k) || f.foe) ? foes : pals);
+      else cs = of ? (sp.fx.some(f => !contra(f) && !f.self && /heal|shield|buff|est/.test(f.k)) ? foes.concat(pals) : foes) : pals;
       for (const c of cs) {
-        if (c) { if (!inGrid(c.x, c.y)) continue; const v = this.value(u, sp, c.x, c.y, u); if (v > 0) opts.push({ sp, c, v: v / Math.pow(sp.ap, .85) }); }
+        if (c) { if (!inGrid(c.x, c.y)) continue; const v = this.value(u, sp, c.x, c.y, u); if (v > 0) opts.push({ sp, c, v: v / ap }); }
         else { // centrado en uno mismo: probar varias casillas
-          const area = sp.a && sp.fx.some(f => f.k === 'dmg');
-          for (const q of area ? reach : [u]) { const v = this.value(u, sp, q.x, q.y, q); if (v > 0) opts.push({ sp, c: q, from: q, v: v / Math.pow(sp.ap, .85) }); }
+          const area = sp.a && (of || sp.fx.some(f => f.k === 'heal'));
+          for (const q of area ? reach : [u]) { const v = this.value(u, sp, q.x, q.y, q); if (v > 0) opts.push({ sp, c: q, from: q, v: v / ap }); }
         }
       }
     }
     opts.sort((a, b) => b.v - a.v);
-    const nearF = c => Math.min(...foes.map(w => dist(c, w)));
+    const nearF = c => Math.min(...foes.map(w => dist(c, w))), malaZona = c => this.zones.some(z => z.z === 'glyph' && z.owner.side !== u.side && Math.abs(z.x - c.x) + Math.abs(z.y - c.y) <= z.n) ? 3 : 0;
+    const far = rmax > 3 && u.rol !== 'tanque';
     for (const o of opts.slice(0, 40)) {
       let ok = [];
       if (o.from) ok = [reach.find(q => q.x === o.from.x && q.y === o.from.y) || reach[0]];
       else for (const q of reach) if (this.canCast(u, o.sp, o.c.x, o.c.y, q)) ok.push(q);
       if (!ok.length) continue;
-      const far = rmax > 3, q = ok.reduce((a, b) => { const s = c => c.d - (far ? nearF(c) * .8 : 0); return s(b) < s(a) ? b : a; });
+      const s = c => c.d + malaZona(c) - (far ? nearF(c) * .8 : 0), q = ok.reduce((a, b) => s(b) < s(a) ? b : a);
       if (q.d) return { move: pathTo(q) };
       return { sp: o.sp, x: o.c.x, y: o.c.y };
     }
     if (u.aim || u.pm < 1) return null;
     u.aim = 1; // último movimiento del turno
     let goal;
-    if (rmax > 3 && nearF(u) <= rmax) goal = reach.reduce((a, b) => { const s = c => Math.min(nearF(c), rmax) * 3 - c.d * .1; return s(b) > s(a) ? b : a; });
+    if (far && nearF(u) <= rmax) { const s = c => Math.min(nearF(c), rmax) * 3 - c.d * .1 - malaZona(c) * 2; goal = reach.reduce((a, b) => s(b) > s(a) ? b : a); }
     else {
       const f = foes.reduce((a, b) => dist(u, b) < dist(u, a) ? b : a), back = bfs(f, (x, y) => this.solid(x, y) || (this.at(x, y) && this.at(x, y) !== u));
-      const s = c => { const b = back.get(K(c.x, c.y)); return b ? b.d : 60 + dist(c, f); };
+      const s = c => { const b = back.get(K(c.x, c.y)); return (b ? b.d : 60 + dist(c, f)) + malaZona(c) * .5; };
       goal = reach.reduce((a, b) => s(b) < s(a) ? b : a);
     }
     return goal && goal.d ? { move: pathTo(goal) } : null;
@@ -364,8 +513,9 @@ function rollItem(lvl, rnd, minQ = 0) {
   const s = Object.keys(SLOTS)[rnd() * 8 | 0], e = 'tfavx'[rnd() * 5 | 0], r = rnd();
   return { t, s, e, q: Math.max(minQ, r < .04 ? 3 : r < .16 ? 2 : r < .5 ? 1 : 0) };
 }
-function autoStats(h) { // reparto recomendado: 1 de vitalidad por cada 4 del elemento principal
-  const k = ELS[CLS[h.cls].els[0]].st;
-  while (h.pts > 0) { const c = statCost(h.base[k]); if (h.base.vit * 3 < h.base[k] || h.pts < c) { h.base.vit++; h.pts--; } else { h.base[k]++; h.pts -= c; } }
+const repartoDe = h => { const e = sendaDe(h); return e && e.rep || { [ELS[(e ? e.el : CLS[h.cls].els[0])].st]: 3, vit: 1 }; };
+function autoStats(h) { // reparto recomendado según la senda
+  const r = Object.entries(repartoDe(h));
+  while (h.pts > 0) { const l = r.filter(([k]) => (k === 'vit' || k === 'sab' ? 1 : statCost(h.base[k])) <= h.pts); if (!l.length) { h.base.vit += h.pts; h.pts = 0; break; } const [k] = l.reduce((a, b) => h.base[b[0]] / b[1] < h.base[a[0]] / a[1] ? b : a); h.pts -= k === 'vit' || k === 'sab' ? 1 : statCost(h.base[k]); h.base[k]++; }
 }
-const newHero = (name, cls, col, hair) => ({ name, cls, col, hair, lvl: 1, xp: 0, pts: 0, base: { vit: 0, sab: 0, fue: 0, int: 0, sue: 0, agi: 0 }, eq: {} });
+const newHero = (name, cls, col, hair) => ({ name, cls, col, hair, lvl: 1, xp: 0, pts: 0, base: { vit: 0, sab: 0, fue: 0, int: 0, sue: 0, agi: 0 }, eq: {}, esp: 0, tal: [] });

@@ -1,0 +1,81 @@
+// Base común de las clases: roles, estados, piezas para escribir hechizos y registro.
+// Cada clase vive en su propio archivo de esta carpeta. La guía para escribirlas está en LEEME.md.
+const CLASSES = [], CLS = {}, SUMMONS = {}, EST = {};
+const LV_COMUN = [1, 1, 3, 6, 20, 45, 70, 120];  // nivel de cada hechizo común
+const LV_ESP = [10, 30, 90, 150];                // nivel de cada hechizo de la senda elegida
+const LV_TAL = [15, 35, 60, 85, 110, 170];       // niveles en los que se elige un talento
+const LV_SENDA = 10, LV_CUMBRE = 200;
+
+// ---- Roles: lo que aporta cada senda por el mero hecho de elegirla ----
+// hp, dan, cur, esc multiplican vida, daño, curas y escudos; res suma resistencia; ame = cuánto atrae a los monstruos; pla = placa a quien intente irse
+const ROL = {
+  dano: { n: 'Daño', ico: 'crossed-swords', c: '#ff8a5c', hp: 1, res: 0, dan: 1.1, cur: 1, esc: 1, ame: 1, d: 'Hace el trabajo sucio: tumba enemigos.' },
+  tanque: { n: 'Tanque', ico: 'checked-shield', c: '#6fb4ff', hp: 1.35, res: 8, dan: .85, cur: 1, esc: 1.2, ame: 2.4, pla: 1, d: 'Atrae los golpes, los aguanta y protege al grupo.' },
+  sanador: { n: 'Sanador', ico: 'healing', c: '#86e88f', hp: 1.05, res: 2, dan: .85, cur: 1.3, esc: 1.1, ame: .8, d: 'Mantiene al grupo en pie.' },
+  apoyo: { n: 'Apoyo', ico: 'hourglass', c: '#cfa4ff', hp: 1.05, res: 2, dan: 1, cur: 1.1, esc: 1.1, ame: .9, d: 'Potencia a los suyos y desbarata al rival.' },
+};
+const SIN_ROL = { hp: 1, res: 0, dan: 1, cur: 1, esc: 1, ame: 1 };
+
+// ---- Piezas de hechizo ----
+// p = potencia: el daño real sale de p, del nivel y de la característica del elemento. '*' = el elemento de la senda.
+const D = (e, p, x) => ({ k: 'dmg', e, p, ...x });
+const H = (p, x) => ({ k: 'heal', p, ...x });
+const HV = (pv, x) => ({ k: 'heal', p: 0, pv, ...x });          // cura un % de la vida máxima de quien lanza
+const SH = (p, t, x) => ({ k: 'shield', p, t, ...x });
+const SHV = (pv, t, x) => ({ k: 'shield', p: 0, pv, t, ...x }); // escudo de un % de la vida máxima de quien lanza
+const B = (s, v, t, x) => ({ k: 'buff', s, v, t, ...x });
+const DOT = (e, p, t, x) => ({ k: 'dot', e, p, t, ...x });
+const PUSH = n => ({ k: 'push', n }), PULL = n => ({ k: 'pull', n });
+const RPA = n => ({ k: 'rpa', n }), RPM = n => ({ k: 'rpm', n });
+const TP = { k: 'tp' }, SWAP = { k: 'swap' };
+const SUM = id => ({ k: 'sum', id });
+const ZONE = (z, n, t, fx) => ({ k: 'zone', z, n, t, fx });
+const PON = (id, n = 1, t, x) => ({ k: 'est', id, n, t, ...x });    // aplica n acumulaciones de un estado
+const QUITA = (id, n = 9, x) => ({ k: 'quita', id, n, ...x });      // 'malos' limpia estados negativos
+const GANA = n => ({ k: 'gana', n });                               // recurso para quien lanza
+const FN = (f, x) => ({ k: 'fn', f, ...x });                        // efecto a medida: f(fight, u, w, c)
+const ME = { self: 1 };
+// o: a=[forma,tamaño] cd=recarga pt=usos por turno lin=en línea nl=sin línea de visión free=casilla libre
+//    gana / gasta / todo = recurso; val = valor extra para la IA; ico, vfx, d = icono, efecto visual y texto
+const S = (n, ap, r, fx, o = {}) => ({ n, ap, r, fx, ...o });
+const TAL = (n, d, ico, o = {}) => ({ n, d, ico, ...o });
+
+// ---- Estados compartidos: los pone una clase y los aprovecha cualquiera ----
+// malo = negativo; max = acumulaciones; t = turnos; dot/hot = daño o cura al empezar el turno; mod = lo que suma cada acumulación; val = valor para la IA
+const ESTADO = (id, o) => { EST[id] = { id, max: 1, t: 2, ico: 'uncertainty', c: '#ffffff', ...o }; };
+ESTADO('quemado', { n: 'Quemado', malo: 1, max: 5, t: 2, dot: 'f', p: .5, ico: 'flame', c: '#ff7a2e', d: 'Al empezar su turno pierde vida de fuego por cada acumulación.' });
+ESTADO('sangrado', { n: 'Sangrado', malo: 1, max: 5, t: 3, dot: 't', p: .4, ico: 'bleeding-wound', c: '#ff3b4e', d: 'Pierde vida al empezar su turno, y otra vez a la mitad si camina.', turno(f, u, c, b) { b.pisa = 0; }, mueve(f, u, c, b) { if (!b.pisa) { b.pisa = 1; f.hurt(u, b.v * b.k * .5, 't', b.src, 0, { sec: 1, dot: 'sangrado' }); } } });
+ESTADO('veneno', { n: 'Veneno', malo: 1, max: 6, t: 3, dot: 'v', p: .33, ico: 'poison-bottle', c: '#9be04a', d: 'Pierde vida al empezar su turno por cada acumulación.' });
+ESTADO('empapado', { n: 'Empapado', malo: 1, t: 2, ico: 'drop', c: '#4fc3ff', val: .5, d: 'Recibe un 15 % más de daño de agua y de aire.', recibe: (f, u, c) => /[av]/.test(c.e) ? -15 : 0 });
+ESTADO('helado', { n: 'Helado', malo: 1, max: 3, t: 2, mod: { pm: -1 }, ico: 'frozen-orb', c: '#a6e8ff', val: .3, d: '−1 PM por acumulación.' });
+ESTADO('expuesto', { n: 'Expuesto', malo: 1, max: 4, t: 2, mod: { vul: 6 }, ico: 'cracked-shield', c: '#ffb347', val: .45, d: 'Recibe un 6 % más de daño por acumulación.' });
+ESTADO('debilitado', { n: 'Debilitado', malo: 1, max: 3, t: 2, mod: { dp: -10 }, ico: 'broken-arrow', c: '#b9a3c9', val: .45, d: 'Hace un 10 % menos de daño por acumulación.' });
+ESTADO('desgarro', { n: 'Herida profunda', malo: 1, t: 2, mod: { recu: -40 }, ico: 'ragged-wound', c: '#d1476a', val: .3, d: 'Recibe un 40 % menos de curas.' });
+ESTADO('marca', { n: 'Marcado', malo: 1, max: 3, t: 3, ico: 'on-target', c: '#ffd34d', val: .35, d: 'Señalado: algunos hechizos lo aprovechan.' });
+ESTADO('enraizado', { n: 'Enraizado', malo: 1, cc: 1, t: 1, ico: 'root-tip', c: '#8fc75a', val: .8, d: 'No puede andar en su próximo turno. A los jefes solo les quita 2 PM.' });
+ESTADO('aturdido', { n: 'Aturdido', malo: 1, cc: 1, t: 1, ico: 'star-swirl', c: '#ffe36b', val: 2.2, d: 'Pierde su próximo turno. A los jefes solo les quita 2 PA. Después no se le puede aturdir en 3 turnos.' });
+ESTADO('provocado', { n: 'Provocado', malo: 1, t: 1, ico: 'shouting', c: '#ff6a5c', val: .9, d: 'Solo puede ir a por quien lo ha provocado.' });
+ESTADO('tenacidad', { n: 'Tenacidad', t: 3, ico: 'muscle-up', c: '#c9d3c4', oculto: 1, d: 'No se le puede aturdir.' });
+ESTADO('regeneracion', { n: 'Regeneración', max: 5, t: 3, hot: 1, p: .6, ico: 'healing', c: '#86e88f', d: 'Recupera vida al empezar su turno por cada acumulación.' });
+ESTADO('protegido', { n: 'Protegido', t: 2, v: 30, ico: 'guarded-tower', c: '#6fb4ff', val: .8, d: 'Parte del daño que recibe se lo lleva quien lo protege.' });
+
+// ---- Registro ----
+// c: id n d col dif els rec pas estados inv sp[8] esp[3]{id n rol el st d ico pas cum sp[4]} tal[6][3]
+function CLASE(c) {
+  for (const k in c.estados || {}) ESTADO(k, { cls: c.id, ...c.estados[k] });
+  for (const k in c.inv || {}) SUMMONS[k] = { cls: c.id, ...c.inv[k] };
+  c.sp.forEach((s, i) => { s.lv = (c.sp.length > 8 ? [1, 1, 3, 10, 25, 45, 70, 100, 150, 200] : LV_COMUN)[i]; });
+  (c.esp || []).forEach((e, i) => { e.i = i; e.cls = c.id; e.sp.forEach((s, j) => { s.lv = LV_ESP[j]; s.esp = e.id; }); });
+  CLASSES.push(c); CLS[c.id] = c;
+}
+const sendaDe = h => { const c = CLS[h.cls]; return c.esp && h.lvl >= LV_SENDA ? c.esp[h.esp] || c.esp[0] : null; };
+// Una opción de talento puede cambiar con la senda: en vez de un TAL, un objeto { idDeSenda: TAL }
+const opcion = (o, e) => o && !o.n && e ? o[e.id] : o;
+const talentosDe = h => { const c = CLS[h.cls], e = sendaDe(h); return (c.tal || []).map((t, i) => ({ lv: LV_TAL[i], abierto: h.lvl >= LV_TAL[i], ops: t.map(o => opcion(o, e)), sel: h.tal && h.tal[i] != null ? h.tal[i] : -1 })); };
+function partesDe(h) { // todo lo que puede llevar ganchos: pasiva de clase, senda, cumbre y talentos elegidos
+  const c = CLS[h.cls], e = sendaDe(h), l = [c.pas];
+  if (e) { l.push(e.pas); if (h.lvl >= LV_CUMBRE && e.cum) l.push(e.cum); }
+  for (const t of talentosDe(h)) if (t.abierto && t.ops[t.sel]) l.push(t.ops[t.sel]);
+  return l.filter(Boolean);
+}
+const fijaEl = (o, el) => Array.isArray(o) ? o.map(q => fijaEl(q, el)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === '*' ? el : fijaEl(v, el)])) : o;
