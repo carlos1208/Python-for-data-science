@@ -2,10 +2,11 @@
 //   daño 1,00 = expDmg(nivel) por ronda; aguante 1,00 = expHp(nivel) de golpes brutos; curas 1,00 = un 10 % de expHp(nivel) por ronda.
 const carga = require('./carga');
 module.exports = X => {
-  const { S, D, H, HV, SH, SHV, B, PON, ME, ZONE, RPM, Fight, mkUnit, CELLS, dist } = X;
+  const { S, D, H, HV, SH, SHV, B, PON, ME, TP, ZONE, RPM, Fight, mkUnit, CELLS, dist } = X;
   // Compañeros de referencia: sencillos y estables, para que el resultado no dependa de otras clases a medio hacer.
   const ref = (id, rol, el, rep, sp) => { if (!X.CLS[id]) X.CLASE({ id, n: id, els: [el], col: '#888888', dif: 1, d: '', pas: { n: '', d: '' }, sp: sp.slice(0, 8), esp: [{ id: id + '1', n: id, rol, el, rep, d: '', pas: { n: '', d: '' }, sp: sp.slice(8) }] }); };
   ref('refD', 'dano', 't', { fue: 3, vit: 1 }, [S('a1', 3, [1, 6], [D('*', 3)]), S('a2', 4, [1, 6], [D('*', 4.3)], { pt: 1 }), S('a3', 4, [1, 6], [D('*', 3)], { a: ['x', 1], pt: 1 }), S('a4', 2, [0, 0], [B('dp', 30, 2, ME)], { cd: 4 }), S('a5', 5, [1, 6], [D('*', 7)], { cd: 2 }), S('a6', 4, [1, 7], [D('*', 3.4)], { a: ['c', 2], cd: 2 })]);
+  ref('refM', 'dano', 't', { fue: 3, vit: 1 }, [S('m1', 3, [1, 1], [D('*', 3.3)]), S('m2', 4, [1, 1], [D('*', 4.8)], { pt: 1 }), S('m3', 4, [0, 0], [D('*', 3.1)], { a: ['c', 1], pt: 1 }), S('m4', 2, [0, 0], [B('dp', 30, 2, ME)], { cd: 4 }), S('m5', 3, [1, 4], [TP, D('*', 2.4)], { a: ['c', 1], free: 1, nl: 1, cd: 3 }), S('m6', 5, [1, 1], [D('*', 7.6)], { cd: 2 })]); X.CLS.refM.esp[0].cerca = 1; // cuerpo a cuerpo
   ref('refT', 'tanque', 't', { vit: 2, fue: 1 }, [S('b1', 3, [1, 1], [D('*', 3.2)]), S('b2', 2, [1, 5], [PON('provocado')], { pt: 1, a: ['x', 1], cd: 2 }), S('b3', 2, [0, 0], [SHV(14, 2, ME)], { cd: 3 }), S('b4', 3, [0, 0], [D('*', 2.2), RPM(1)], { a: ['c', 1], pt: 1 }), S('b5', 2, [0, 0], [B('res', 20, 2, ME)], { cd: 4 }), S('b6', 3, [0, 0], [SHV(8, 2)], { a: ['c', 3], cd: 3 })]);
   ref('refS', 'sanador', 'f', { int: 3, vit: 1 }, [S('c1', 3, [1, 6], [D('*', 2.8)]), S('c2', 3, [0, 6], [H(3.4)], { pt: 2 }), S('c3', 4, [0, 5], [H(3)], { a: ['c', 2], cd: 2 }), S('c4', 3, [0, 6], [SH(6, 2)], { cd: 2 }), S('c5', 2, [0, 6], [B('dp', 20, 2)], { cd: 3 }), S('c6', 5, [0, 6], [H(8)], { cd: 3 })]);
 

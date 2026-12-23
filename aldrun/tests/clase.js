@@ -41,6 +41,7 @@ const LV = [20, 60, 100, 140, 200], fila = (n, v, f = x => x.toFixed(2)) => cons
 const DIF = { 20: 1.5, 60: 1.95, 100: 1.8, 140: 1.95, 200: .98 }; // con esto el trío de referencia gana cerca del 70 %
 // objetivos en proporción a la referencia: daño = 60 % un objetivo + 40 % tres objetivos
 const META = { dano: { dano: [1.05, 1.4], aguante: [.8, 1.7] }, tanque: { dano: [.45, .85], aguante: [.95, 1.5] }, sanador: { dano: [.4, .8], cura: [.95, 1.4], aguante: [.5, 2] }, apoyo: { dano: [.65, 1.05], aguante: [.9, 2] } };
+META.cerca = { dano: [1.1, 1.5], aguante: [1.1, 2] }; // los atacantes cuerpo a cuerpo se exponen más: pegan y aguantan algo más
 const uso = {}, cast0 = X.Fight.prototype.cast; let quien = null; X.Fight.prototype.cast = function (u, sp, x, y) { const r = cast0.call(this, u, sp, x, y); if (r.length && quien && u.cls === id && u.lvl === 200) (uso[quien] = uso[quien] || {})[sp.n] = (uso[quien][sp.n] || 0) + 1; return r; };
 const med = v => v.reduce((a, b) => a + b, 0) / v.length;
 function mide(e, tal, n = 5, lv = LV) { const q = mk(id, e, tal); return { d1: lv.map(l => O.dano(q, l, 1, n)), d3: lv.map(l => O.dano(q, l, 3, n)), ag: lv.map(l => O.aguante(q, l, n)), cu: lv.map(l => O.cura(q, l, n)) }; }
@@ -52,12 +53,12 @@ if (!fallos.length && !op('formato')) {
   try {
     const refs = guarda('refs', () => ({ d1: LV.map(l => O.dano(mk('refD'), l, 1, 8)), d3: LV.map(l => O.dano(mk('refD'), l, 3, 8)), agD: LV.map(l => O.aguante(mk('refD'), l, 8)), agT: LV.map(l => O.aguante(mk('refT'), l, 8)), agS: LV.map(l => O.aguante(mk('refS'), l, 8)), cu: LV.map(l => O.cura(mk('refS'), l, 8)) }));
     C.esp.forEach((e, i) => {
-      if (op('esp') && +op('esp') !== i) return; quien = e.id; const m = mide(i), M = META[e.rol], agR = { tanque: refs.agT, sanador: refs.agS }[e.rol] || refs.agD;
+      if (op('esp') && +op('esp') !== i) return; quien = e.id; const m = mide(i), M = META[e.cerca ? 'cerca' : e.rol], agR = { tanque: refs.agT, sanador: refs.agS }[e.rol] || refs.agD;
       console.log(`\n${e.n} · ${X.ROL[e.rol].n} · ${JSON.stringify(e.rep)}`.padEnd(33) + LV.map(l => ('nv ' + l).padStart(8)).join(''));
       const da = LV.map((_, k) => .6 * m.d1[k] / refs.d1[k] + .4 * m.d3[k] / refs.d3[k]), ag = LV.map((_, k) => m.ag[k] / agR[k]), cu = LV.map((_, k) => m.cu[k] / refs.cu[k]);
       const juzga = (n, v, r) => { fila(n + ` (meta ${r[0]}–${r[1]})`, v); const a = med(v); if (a < r[0] || a > r[1]) mal(e.id, n, `media ${a.toFixed(2)}, meta ${r[0]}–${r[1]}`); v.forEach((x, k) => { if (x < r[0] * .72 || x > r[1] * 1.35) mal(e.id, n, `nivel ${LV[k]}: ${x.toFixed(2)} se sale demasiado de ${r[0]}–${r[1]}`); }); };
       fila('daño a 1 objetivo', LV.map((_, k) => m.d1[k] / refs.d1[k])); fila('daño a 3 objetivos', LV.map((_, k) => m.d3[k] / refs.d3[k])); juzga('daño', da, M.dano); juzga('aguante', ag, M.aguante); if (M.cura) juzga('curas', cu, M.cura); else fila('curas y escudos al grupo', cu);
-      const socios = { dano: ['refT', 'refS'], tanque: ['refS', 'refD'], sanador: ['refT', 'refD'], apoyo: ['refT', 'refD'] }[e.rol], igual = { dano: 'refD', tanque: 'refT', sanador: 'refS', apoyo: 'refS' }[e.rol];
+      const socios = { dano: ['refT', 'refS'], tanque: ['refS', 'refD'], sanador: ['refT', 'refD'], apoyo: ['refT', 'refD'] }[e.rol], igual = { dano: e.cerca ? 'refM' : 'refD', tanque: 'refT', sanador: 'refS', apoyo: 'refS' }[e.rol];
       const eq = c => l => () => [c === id ? mk(id, i)(l) : mk(c)(l), ...socios.map(s => mk(s)(l))], jefe = LV.map(l => O.serie(eq(id)(l), l, 'jefe', N, DIF[l])), jref = guarda('jefe-' + igual + socios, () => LV.map(l => O.serie(eq(igual)(l), l, 'jefe', 40, DIF[l])));
       fila('trío contra jefe', jefe.map(s => pct(s.win) + '/' + s.rondas.toFixed(0)), x => x); fila('  con la referencia', jref.map(s => pct(s.win) + '/' + s.rondas.toFixed(0)), x => x);
       const solo = LV.map(l => O.serie(() => [mk(id, i)(l)], l, 'grupo', N, 1)); fila('solo contra un grupo', solo.map(s => pct(s.win) + '/' + s.rondas.toFixed(1)), x => x);

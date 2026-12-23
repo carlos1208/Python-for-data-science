@@ -59,7 +59,7 @@ CLASE({
       ],
     },
     {
-      id: 'campeon', n: 'Campeón', rol: 'dano', el: 't', rep: { fue: 3, vit: 1 }, ico: 'crowned-skull', tal: [0, 0, 1, 2, 0, 1],
+      id: 'campeon', n: 'Campeón', rol: 'dano', cerca: 1, el: 't', rep: { fue: 3, vit: 1 }, ico: 'crowned-skull', tal: [0, 0, 1, 2, 0, 1],
       d: 'Guarda el Honor para el momento justo. Abre la guardia del rival y lo parte de un solo remate.',
       juego: 'Embestida u Ola de piedra dejan Expuesto al enemigo; el Golpe de escudo llena el Honor. Con 4 o 5 puntos, Juicio lo gasta todo y consume Expuesto. Guarda Ira justa para enlazar dos Juicios seguidos.',
       pas: {

@@ -41,12 +41,12 @@ const ganchos = partes => { const h = {}; for (const p of partes) for (const k o
 function heroStats(h) {
   const s = { vit: 0, sab: 0, fue: 0, int: 0, sue: 0, agi: 0, pow: 0, fl: 0, crit: 5, res: 0, pa: 6 + (h.lvl >= 100 ? 1 : 0), pm: 3, ran: 0, ini: h.lvl, cur: 0, esc: 0, mcrit: 1.4, ame: 1, inv: 2, rec: 0, reci: 0 };
   for (const k in h.base) s[k] += h.base[k];
-  const cnt = {}, r = (e => e ? ROL[e.rol] : SIN_ROL)(sendaDe(h));
+  const cnt = {}, e = sendaDe(h), r = e ? ROL[e.rol] : SIN_ROL, cerca = e && e.cerca; // quien pega cuerpo a cuerpo sin ser tanque aguanta un poco más
   const add = o => { for (const k in o) s[k] = (s[k] || 0) + o[k]; };
   for (const k in h.eq) if (h.eq[k]) { add(itemStats(h.eq[k])); cnt[h.eq[k].t] = (cnt[h.eq[k].t] || 0) + 1; }
   s.sets = [];
   for (const t in cnt) { const b = setBonus(+t, cnt[t]); if (b) { add(b); s.sets.push([+t, cnt[t], b]); } }
-  s.res += r.res; s.ame *= r.ame; s.hp = (55 + 5.5 * (h.lvl - 1) + s.vit) * r.hp;
+  s.res += r.res + (cerca ? 6 : 0); s.ame *= r.ame; s.hp = (55 + 5.5 * (h.lvl - 1) + s.vit) * r.hp * (cerca ? 1.2 : 1);
   for (const p of partesDe(h)) if (p.stats) p.stats(s, h);
   s.pa = Math.min(12, s.pa); s.pm = Math.min(6, s.pm); s.crit = Math.min(75, s.crit); s.res = Math.min(50, s.res); s.hp = Math.round(s.hp);
   s.ini += s.fue + s.int + s.sue + s.agi;
@@ -77,7 +77,7 @@ function mobUnit(r, i, lvl) {
   const o = boss ? { hp: 4.2, du: 1.15, pa: 8, pm: 4, agi: 1.5, res: 8 } : ROLES[m[4]];
   const hp = Math.round(expDmg(lvl) * MOB_HP * o.hp * early(lvl)), res = {};
   for (const e in ELS) res[e] = (o.res || 0) + (e === el ? 20 : e === ELS[el].op ? -20 : 0);
-  return mkUnit({ name: m[0], mob: r + '_' + i, art: m[1], c: [m[2], m[3]], boss, side: 1, lvl, hp, mhp: hp, mpa: o.pa, mpm: o.pm, res, st: { fue: 0, int: 0, sue: 0, agi: Math.round(lvl * 1.5 * o.agi) }, crit: 5, ini: lvl * 3 + (o.agi * lvl | 0), du: expHp(lvl) / MOB_DU * o.du * early(lvl), spells: boss ? m[6] : o.sp(el), s: boss ? 1.6 : 1, mobflag: 1, role: boss ? 'boss' : m[4] });
+  return mkUnit({ name: m[0], mob: r + '_' + i, art: m[1], c: [m[2], m[3]], boss, side: 1, lvl, el, hp, mhp: hp, mpa: o.pa, mpm: o.pm, res, st: { fue: 0, int: 0, sue: 0, agi: Math.round(lvl * 1.5 * o.agi) }, crit: 5, ini: lvl * 3 + (o.agi * lvl | 0), du: expHp(lvl) / MOB_DU * o.du * early(lvl), spells: boss ? m[6] : o.sp(el), s: boss ? 1.6 : 1, mobflag: 1, role: boss ? 'boss' : m[4] });
 }
 function genGroup(r, lvlLo, lvlHi, nHero, rnd) {
   const mid = (lvlLo + lvlHi) / 2;
@@ -478,13 +478,15 @@ class Fight {
     }
     opts.sort((a, b) => b.v - a.v);
     const nearF = c => Math.min(...foes.map(w => dist(c, w))), malaZona = c => this.zones.some(z => z.z === 'glyph' && z.owner.side !== u.side && Math.abs(z.x - c.x) + Math.abs(z.y - c.y) <= z.n) ? 3 : 0;
-    const far = rmax > 3 && u.rol !== 'tanque';
+    if (u.lejos === undefined) { let a = 0, b = 0; for (const s of u.spells) for (const f of s.fx) if (f.k === 'dmg') if (s.r[1] > 3) a += f.p / s.ap; else b += f.p / s.ap; u.lejos = a > b && u.rol !== 'tanque'; } // ¿pelea de lejos o cuerpo a cuerpo?
+    const far = u.lejos, tq = u.hero && u.rol !== 'tanque' && pals.find(w => w !== u && w.rol === 'tanque'), espera = tq && nearF(tq) > 2 && nearF(u) > 4; // mientras el tanque no haya entrado, nadie se adelanta
     for (const o of opts.slice(0, 40)) {
       let ok = [];
       if (o.from) ok = [reach.find(q => q.x === o.from.x && q.y === o.from.y) || reach[0]];
       else for (const q of reach) if (this.canCast(u, o.sp, o.c.x, o.c.y, q)) ok.push(q);
       if (!ok.length) continue;
       const s = c => c.d + malaZona(c) - (far ? nearF(c) * .8 : 0), q = ok.reduce((a, b) => s(b) < s(a) ? b : a);
+      if (q.d && espera && nearF(q) < nearF(tq)) continue;
       if (q.d) return { move: pathTo(q) };
       return { sp: o.sp, x: o.c.x, y: o.c.y };
     }
@@ -494,7 +496,9 @@ class Fight {
     if (far && nearF(u) <= rmax) { const s = c => Math.min(nearF(c), rmax) * 3 - c.d * .1 - malaZona(c) * 2; goal = reach.reduce((a, b) => s(b) > s(a) ? b : a); }
     else {
       const f = foes.reduce((a, b) => dist(u, b) < dist(u, a) ? b : a), back = bfs(f, (x, y) => this.solid(x, y) || (this.at(x, y) && this.at(x, y) !== u));
-      const s = c => { const b = back.get(K(c.x, c.y)); return (b ? b.d : 60 + dist(c, f)) + malaZona(c) * .5; };
+      // si hay un tanque en pie y aún no ha podido atacar, espera a su lado en vez de adelantarse
+      const dt = tq && !u.hechos.length ? Math.min(...foes.map(w => dist(tq, w))) + 1 : 0;
+      const s = c => { const b = back.get(K(c.x, c.y)); return Math.max(dt, b ? b.d : 60 + dist(c, f)) + malaZona(c) * .5 + (dt ? c.d * .01 : 0); };
       goal = reach.reduce((a, b) => s(b) < s(a) ? b : a);
     }
     return goal && goal.d ? { move: pathTo(goal) } : null;
