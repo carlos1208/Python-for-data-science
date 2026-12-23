@@ -11,7 +11,7 @@ CLASE({
   sp: [
     S('Golpe de escudo', 3, [1, 1], [D('*', 3.3)], { gana: 1, ico: 'shield-bash', vfx: ['golpe', '*', { clip: 'block', k: .3, s: 1.1 }], d: 'Tu golpe de siempre: barato y da Honor.' }),
     S('Tajo de montaña', 4, [1, 2], [D('*', 4.3, { con: 'expuesto', cada: 10 })], { lin: 1, pt: 2, ico: 'broadsword', vfx: ['golpe', '*', { s: 1.5 }], d: 'Cuanto más Expuesto esté el objetivo, más hondo corta.' }),
-    S('Muralla', 2, [0, 0], [SHV(9, 2, ME)], { cd: 3, ico: 'stone-wall', vfx: ['escudo', 't', { muro: 1, clip: 'block' }], d: 'Escudo grande. Cada golpe que pare te acerca al siguiente remate.' }),
+    S('Muralla', 2, [0, 0], [SHV(8, 2, ME)], { cd: 3, ico: 'stone-wall', vfx: ['escudo', 't', { muro: 1, clip: 'block' }], d: 'Escudo grande. Cada golpe que pare te acerca al siguiente remate.' }),
     S('Embestida', 3, [1, 1], [D('*', 2.4), PON('expuesto', 2, 2), PUSH(3)], { pt: 1, ico: 'shield-impact', vfx: ['golpe', '*', { s: 1.35, clip: 'chop' }], d: 'Abre la guardia del enemigo y lo lanza lejos. Contra un muro duele más.' }),
     S('Cadena del guardián', 3, [2, 6], [D('*', 1.8), PULL(5), PON('provocado')], { lin: 1, pt: 1, cd: 2, ico: 'crossed-chains', vfx: ['cadena', 'luz'], d: 'Trae al enemigo a tus pies y lo obliga a pelear contigo.' }),
     S('Estandarte', 3, [0, 0], [SH(4.5, 2), B('dp', 15, 2)], { a: ['c', 3], cd: 4, ico: 'rally-the-troops', vfx: ['aura', 'luz', { obj: 'estandarte', clip: 'cheer' }], d: 'Todos los que luchen a su lado pegan más y aguantan mejor.' }),
@@ -24,38 +24,38 @@ CLASE({
       d: 'El muro del grupo. Provoca, se lleva los golpes de los demás y convierte su propia vida en daño.',
       juego: 'Entra el primero y provoca con el Grito. Mantén Muralla para ganar Honor sin gastar nada y suéltalo en Represalia, que pega según tu vida máxima. Quédate cerca de los tuyos: a 2 casillas te llevas parte de su daño.',
       pas: {
-        n: 'Muro viviente', ico: 'rosa-shield', d: 'Al empezar su turno protege a los aliados a 2 casillas o menos: un 25 % del daño que reciban se lo lleva él. Cada punto de Honor que gana le cura un 1,5 % de su vida.',
+        n: 'Muro viviente', ico: 'rosa-shield', d: 'Al empezar su turno protege a los aliados a 2 casillas o menos: un 25 % del daño que reciban se lo lleva él. Cada punto de Honor que gana le cura un 1 % de su vida.',
         turno(f, u) { for (const w of f.aliados(u, 2)) if (w !== u) f.pon(u, w, 'protegido', 1, 1, { v: 25 }); },
-        gano(f, u, c) { f.heal(u, u.mhp * .015 * c.n, u, { sec: 1 }); },
+        gano(f, u, c) { f.heal(u, u.mhp * .01 * c.n, u, { sec: 1 }); },
       },
       cum: {
-        n: 'Último bastión', ico: 'mountaintop', d: 'Una vez por combate, el golpe que iba a matarlo lo deja en pie con un 20 % de vida, un escudo y el Honor lleno.',
-        salva(f, u) { if (u.mem.bastion) return; u.mem.bastion = 1; u.hp = 1; f.texto(u, '¡Último bastión!'); f.heal(u, u.mhp * .2, null); f.shield(u, u.mhp * .08, 2, u); f.gana(u, 9); },
+        n: 'Último bastión', ico: 'mountaintop', d: 'Una vez por combate, el golpe que iba a matarlo lo deja en pie con un 15 % de vida, un escudo y el Honor lleno.',
+        salva(f, u) { if (u.mem.bastion) return; u.mem.bastion = 1; u.hp = 1; f.texto(u, '¡Último bastión!'); f.heal(u, u.mhp * .15, null); f.shield(u, u.mhp * .06, 2, u); f.gana(u, 9); },
       },
       sp: [
         S('Grito de guerra', 2, [0, 0], [PON('provocado'), PON('debilitado', 1, 2)], { a: ['c', 3], cd: 2, gana: 1, ico: 'shouting', vfx: ['nova', 'luz', { clip: 'taunt', carga: 0 }], d: 'Todos los enemigos cercanos van a por ti, y además pegan peor.' }),
-        S('Represalia', 3, [1, 1], [D('*', 1.6, { pv: 3.6 }), SHV(4, 1, ME)], { gasta: 2, pt: 2, ico: 'shield-echoes', vfx: ['golpe', 'luz', { s: 1.5, clip: 'chop2' }], d: 'Devuelve el golpe con todo su peso: pega según tu vida máxima.' }),
+        S('Represalia', 3, [1, 1], [D('*', 1.8, { pv: 4.2 }), SHV(2.5, 1, ME)], { gasta: 2, pt: 2, val: (f, u) => u.rec >= 4 ? 1.5 : 0, ico: 'shield-echoes', vfx: ['golpe', 'luz', { s: 1.5, clip: 'chop2' }], d: 'Devuelve el golpe con todo su peso: pega según tu vida máxima.' }),
         S('Terremoto', 4, [0, 0], [D('*', 3), PON('helado', 1, 1), FN((f, u, w) => { if (f.est(w, 'provocado')) f.pon(u, w, 'enraizado'); }, { foe: 1, val: (f, u, w) => f.est(w, 'provocado') ? .6 : 0 })], { a: ['c', 2], cd: 2, ico: 'earth-crack', vfx: ['nova', 't', { clip: 'chop2', sac: .9 }], d: 'Sacude el suelo. Los enemigos provocados quedan enraizados.' }),
         S('Fortaleza', 5, [0, 0], [SHV(16, 2), B('firme', 1, 2), B('res', 12, 2)], { a: ['c', 3], cd: 6, val: (f, u) => f.enemigos(u, 3).length > 1 ? 3 : 0, ico: 'white-tower', vfx: ['escudo', 't', { muro: 1, clip: 'summon' }], d: 'Levanta una fortaleza para todo el grupo: nadie los mueve y los golpes rebotan.' }),
       ],
     },
     {
-      id: 'templario', n: 'Templario', rol: 'sanador', el: 'f', rep: { int: 3, vit: 1 }, ico: 'holy-symbol', tal: [1, 0, 0, 1, 1, 0],
+      id: 'templario', n: 'Templario', rol: 'sanador', el: 'f', rep: { int: 4, vit: 1 }, ico: 'holy-symbol', tal: [1, 0, 0, 1, 1, 0],
       d: 'Cura peleando. Cada golpe suyo sana al aliado más herido, y el Honor se convierte en luz.',
       juego: 'No te quedes atrás: cada golpe cura. Junta Honor con el Golpe de escudo y descárgalo en Luz guardiana cuando alguien esté mal. Consagración en el centro de la pelea cura a los tuyos y quema al resto.',
       pas: {
-        n: 'Luz de la fe', ico: 'sunbeams', d: 'Cada golpe suyo cura al aliado más herido a 6 casillas o menos por un 70 % del daño hecho.',
-        golpe(f, u, c) { const w = f.masHerido(u, 6); if (w) f.heal(w, (c.d + c.abs) * .7, u, { sec: 1 }); },
+        n: 'Luz de la fe', ico: 'sunbeams', d: 'Cada golpe suyo cura al aliado más herido a 6 casillas o menos por un 80 % del daño hecho.',
+        golpe(f, u, c) { const w = f.masHerido(u, 6); if (w) f.heal(w, (c.d + c.abs) * .8, u, { sec: 1 }); },
       },
       cum: {
         n: 'Llama eterna', ico: 'eternal-love', d: 'La mitad de las curas que sobran se convierte en un escudo de 2 turnos.',
         curado(f, u, c) { if (c.sobra > 0 && c.w) f.shield(c.w, c.sobra * .5, 2); },
       },
       sp: [
-        S('Luz guardiana', 3, [0, 6], [H(3.9, { rec: 1.1 })], { todo: 5, min: 1, pt: 2, ico: 'hand-of-god', vfx: ['cura', 'luz'], d: 'Gasta todo tu Honor: cada punto hace la cura mucho mayor.' }),
+        S('Luz guardiana', 3, [0, 6], [H(4.6, { rec: 1.1 })], { todo: 5, min: 1, pt: 2, ico: 'hand-of-god', vfx: ['cura', 'luz'], d: 'Gasta todo tu Honor: cada punto hace la cura mucho mayor.' }),
         S('Consagración', 3, [0, 4], [ZONE('glyph', 2, 3, [H(2), D('*', 1.5)])], { nl: 1, cd: 3, ico: 'sun-radiations', vfx: ['zona', 'luz'], d: 'Tierra sagrada: cura a quien empiece ahí su turno si es de los tuyos, y quema a los demás.' }),
         S('Escudo de fe', 2, [0, 6], [SH(4.5, 2), PON('regeneracion', 2, 3)], { cd: 2, gana: 1, ico: 'healing-shield', vfx: ['escudo', 'luz'], d: 'Escudo ahora y vida poco a poco después.' }),
-        S('Milagro', 6, [0, 0], [H(6.5), QUITA('malos', 3), SH(4, 2)], { a: ['c', 6], cd: 5, val: (f, u) => f.aliados(u, 6).some(w => w.hp < w.mhp * .5) ? 3 : 0, ico: 'angel-wings', vfx: ['cura', 'luz', { clip: 'summon' }], d: 'Cura a todo el grupo, lo limpia de males y lo cubre de luz.' }),
+        S('Milagro', 6, [0, 0], [H(6.5), QUITA('malos', 3), SH(4, 2)], { a: ['c', 6], cd: 5, val: (f, u) => { const n = f.aliados(u, 6).filter(w => !w.owner && w.hp < w.mhp * .6).length; return n > 1 ? 9 : n ? 4 : -4; }, ico: 'angel-wings', vfx: ['cura', 'luz', { clip: 'summon' }], d: 'Cura a todo el grupo, lo limpia de males y lo cubre de luz.' }),
       ],
     },
     {

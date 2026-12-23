@@ -192,7 +192,7 @@ class Fight {
   range(u, sp) { return sp.r[1] > 1 ? Math.max(sp.r[0], sp.r[1] + u.ran + this.sum(u, 'ran') + this.num(u, 'alcance', { sp })) : sp.r[1]; }
   gasto(u, sp) { return sp.todo ? Math.min(u.rec, sp.todo === true ? 99 : sp.todo) : sp.gasta || 0; } // recurso que consumiría ahora
   usable(u, sp) {
-    return u.pa >= this.ap(u, sp) && !(u.cds[sp.n] > 0) && !(sp.pt && (u.uses[sp.n] || 0) >= sp.pt) && u.rec >= (sp.gasta || (sp.todo ? sp.min || 1 : 0)) && !(sp.req && !sp.req(this, u))
+    return u.pa >= this.ap(u, sp) && !(u.cds[sp.n] > 0) && !(sp.pt && (u.uses[sp.n] || 0) >= sp.pt) && u.rec >= (sp.gasta || (sp.todo ? sp.min ?? 1 : 0)) && !(sp.req && !sp.req(this, u))
       && !(sp.fx.some(f => f.k === 'sum') && this.units.filter(w => !w.dead && w.owner === u).length >= u.maxInv);
   }
   inRange(u, sp, x, y, from = u) {
@@ -430,6 +430,11 @@ class Fight {
       if (f.k === 'rpa') return Math.max(0, f.n + Math.min(0, this.sum(w, 'pa') + 3)) * w.du * .35 * this.best(w);
       if (f.k === 'rpm') return this.sum(w, 'pm') < 0 ? 0 : f.n * pw * .15;
       if (f.k === 'pull') return dist(u, w) > 2 ? pw * .6 : 0;
+      if (f.k === 'push') { // chocar duele, y quien pelea de lejos agradece el sitio
+        let dx = w.x - from.x, dy = w.y - from.y, i = 0; if (Math.abs(dx) >= Math.abs(dy)) { dx = Math.sign(dx); dy = 0; } else { dy = Math.sign(dy); dx = 0; }
+        while (i < f.n && !this.solid(w.x + dx * (i + 1), w.y + dy * (i + 1)) && !this.at(w.x + dx * (i + 1), w.y + dy * (i + 1))) i++;
+        return this.sum(w, 'firme') ? 0 : pw * ((f.n - i) * .6 * u.dan + (u.hero && u.rol !== 'tanque' && i > 1 && dist(from, w) < 3 && u.spells.some(s => s.r[1] > 4 && s.fx.some(q => q.k === 'dmg')) ? 1.1 : 0));
+      }
       if (f.k === 'cost') return u.hp < u.mhp * .35 ? -1e9 : 0;
       if (f.k === 'quita') return f.id === 'malos' ? Math.min(f.n, w.buffs.filter(b => b.s === 'est' && EST[b.id].malo).length) * pw * .6 : 0;
       if (f.k === 'fn') return (typeof f.val === 'function' ? f.val(this, u, w, c) : f.val || 0) * pw;
@@ -454,6 +459,10 @@ class Fight {
       if (sp.fx.some(f => f.k === 'dmg')) rmax = Math.max(rmax, this.range(u, sp));
       if (!this.usable(u, sp) || sp.fx[0].k === 'swap') continue;
       const ap = Math.pow(Math.max(.6, this.ap(u, sp)), .85); let cs;
+      if (sp.a && sp.a[0] === 'l') {
+        for (const q of reach) for (const [dx, dy] of DIRS) { const c = { x: q.x + dx * sp.r[0], y: q.y + dy * sp.r[0] }; if (!foes.some(w => (w.x - q.x) * dy === (w.y - q.y) * dx && (w.x - q.x) * dx + (w.y - q.y) * dy > 0 && dist(w, q) < sp.r[0] + sp.a[1]) || !this.canCast(u, sp, c.x, c.y, q)) continue; const v = this.value(u, sp, c.x, c.y, q); if (v > 0) opts.push({ sp, c, from: q, v: v / ap }); }
+        continue;
+      }
       if (sp.r[1] === 0) cs = [null];
       else if (sp.fx[0].k === 'tp') { if (sp.fx.length === 1) continue; cs = foes.flatMap(w => DIRS.map(d => ({ x: w.x + d[0], y: w.y + d[1] }))); }
       else if (sp.fx[0].k === 'sum') cs = DIRS.map(d => ({ x: u.x + d[0], y: u.y + d[1] }));
