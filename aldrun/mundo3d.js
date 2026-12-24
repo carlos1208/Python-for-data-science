@@ -26,7 +26,7 @@ void main(){vec4 D=texture2D(tD,vUv);vec2 p=(vUv-.5)*2.*lado;float a=p.x,b=b0-p.
  vec3 c=mix(c1,c2,smoothstep(.32,.66,n));float em=0.;vec3 pc=mix(cC*.8,cC*1.12,f)*(.94+.12*g);vec3 pv=vo(p*2.6);pc=mix(pc,mix(cC*1.05,vec3(dot(cC,vec3(.33))),.35)*(.85+.4*pv.z),smoothstep(.05,.13,pv.y)*step(.66,pv.z)*.8);pc*=1.-.3*step(.66,pv.z)*(1.-smoothstep(.0,.07,pv.y));
  vec2 q=fract(w+.5)-.5,ce=floor(w+.5);float bq=max(abs(q.x),abs(q.y));
  if(est==0||est==1||est==4||est==7){c=mix(c,c3,smoothstep(.5,.8,m)*.42);c=hierba(p,c,1.);
-  if(est==1){vec3 v=vo(p*4.+9.);c=mix(c,mix(vec3(.55,.36,.16),vec3(.72,.5,.2),v.z)*.8,step(.86,v.z)*smoothstep(.1,.16,v.y)*.75);}
+  if(est==1){vec3 v=vo(p*vec2(7.5,5.4)+9.);float ho=step(.62,v.z)*smoothstep(.33,.2,v.x+.12*f)*smoothstep(.4,.62,fb(p*.55+3.)+.12*n);c=mix(c,mix(vec3(.4,.24,.1),vec3(.78,.5,.17),fract(v.z*23.))*(.75+.5*f),ho*.85);}
   if(est==4){float ch=smoothstep(.56,.7,fb(p*.7+31.));c=mix(c,vec3(.17,.17,.1)+.05*f,ch*.72);}
   if(est==7){vec3 v=vo(p*.8+vec2(m,f)*.5);float hi=smoothstep(.035,.0,v.y)*smoothstep(.35,.6,n);c=mix(c,cL,hi*.55);em=hi*.5;vec3 u=vo(p*3.+4.);float pu=smoothstep(.13,.05,u.x)*step(.72,u.z);c=mix(c,mix(cL,vec3(1.,.4,.85),step(.86,u.z)),pu);em=max(em,pu*.8);}
   c=mix(c*(1.-.28*bor),pc,cam);}

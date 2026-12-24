@@ -98,7 +98,7 @@ function ponEntrada() {
     else if (modo === 'previa') { if (k === ' ' || k === 'enter') { e.preventDefault(); comienza(); } }
     else if (modo === 'lucha') { const i = TECLAS.indexOf(k); if (k === ' ') { e.preventDefault(); finDeTurno(); } else if (k === 'escape') { if (LU.hz) { LU.hz = null; calcula(); refresca(); } else abre('cfg'); } else if (k === 'a') ponAuto(); else if (i >= 0 && k.length === 1) eligeHechizo(i); }
   });
-  addEventListener('resize', () => { talla(); if (modo === 'titulo' || modo === 'crear') encuadraEscena(0); }); addEventListener('pagehide', () => { if (modo !== 'titulo' && modo !== 'crear') guarda(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { callaSonido(1); if (modo !== 'titulo' && modo !== 'crear') guarda(); } else callaSonido(0); });
+  addEventListener('resize', () => { talla(); if (modo === 'titulo' || modo === 'crear') reforma(); }); addEventListener('pagehide', () => { if (modo !== 'titulo' && modo !== 'crear') guarda(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { callaSonido(1); if (modo !== 'titulo' && modo !== 'crear') guarda(); } else callaSonido(0); });
 }
 
 // ---- Arranque ----

@@ -1,18 +1,33 @@
 # Crónicas de Aldrún
 
-RPG táctico por turnos para el navegador, con el estilo de juego de Dofus y mundo, clases y arte propios.
-Sin dependencias ni compilación: abre `index.html`.
+RPG táctico por turnos en 3D para el navegador, con el estilo de combate de Dofus y sendas al estilo de WoW. El mundo, las clases, los hechizos y la historia son propios.
 
-- 10 clases con 10 hechizos y una pasiva cada una; niveles 1 a 200.
-- 10 regiones de 9 zonas, 40 monstruos y 10 jefes de mazmorra.
-- Combate en cuadrícula isométrica: PA, PM, línea de visión, empujes, trampas, glifos, invocaciones y venenos.
-- Equipo en 8 huecos, 21 conjuntos, forja, mercado, misiones y grupo de hasta 3 héroes.
+Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y funciona sin conexión.
+
+- **10 clases con 3 sendas cada una** (30 maneras de jugar): la misma clase puede ser tanque, sanador, apoyo o atacante según la senda y la característica que subas. Cada senda tiene 4 hechizos propios además de los 8 de su clase, 18 talentos a elegir en 6 filas y una cumbre a nivel 200.
+- **Niveles 1 a 200**, 10 regiones de 9 mapas, 40 monstruos y 10 mazmorras de 3 salas con jefe.
+- **Combate en cuadrícula**: PA y PM, línea de visión, empujes, trampas, glifos, invocaciones, escudos, venenos y estados que se combinan entre clases.
+- Equipo en 8 huecos, 21 conjuntos, forja, mercado, misiones, retos y grupo de hasta 3 héroes.
+
+## Archivos
 
 | Archivo | Contenido |
 | --- | --- |
-| `data.js` | Clases, hechizos, regiones, monstruos, objetos y curvas de progresión |
-| `engine.js` | Reglas de combate, mapas e IA, sin interfaz |
-| `art.js` | Dibujos vectoriales |
-| `ui.js`, `style.css` | Mundo, combate, paneles y guardado |
+| `clases/*.js` | Una clase por archivo; `clases/LEEME.md` explica cómo se escribe una |
+| `data.js`, `engine.js` | Regiones, monstruos, objetos y reglas del combate, sin interfaz |
+| `partida.js` | Guardado, botín, misiones y armado de los héroes |
+| `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
+| `modelos.js`, `aspecto.js`, `modelos/` | Personajes y monstruos animados |
+| `efectos.js` | Efectos de los hechizos |
+| `interfaz.js`, `tablero.js`, `lucha.js`, `viaje.js`, `paneles.js`, `portada.js`, `juego.js`, `style.css` | Pantallas, controles y bucle del juego |
+| `iconos.js`, `retratos.js`, `sonido.js`, `textos.js` | Iconos, retratos, música y efectos de sonido, textos |
+| `tools/` | Programas que generaron `modelos/`, `img/`, `audio/muestras.js` y `lib/three.js`; el juego no los necesita |
 
-Pruebas: `node tests/progreso.js`, `node tests/sim.js [combates] [solo|jefe|jefesolo]` (equilibrio) y `node tests/play.js [carpeta]` (partida real en Chromium, necesita Playwright).
+## Pruebas
+
+- `node tests/progreso.js`: progresión hasta el nivel 200, datos, mapas y partidas guardadas.
+- `node tests/clase.js <clase>`: formato, textos y equilibrio de las tres sendas de una clase.
+- `node tests/sim.js`: combates simulados por toda la progresión.
+- `node tests/play.js [pc|movil|panel|todo] [carpeta de capturas]`: una partida real en Chromium. Necesita Playwright.
+
+Las licencias de los modelos, iconos, sonidos y letras están en [CREDITOS.md](CREDITOS.md).

@@ -6,15 +6,19 @@ const alAzar = l => l[Math.random() * l.length | 0], FILA = ['baluarte', 'saeta'
 
 function montaEscena() {
   vacia(); F = null; const e = campamento(0), sobra = c => c[1] > 1 && !/lantern/.test(c[3]); e.objs = e.objs.filter(o => o.k !== 'misiones'); e.casas = e.casas.filter(c => !sobra(c)); M3.mapa(new Map(), { region: 0, semilla: 5, ...e, salidas: {} }); M3.rejilla.value = 0;
-  ESC = FILA.map((cls, i) => { const t = (i - 4.5) / 4.5, a = t * 6, b = 5.4 - t * t * 2.7, u = { hero: { cls }, cls, a, b, x: 7 + (a + b) * Math.SQRT1_2, y: 7 + (b - a) * Math.SQRT1_2 }; encarna(u, Math.PI / 4 + t * .3); return u; });
+  ESC = FILA.map((cls, i) => { const u = { hero: { cls }, cls }; forma(u, i); encarna(u, Math.PI / 4 + u.a * .05); return u; });
 }
+function forma(u, i) { // en pantallas anchas, un arco; en vertical, dos filas para que quepan los diez
+  const t = (i - 4.5) / 4.5, k = (i >> 1) - 2, atras = i % 2; [u.a, u.b, u.paso] = innerWidth / innerHeight > .8 ? [t * 6, 5.4 - t * t * 2.7, 1.5] : [k * 1.85 + (atras ? .46 : -.46), (atras ? 4 : 5.7) - k * k * .16, atras ? 3.2 : 1.5]; u.x = 7 + (u.a + u.b) * Math.SQRT1_2; u.y = 7 + (u.b - u.a) * Math.SQRT1_2;
+}
+function reforma() { if (!ESC) return; ESC.forEach((u, i) => { forma(u, i); const k = NU && u.cls === NU.cls ? u.paso * Math.SQRT1_2 : 0; u.v.x = u.x + k; u.v.y = u.y + k; }); encuadraEscena(0); }
 function encuadraEscena(s = 1.1) { // portada: todos a la vista; creación: quien se está mirando
-  const r = innerWidth / innerHeight; if (modo === 'titulo') return enfoca({ a: 0, b: r < 1 ? 3.4 : 1.9, z: r < 1 ? 1.55 : 1.5, y: r < 1 ? .9 : 1.05, el: r < 1 ? .32 : .3 }, s);
-  const u = ESC.find(u => u.cls === NU.cls); return enfoca({ a: u.a + (estrecho() ? 0 : r > 1.4 ? .5 : .75), b: u.b + PASO_, z: estrecho() ? 4.8 : 4.1, y: estrecho() ? .78 : .34, el: .17 }, s);
+  const r = innerWidth / innerHeight; if (modo === 'titulo') return enfoca({ a: 0, b: r < 1 ? 3.4 : 1.9, z: r < .8 ? 1.8 : r < 1 ? 1.55 : 1.5, y: r < 1 ? .9 : 1.05, el: r < 1 ? .32 : .3 }, s);
+  const u = ESC.find(u => u.cls === NU.cls); return enfoca({ a: u.a + (estrecho() ? 0 : r > 1.4 ? .5 : .75), b: u.b + u.paso, z: estrecho() ? 4.8 : 4.1, y: estrecho() ? .78 : .34, el: .17 }, s);
 }
 
-const PASO_ = 1.5; // quien se elige da un paso al frente
-function alFrente(s = .5) { for (const u of ESC) { const k = NU && u.cls === NU.cls ? PASO_ * Math.SQRT1_2 : 0, x = u.x + k, y = u.y + k, x0 = u.v.x, y0 = u.v.y; if (Math.hypot(x - x0, y - y0) > .05) { u.v.act.base('walk'); tween(s, q => { u.v.x = x0 + (x - x0) * q; u.v.y = y0 + (y - y0) * q; }).then(() => u.v.act && u.v.act.base('idle')); } } }
+function alFrente(s = .5) { // quien se elige da un paso al frente
+  for (const u of ESC) { const k = NU && u.cls === NU.cls ? u.paso * Math.SQRT1_2 : 0, x = u.x + k, y = u.y + k, x0 = u.v.x, y0 = u.v.y; if (Math.hypot(x - x0, y - y0) > .05) { u.v.act.base('walk'); tween(s, q => { u.v.x = x0 + (x - x0) * q; u.v.y = y0 + (y - y0) * q; }).then(() => u.v.act && u.v.act.base('idle')); } } }
 
 // ---- Portada ----
 async function portada(callada) {
