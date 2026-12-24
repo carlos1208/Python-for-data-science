@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id), pausa = ms => new Promise(ok => setTimeout(ok, ms));
 let modo = 'carga';   // carga · titulo · crear · mundo · previa (colocación) · lucha · fin
 let ocupado = false;  // hay algo animándose: no se aceptan órdenes
-const estrecho = () => innerWidth < 860, ritmo = () => [1, 1.15, 1.8, 2.8][G ? G.opt.spd : 1];
+const TUMBADO = matchMedia('(max-height: 519px) and (min-aspect-ratio: 6/5)'), bajo = () => TUMBADO.matches, estrecho = () => innerWidth < 860 && !bajo(), ritmo = () => [1, 1.15, 1.8, 2.8][G ? G.opt.spd : 1];
 
 // ---- Animaciones propias, al compás del bucle del juego ----
 const tareas = new Set(); // cada una recibe dt y devuelve true al acabar

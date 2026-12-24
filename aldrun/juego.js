@@ -25,19 +25,19 @@ function enfoca(p, s = 1) { // lleva la cámara a un plano corto { a, b, z, y, e
   return tween(s, e => { if (id !== nPlano) return; if (!hasta) { c.k = de.k * (1 - e); return; } if (de.k >= .01) for (const q in hasta) c[q] = (de[q] ?? M3.C.el) + (hasta[q] - (de[q] ?? M3.C.el)) * e; c.k = de.k + (1 - de.k) * e; });
 }
 // En combate la cámara encuadra sola a quienes luchan y las casillas que hay que poder tocar; si alguien la mueve a mano, se queda quieta hasta que pulse el botón de centrar
-const CAM = { libre: 0, z: 1, a: 0, b: 0 };
+const CAM = { libre: 0, z: 1, a: 0, b: 0, barra: 0 };
 function sigueLucha(dt) {
   if (CAM.libre || M3.cine.k > .01) return; const C = M3.C;
   if (!miTurno() || CAM.u !== F.cur) { // el encuadre no cambia mientras se piensa la jugada
-    CAM.u = miTurno() ? F.cur : null; let a0 = 99, a1 = -99, b0 = 99, b1 = -99; const mete = (v, k) => { const a = (v.x - v.y) * Math.SQRT1_2, b = (v.x + v.y - 14) * Math.SQRT1_2; a0 = Math.min(a0, a - k); a1 = Math.max(a1, a + k); b0 = Math.min(b0, b - k - .8); b1 = Math.max(b1, b + k); }; for (const u of F.units) if (!u.dead && u.v && u.v.act) mete(u.v, u === (F.cur || LU.u) ? 2.9 : 1.5); for (const c of modo === 'previa' ? F.starts[0] : CAM.u ? F.reach(CAM.u).values() : []) mete(c, .9); if (a0 > a1) return;
-    const [x0, y0] = M3.pantalla(7, 0, 7), [x1] = M3.pantalla(7.707, 0, 6.293), [, y1] = M3.pantalla(7.707, 0, 7.707), m = margenes(), sw = Math.abs(x1 - x0) / C.zoom, sh = Math.abs(y1 - y0) / C.zoom, W = innerWidth - (estrecho() ? 8 : 470), H = innerHeight - m[0] - m[1] - (estrecho() ? 26 : 64);
-    CAM.z = Math.max(.8, Math.min(estrecho() ? 2 : 1.5, W / sw / (a1 - a0), H / sh / (b1 - b0))); CAM.a = (a0 + a1) / 2; CAM.b = (b0 + b1) / 2;
+    CAM.u = miTurno() ? F.cur : null; const pts = [], mete = (v, ...k) => pts.push([(v.x - v.y) * Math.SQRT1_2, (v.x + v.y - 14) * Math.SQRT1_2, ...k]), m = margenes(), [l, ar, ab, tope] = estrecho() ? [4, 18, 8, 2] : bajo() ? [16, 6, 2, 2.2] : [235, 30, 14, 1.5];
+    for (const u of F.units) if (!u.dead && u.v && u.v.act) mete(u.v, ...u === (F.cur || LU.u) ? [2.6, 3.2, 1.7] : [1.2, 2.5, .9]); for (const c of modo === 'previa' ? F.starts[0] : CAM.u ? F.reach(CAM.u).values() : []) mete(c, .9, .9, .8); if (!pts.length) return;
+    Object.assign(CAM, M3.encaja(pts, [l, m[0] + ar, innerWidth - l, innerHeight - Math.max(m[1], estrecho() || bajo() ? CAM.barra : 0) - ab], tope));
   }
   const k = 1 - Math.exp(-dt * 2.4); C.zoom += (CAM.z - C.zoom) * k; C.pa += (CAM.a - C.pa) * k; C.pb += (CAM.b - (C.fb || 0) / C.zoom - C.pb) * k;
 }
 const mueveCamara = () => { if (F && modo !== 'mundo' && !CAM.libre) { CAM.libre = 1; const b = $('bcam'); if (b) b.hidden = false; } };
 AC.camara = () => { CAM.libre = 0; CAM.u = null; $('bcam').hidden = true; suena('clic'); };
-const margenes = () => modo === 'titulo' || modo === 'carga' ? [0, 0] : modo === 'crear' ? [0, estrecho() ? innerHeight * .6 : 0] : estrecho() ? [92, 196] : [56, 126];
+const margenes = () => modo === 'titulo' || modo === 'carga' ? [0, 0] : modo === 'crear' ? [0, estrecho() ? innerHeight * .6 : bajo() ? 130 : 0] : estrecho() ? [92, 196] : bajo() ? [36, 88] : [56, 126];
 function talla() { M3.tamano(innerWidth, innerHeight, margenes()); OV.tamano(innerWidth, innerHeight); }
 
 // ---- Calidad: automática según lo que tarde cada cuadro, o la que elija quien juega ----
@@ -48,7 +48,7 @@ function calInicial() { // sin tarjeta gráfica, lo más ligero; en lo demás se
 function ponGraficos() { const c = G.opt.gfx ? G.opt.gfx - 1 : MED.auto ?? calInicial(); MED.n = MED.t = MED.malos = 0; if (c !== M3.calidad) { M3.ponCalidad(c); talla(); } }
 function mide(ms) {
   if (G && G.opt.gfx || document.hidden || ms > 400) return; MED.t += ms; if (++MED.n < 70) return; const m = MED.t / MED.n, c = M3.calidad; MED.n = MED.t = 0;
-  if (m > 30 && c) { if (++MED.malos > 1) { MED.auto = c - 1; MED.tope = 1; MED.malos = 0; M3.ponCalidad(c - 1); talla(); } } else { MED.malos = 0; if (m < 17.6 && c === 1 && !MED.tope && !estrecho()) { MED.auto = 2; MED.tope = 1; M3.ponCalidad(2); talla(); } }
+  if (m > 30 && c) { if (++MED.malos > 1) { MED.auto = c - 1; MED.tope = 1; MED.malos = 0; M3.ponCalidad(c - 1); talla(); } } else { MED.malos = 0; if (m < 17.6 && c === 1 && !MED.tope && !estrecho() && !bajo()) { MED.auto = 2; MED.tope = 1; M3.ponCalidad(2); talla(); } }
 }
 
 // ---- Bucle ----
@@ -98,7 +98,8 @@ function ponEntrada() {
     else if (modo === 'previa') { if (k === ' ' || k === 'enter') { e.preventDefault(); comienza(); } }
     else if (modo === 'lucha') { const i = TECLAS.indexOf(k); if (k === ' ') { e.preventDefault(); finDeTurno(); } else if (k === 'escape') { if (LU.hz) { LU.hz = null; calcula(); refresca(); } else abre('cfg'); } else if (k === 'a') ponAuto(); else if (i >= 0 && k.length === 1) eligeHechizo(i); }
   });
-  addEventListener('resize', () => { talla(); if (modo === 'titulo' || modo === 'crear') reforma(); }); addEventListener('pagehide', () => { if (modo !== 'titulo' && modo !== 'crear') guarda(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { callaSonido(1); if (modo !== 'titulo' && modo !== 'crear') guarda(); } else callaSonido(0); });
+  new ResizeObserver(() => { const h = $('muelle').offsetHeight; if (h !== CAM.barra) { CAM.barra = h; CAM.u = null; } }).observe($('muelle')); // en el móvil la barra crece con los hechizos
+  addEventListener('resize', () => { talla(); CAM.u = null; if (modo === 'titulo' || modo === 'crear') reforma(); }); addEventListener('pagehide', () => { if (modo !== 'titulo' && modo !== 'crear') guarda(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { callaSonido(1); if (modo !== 'titulo' && modo !== 'crear') guarda(); } else callaSonido(0); });
 }
 
 // ---- Arranque ----

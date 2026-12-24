@@ -232,7 +232,16 @@ const M3 = (() => {
     const ck = cine.k; cine.k = 0; const av = H - margen[0] - margen[1], r = W / av; C.el = .6 + (1 - suave(.62, 1.45, r)) * .2; const az = C.az; C.az = 0; let lo = 8, hi = 90; for (let i = 0; i < 18; i++) { const d = (lo + hi) / 2; coloca(d, [0, 0]); const ok = ESQ_.every(([a, b]) => { const [x, z] = aXZ(a, b); pd.set(x, 0, z).project(cam); const px = (pd.x + 1) / 2 * W, py = (1 - pd.y) / 2 * H; return px > -W * .01 && px < W * 1.01 && py > margen[0] - 4 && py < H - margen[1] + 6; }); if (ok) hi = d; else lo = d; } C.d = hi; C.az = az; // centra en vertical
     let f0 = -3, f1 = 3; for (let i = 0; i < 12; i++) { const f = (f0 + f1) / 2; coloca(C.d, [0, f]); const y = b => { const [x, z] = aXZ(0, b); return (1 - pd.set(x, 0, z).project(cam).y) / 2 * H; }; (y(-10.6) - margen[0] > H - margen[1] - y(10.6)) ? f0 = f : f1 = f; } C.fb = (f0 + f1) / 2; cine.k = ck; aplica(); }
   const cine = { a: 0, b: 0, z: 1, y: 0, el: null, az: 0, k: 0 }; // plano corto: centro (a, b), altura, acercamiento, elevación y giro; k = cuánto pesa
-  function aplica() { const z = C.zoom * (1 + (cine.z - 1) * cine.k), t = C.sac ? C.sac * .09 : 0, la = 7 * (1 - 1 / z) * 1.1, lb = 10.6 * (1 - 1 / z) * 1.05; C.pa = lim(C.pa, -la, la); C.pb = lim(C.pb, -lb, lb); if (mundo.fog) { mundo.fog.near = C.d / z + P.niebla[1]; mundo.fog.far = C.d / z + P.niebla[2]; } coloca(C.d / z, [C.pa * (1 - cine.k) + cine.a * cine.k + (Math.random() - .5) * t, (C.fb || 0) * (1 / z) * (1 - cine.k) + C.pb * (1 - cine.k) + cine.b * cine.k + (Math.random() - .5) * t, cine.y * cine.k]); }
+  function aplica() { const z = C.zoom * (1 + (cine.z - 1) * cine.k), t = C.sac ? C.sac * .09 : 0, la = Math.max(0, 7 * (1 - 1 / z) * 1.1), lb = Math.max(0, 10.6 * (1 - 1 / z) * 1.05); C.pa = lim(C.pa, -la, la); C.pb = lim(C.pb, -lb, lb); if (mundo.fog) { mundo.fog.near = C.d / z + P.niebla[1]; mundo.fog.far = C.d / z + P.niebla[2]; } coloca(C.d / z, [C.pa * (1 - cine.k) + cine.a * cine.k + (Math.random() - .5) * t, (C.fb || 0) * (1 / z) * (1 - cine.k) + C.pb * (1 - cine.k) + cine.b * cine.k + (Math.random() - .5) * t, cine.y * cine.k]); }
+  // Zoom y centro con los que caben en la caja de pantalla [x0, y0, x1, y1] todos los puntos [a, b, lados, arriba, abajo], contando con la perspectiva
+  function encaja(pts, [x0, y0, x1, y1], tope) {
+    const g = [C.zoom, C.pa, C.pb, C.sac], P2 = (a, b) => { const [x, z] = aXZ(a, b); return pantalla(x, 0, z); }; let z = 1, a = 0, b = 0; C.sac = 0;
+    for (let i = 0; i < 7; i++) {
+      C.zoom = z; C.pa = a; C.pb = b - (C.fb || 0) / z; aplica(); let l = 1e9, r = -1e9, t = 1e9, d = -1e9; for (const [p, q, k, ar, ab] of pts) { l = Math.min(l, P2(p - k, q)[0]); r = Math.max(r, P2(p + k, q)[0]); t = Math.min(t, P2(p, q - ar)[1]); d = Math.max(d, P2(p, q + ab)[1]); }
+      const [cx, cy] = P2(a, b); a += ((l + r - x0 - x1) / 2) / (P2(a + 1, b)[0] - cx); b += ((t + d - y0 - y1) / 2) / (P2(a, b + 1)[1] - cy); z = lim(z * Math.min((x1 - x0) / (r - l), (y1 - y0) / (d - t)), .8, tope);
+    }
+    [C.zoom, C.pa, C.pb, C.sac] = g; aplica(); return { z, a, b };
+  }
   const rayo = new T3.Raycaster(), pl0 = new T3.Plane(new T3.Vector3(0, 1, 0), 0), pun = new T3.Vector2(), hit = new T3.Vector3();
   const suelo3 = (px, py) => { pun.set(px / W * 2 - 1, 1 - py / H * 2); rayo.setFromCamera(pun, cam); return rayo.ray.intersectPlane(pl0, hit); };
   // Zoom y arrastre con el ratón o los dedos: el punto señalado no se mueve de sitio
@@ -282,5 +291,5 @@ const M3 = (() => {
     if (cal === 1) { sol.shadow.autoUpdate = false; if (par++ % 2 === 0) sol.shadow.needsUpdate = true; } else sol.shadow.autoUpdate = true; final(mundo, cam); nm = 0;
   }
   const cadaCuadro = [];
-  return { inicia, ponCalidad, mapa, tamano, arrastra, acerca, cuadro, marca, pantalla, suelo3, aplica, actores, mundo, cam, C, cine, estado, cadaCuadro, rejilla, luces, comp, final, get ren() { return ren; }, get calidad() { return cal; }, get sinPost() { return sinPost; }, get P() { return P; }, piezaDe: n => piezaDe(n, 0, P.est + '-'), v3, tRuido: () => tRuido, sacude: k => { C.sac = Math.max(C.sac, k); }, mas: a => { actores.add(a); mundo.add(a.g); return a; }, menos: a => { actores.delete(a); a.libera(); } };
+  return { inicia, ponCalidad, mapa, tamano, encaja, arrastra, acerca, cuadro, marca, pantalla, suelo3, aplica, actores, mundo, cam, C, cine, estado, cadaCuadro, rejilla, luces, comp, final, get ren() { return ren; }, get calidad() { return cal; }, get sinPost() { return sinPost; }, get P() { return P; }, piezaDe: n => piezaDe(n, 0, P.est + '-'), v3, tRuido: () => tRuido, sacude: k => { C.sac = Math.max(C.sac, k); }, mas: a => { actores.add(a); mundo.add(a.g); return a; }, menos: a => { actores.delete(a); a.libera(); } };
 })();
