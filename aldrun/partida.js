@@ -12,17 +12,17 @@ const partidaNueva = () => ({
 const aNum = (v, d = 0) => Number.isFinite(+v) ? +v : d, entre = (v, a, b) => Math.max(a, Math.min(b, v));
 const aColor = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? v : d;
 const okObjeto = i => i && TIERS[i.t] && SLOTS[i.s] && (i.e === 'x' || ELS[i.e]) && QUAL[i.q] ? { t: +i.t, s: i.s, e: i.e, q: +i.q } : null;
-// ---- Aspecto: lo que se ve puesto. Casco, capa, botas y arma salen de su pieza; la ropa, el adorno de espalda y el aura, de llevar 3, 6 u 8 piezas del mismo conjunto ----
+// ---- Aspecto: lo que se ve puesto. Casco, capa, botas y arma salen de su pieza; la ropa, la estela de los poderes, el adorno de espalda y el aura, de llevar 3, 4, 6 u 8 piezas del mismo conjunto ----
 // h.ves guarda lo elegido en el vestidor: por parte, de qué conjunto es el aspecto (0, el de la clase; −1, nada; sin poner, lo que se lleve). Solo cambia lo que se ve.
-const PARTES = { casco: { n: 'Casco' }, capa: { n: 'Capa' }, ropa: { n: 'Ropa', min: 3 }, botas: { n: 'Botas' }, arma: { n: 'Arma' }, espalda: { n: 'Espalda', min: 6 }, aura: { n: 'Aura', min: 8 } }, CARAS = 5;
+const PARTES = { casco: { n: 'Casco' }, capa: { n: 'Capa' }, ropa: { n: 'Ropa', min: 3 }, botas: { n: 'Botas' }, arma: { n: 'Arma' }, espalda: { n: 'Espalda', min: 6 }, aura: { n: 'Aura', min: 8 }, estela: { n: 'Estela', min: 4 } }, CARAS = 5;
 const cuantasDe = m => { let n = 0; for (; m; m >>= 1) n += m & 1; return n; }, tieneAspecto = (g, k, t) => t < 1 || (PARTES[k].min ? cuantasDe(g.asp[t]) >= PARTES[k].min : !!(g.asp[t] >> Object.keys(SLOTS).indexOf(k) & 1));
 function okVestido(v) { const o = {}; if (v && typeof v === 'object') { for (const k in PARTES) if (Number.isInteger(v[k]) && v[k] >= -1 && v[k] < TIERS.length) o[k] = v[k]; if (Number.isInteger(v.cara) && v.cara > 0 && v.cara < CARAS) o.cara = v.cara; if (v.tono) o.tono = 1; } return o; }
 function llevaPuesto(h) { // de qué conjunto es cada parte según el equipo
   const eq = h.eq || {}, n = {}; for (const s in eq) if (eq[s]) n[eq[s].t] = (n[eq[s].t] || 0) + 1; const mas = m => { let r = 0; for (const t in n) if (n[t] >= m && (!r || n[t] > n[r] || n[t] === n[r] && +t > r)) r = +t; return r; }; return Object.fromEntries(Object.entries(PARTES).map(([k, p]) => [k, p.min ? mas(p.min) : eq[k] ? eq[k].t : 0]));
 }
-// Diez letras: las siete partes, la cara, la calidad del arma y si los colores son los suyos. Quien llega en una carta trae las suyas en h.asp
-function aspectoDe(h) { if (typeof h.asp === 'string') return h.asp; const v = h.ves || {}, l = llevaPuesto(h); return Object.keys(PARTES).map(k => { const t = v[k] ?? l[k]; return t < 0 ? 'x' : t ? t.toString(36) : '-'; }).join('') + (v.cara || 0) + (h.eq && h.eq.arma ? h.eq.arma.q : 0) + (v.tono ? 'p' : 'c'); }
-const ES_ASPECTO = /^[1-9a-kx-]{7}[0-4][0-3][cp]$/, leeAspecto = s => { const o = {}; Object.keys(PARTES).forEach((k, i) => { const c = s[i]; o[k] = !c || c === '-' ? 0 : c === 'x' ? -1 : parseInt(c, 36); }); return Object.assign(o, { cara: +s[7] || 0, q: +s[8] || 0, propio: s[9] === 'p' }); };
+// Diez letras: las siete partes que se visten, la cara, la calidad del arma y si los colores son los suyos; con estela, una más. Quien llega en una carta trae las suyas en h.asp
+function aspectoDe(h) { if (typeof h.asp === 'string') return h.asp; const v = h.ves || {}, l = llevaPuesto(h); const s = Object.keys(PARTES).map(k => { const t = v[k] ?? l[k]; return t < 0 ? 'x' : t ? t.toString(36) : '-'; }); return s.slice(0, 7).join('') + (v.cara || 0) + (h.eq && h.eq.arma ? h.eq.arma.q : 0) + (v.tono ? 'p' : 'c') + (/[^x-]/.test(s[7]) ? s[7] : ''); }
+const ES_ASPECTO = /^[1-9a-kx-]{7}[0-4][0-3][cp][1-9a-k]?$/, leeAspecto = s => { const o = {}; Object.keys(PARTES).forEach((k, i) => { const c = s[i < 7 ? i : i + 3]; o[k] = !c || c === '-' ? 0 : c === 'x' ? -1 : parseInt(c, 36); }); return Object.assign(o, { cara: +s[7] || 0, q: +s[8] || 0, propio: s[9] === 'p' }); };
 function apuntaAspectos(g) { // recuerda todo lo que se ha tenido alguna vez, para el vestidor; devuelve los conjuntos que acaban de abrir una parte nueva
   const nuevos = [], hs = Object.keys(SLOTS), mira = x => { if (!x || !x.t) return; const a = g.asp[x.t], b = a | 1 << hs.indexOf(x.s); if (a === b) return; g.asp[x.t] = b; for (const k in PARTES) if (PARTES[k].min && cuantasDe(a) < PARTES[k].min && cuantasDe(b) >= PARTES[k].min) nuevos.push([k, x.t]); }; g.inv.forEach(mira); for (const h of g.heroes) for (const s in h.eq) mira(h.eq[s]); return nuevos;
 }

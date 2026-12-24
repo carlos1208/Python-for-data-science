@@ -33,11 +33,17 @@ Por dentro no hay servidor: todos los aparatos juegan el mismo combate con la mi
 
 ## Vestimenta
 
-El equipo se ve en el personaje. Casco, capa, botas y arma cambian con cada pieza; la ropa y las hombreras llegan con tres piezas del mismo conjunto, el adorno de espalda con seis y el aura con ocho.
+El equipo se ve en el personaje. Casco, capa, botas y arma cambian con cada pieza; la ropa y las hombreras llegan con tres piezas del mismo conjunto, la estela de los poderes con cuatro, el adorno de espalda con seis y el aura con ocho.
 
-En **Personaje → Vestidor** se elige el aspecto aparte del equipo, sin tocar las características: cada parte puede ir con lo que se lleva puesto, con la ropa de oficio, sin nada o con cualquier aspecto que se haya tenido alguna vez, aunque la pieza ya no esté. Tocar uno que aún no se tiene lo enseña de prueba. En **Rasgos** se cambian el rostro, el pelo, la piel y el color.
+En **Personaje → Vestidor** se elige el aspecto aparte del equipo, sin tocar las características: cada parte puede ir con lo que se lleva puesto, con la ropa de oficio, sin nada o con cualquier aspecto que se haya tenido alguna vez, aunque la pieza ya no esté. Tocar uno que aún no se tiene lo enseña de prueba. En **Poderes** se elige la estela: el dibujo del conjunto (estrellas, lunas, flores, copos…) que acompaña a los hechizos de ese héroe. En **Rasgos** se cambian el rostro, el pelo, la piel y el color.
 
-El aspecto viaja en diez letras (`aspectoDe`, en `partida.js`) y lo ven los demás en la compañía y en la arena. No entra en las reglas del combate.
+El aspecto viaja en diez letras, once con estela (`aspectoDe`, en `partida.js`) y lo ven los demás en la compañía y en la arena. No entra en las reglas del combate.
+
+## Efectos de los poderes
+
+Cada hechizo se cuenta en tres pasos: el oficio lo prepara a su manera, con su sello en el suelo; el elemento decide qué vuela y cómo estalla; y la estela del conjunto añade su dibujo. Los hechizos de nivel 150 en adelante son remates: la escena se oscurece, sale el rótulo con el retrato y el golpe termina con la figura gigante del oficio.
+
+La receta de cada hechizo sale sola de lo que hace (`receta`, en `efectos.js`); con `vfx` se le puede dar otra. Los efectos no cambian ninguna regla del combate.
 
 ## Arena
 
@@ -59,7 +65,7 @@ Permisos que necesita el artefacto: `db: { rules: [{ path: 'arena', read: 'view'
 | `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
 | `modelos.js`, `aspecto.js`, `modelos/` | Personajes y monstruos animados |
 | `ropero.js` | Vestimenta: colores, casco, hombreras, capa, adorno de espalda y aura de cada conjunto |
-| `efectos.js` | Efectos de los hechizos |
+| `efectos.js` | Efectos de los hechizos: sellos, proyectiles, impactos, remates y estelas |
 | `interfaz.js`, `tablero.js`, `lucha.js`, `viaje.js`, `paneles.js`, `portada.js`, `juego.js`, `style.css` | Pantallas, controles y bucle del juego |
 | `vivo.js`, `sala.js` | Jugar en compañía: reglas de las mesas y del combate compartido, sin pantalla (`vivo.js`), y conexión, ventanas y recompensas (`sala.js`) |
 | `arena.js`, `ruedo.js`, `coliseo.js` | La arena: puntos, ligas, rivales y comprobación de combates, sin pantalla (`arena.js`); ventanas, combate, repeticiones y datos compartidos (`ruedo.js`), y el coliseo en 3D (`coliseo.js`) |

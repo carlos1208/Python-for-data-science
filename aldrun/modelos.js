@@ -76,7 +76,8 @@ function material({ hoja = 0, cima = 0, std = {}, rim = 0, brizna = 0 } = {}) { 
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float arr=smoothstep(.35,.75,inverseTransformDirection(normal,viewMatrix).y);if(cod!=2.&&cod!=5.)diffuseColor.rgb=mix(diffuseColor.rgb,uCima,arr*uCimaK);
         if(cod==2.)totalEmissiveRadiance+=diffuseColor.rgb*uLuz;if(cod==5.)totalEmissiveRadiance+=diffuseColor.rgb*.75;
-        float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);totalEmissiveRadiance+=uRim*fr*uRimK*(.35+.65*arr)+uFlash.rgb*uFlash.a*(.3+1.3*fr);`);
+        float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);totalEmissiveRadiance+=uRim*fr*uRimK*(.35+.65*arr)+uFlash.rgb*uFlash.a*(.3+1.3*fr);`)
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb=min(gl_FragColor.rgb,vec3(14.));'); // un filo pulido con una luz pegada llega a brillar miles de veces más que lo demás, y el halo haría de ese punto un destello
   };
   return m;
 }
