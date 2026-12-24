@@ -6,7 +6,7 @@ const PERFIL = [1.75, -.2]; // hacia dónde mira cada bando al empezar
 async function empiezaLucha(foes, o = {}) {
   ocupado = true; cierra(1); suena('cuerno'); await telon(1); await cargaRegion(o.r ?? G.r); vacia(); if (o.sala) escenario(o.r, 0, 0, o.sala); M3.rejilla.value = o.sala ? 0 : .6; CAM.libre = 0; CAM.u = null;
   F = new Fight(mapa, tropa(grupo()), foes); LU = { r: G.r, sala: 0, dif: 0, ...o, foes, reto: CHALLENGES[Math.random() * CHALLENGES.length | 0], auto: 0, hz: null, alc: null, u: F.units[0], jefe: foes.find(u => u.boss) };
-  for (const u of F.units) { encarna(u, PERFIL[u.side]); u.v.reposo = 'combat'; u.v.act.base('combat', 0); } $('diario').innerHTML = ''; modo = 'previa'; pintaHud(); ponMusica(LU.jefe ? 'jefe' : 'lucha', LU.r); await telon(0);
+  for (const u of F.units) { encarna(u, PERFIL[u.side]); u.v.reposo = 'combat'; u.v.act.base('combat', 0); } $('diario').innerHTML = $('diario').className = ''; modo = 'previa'; pintaHud(); ponMusica(LU.jefe ? 'jefe' : 'lucha', LU.r); await telon(0);
   if (LU.jefe) await presenta(LU.jefe, o.dif ? 'Mazmorra ' + DIFICULTAD[o.dif].n.toLowerCase() : 'Jefe de mazmorra'); else cartel('Coloca a tu grupo');
   ocupado = false; aConsejo('coloca');
 }
@@ -42,7 +42,7 @@ async function huye() { if (!F || F.over || modo === 'fin') return; if (!await p
 
 // ---- Animación de lo que cuenta el motor ----
 const nombreDe = u => `<b class="${u.side ? 'ene' : 'ali'}">${escapa(u.name)}</b>`;
-function diario(h) { const d = $('diario'), p = document.createElement('p'); p.innerHTML = h; d.append(p); while (d.children.length > 60) d.firstChild.remove(); d.scrollTop = 1e6; }
+function diario(h) { const d = $('diario'), p = document.createElement('p'); p.innerHTML = h; d.append(p); while (d.children.length > 60) d.firstChild.remove(); d.scrollTop = 1e6; d.classList.toggle('lleno', d.scrollHeight > d.clientHeight + 2); }
 const RITMO = { dmg: .07, heal: .07, shield: .06, buff: .09, est: .07, txt: .08, miss: .1, stun: .3 };
 async function juega(l) {
   const f = F; for (let i = 0; i < l.length; i++) {
