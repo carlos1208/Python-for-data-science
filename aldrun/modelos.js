@@ -60,7 +60,7 @@ function material({ hoja = 0, cima = 0, std = {}, rim = 0, brizna = 0 } = {}) { 
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float arr=smoothstep(.35,.75,inverseTransformDirection(normal,viewMatrix).y);if(cod!=2.&&cod!=5.)diffuseColor.rgb=mix(diffuseColor.rgb,uCima,arr*uCimaK);
         if(cod==2.)totalEmissiveRadiance+=diffuseColor.rgb*uLuz;if(cod==5.)totalEmissiveRadiance+=diffuseColor.rgb*.75;
-        float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);totalEmissiveRadiance+=uRim*fr*uRimK*(.35+.65*arr)+uFlash.rgb*uFlash.a;`);
+        float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);totalEmissiveRadiance+=uRim*fr*uRimK*(.35+.65*arr)+uFlash.rgb*uFlash.a*(.3+1.3*fr);`);
   };
   return m;
 }

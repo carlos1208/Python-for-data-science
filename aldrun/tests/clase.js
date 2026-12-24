@@ -8,7 +8,7 @@ const mal = (...a) => fallos.push(a.join(' ')), ojo = (...a) => avisos.push(a.jo
 // ---- 1. Formato y textos ----
 const FX = ['dmg', 'heal', 'shield', 'buff', 'dot', 'push', 'pull', 'rpa', 'rpm', 'tp', 'swap', 'sum', 'zone', 'est', 'quita', 'gana', 'fn', 'cost'], BUFS = ['pa', 'pm', 'ran', 'dp', 'res', 'crit', 'vul', 'recu', 'cur', 'esc', 'eva', 'esp', 'robo', 'firme', 'inv', 'ame'];
 const FORMAS = ['golpe', 'tiro', 'cielo', 'nova', 'linea', 'cadena', 'rayos', 'aura', 'cura', 'escudo', 'zona', 'permuta', 'invoca', 'salto', 'humareda', 'brote', 'nube'], PAL = ['t', 'f', 'a', 'v', 'luz', 'vida', 'som', 'san', 'hie', 'tie'];
-const OBJ = ['flecha', 'daga', 'carta', 'piedra', 'bola', 'lanza', 'meteoro', 'dado', 'espadon', 'estandarte', 'pincho', 'hielos', 'raices', 'sol', 'cometa'];
+const OBJ = ['flecha', 'daga', 'carta', 'piedra', 'bola', 'lanza', 'meteoro', 'dado', 'espadon', 'estandarte', 'pincho', 'hielos', 'raices', 'sol', 'cometa', 'moneda'];
 const listaIco = [path.join(__dirname, '../tools/iconos.txt')].find(f => fs.existsSync(f)), ICO = listaIco ? new Set(fs.readFileSync(listaIco, 'utf8').split('\n')) : null;
 const texto = (q, d, max) => { if (!d || typeof d !== 'string') return mal(q, 'sin texto'); if (d.length > max) mal(q, `texto de ${d.length} caracteres (máx. ${max})`); if (/undefined|NaN|\*\*|—|\s-\s/.test(d)) mal(q, 'texto con marcas o guiones raros:', d); };
 const icono = (q, i) => { if (!i) return mal(q, 'sin icono (ico)'); if (ICO && !ICO.has(i)) mal(q, 'icono inexistente:', i); };
