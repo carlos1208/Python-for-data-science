@@ -42,6 +42,7 @@ const DIF = { 20: 1.5, 60: 1.95, 100: 1.8, 140: 1.95, 200: .98 }; // con esto el
 // objetivos en proporción a la referencia: daño = 60 % un objetivo + 40 % tres objetivos
 const META = { dano: { dano: [1.05, 1.4], aguante: [.8, 1.7] }, tanque: { dano: [.45, .85], aguante: [.95, 1.5] }, sanador: { dano: [.4, .8], cura: [.95, 1.4], aguante: [.5, 2] }, apoyo: { dano: [.65, 1.05], aguante: [.9, 2] } };
 META.cerca = { dano: [1.1, 1.5], aguante: [1.1, 2] }; // los atacantes cuerpo a cuerpo se exponen más: pegan y aguantan algo más
+if ([...C.sp, ...C.esp.flatMap(e => e.sp)].filter(s => s.fx.some(f => f.k === 'zone' && f.fx.some(q => q.k === 'dmg'))).length > 3) for (const k in META) META[k].dano[1] *= 1.3; // ni se apartan de los glifos
 if (C.inv) for (const k in META) for (const q of ['dano', 'aguante']) META[k][q][1] *= 1.3; // los muñecos no matan a las bestias: con ellas las medidas salen infladas
 const uso = {}, cast0 = X.Fight.prototype.cast; let quien = null; X.Fight.prototype.cast = function (u, sp, x, y) { const r = cast0.call(this, u, sp, x, y); if (r.length && quien && u.cls === id && u.lvl === 200) (uso[quien] = uso[quien] || {})[sp.n] = (uso[quien][sp.n] || 0) + 1; return r; };
 const med = v => v.reduce((a, b) => a + b, 0) / v.length;

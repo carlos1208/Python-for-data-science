@@ -416,7 +416,8 @@ class Fight {
   value(u, sp, x, y, from) {
     const k = new Set(areaCells(sp.a, x, y, from).map(c => K(c.x, c.y))), hit = this.units.filter(w => !w.dead && k.has(K(w.x, w.y))), pw = u.du * this.best(u), R = u.hero && CLS[u.cls].rec, rv = R ? (R.val ?? .4) * pw : 0;
     const foes = this.units.filter(w => !w.dead && w.side !== u.side), near = Math.min(...foes.map(w => dist(u, w))), gastado = this.gasto(u, sp), c = { u, sp, x, y, from, hit, gastado, n: sp.a ? sp.a[1] : 0, ia: 1 };
-    let v = Math.min(sp.gana || 0, u.recMax - u.rec) * rv - gastado * rv; if (sp.val) v += (typeof sp.val === 'function' ? sp.val(this, u, c) : sp.val) * pw;
+    let v = Math.min(sp.gana || 0, u.recMax - u.rec) * rv - gastado * rv * (u.rec >= u.recMax ? .3 : u.rec > u.recMax * .7 ? .7 : 1); // con el recurso lleno, guardarlo es tirarlo
+    if (sp.val) v += (typeof sp.val === 'function' ? sp.val(this, u, c) : sp.val) * pw;
     const sn = u.rol === 'sanador' ? 1.35 : 1, imp = w => (w.owner ? .7 : 1) * (u.hero ? 1 : w.ame * (1 + this.sum(w, 'ame') / 100));  // los monstruos van a por quien más amenaza
     const uno = (f, w, n) => {
       if (f.k === 'dmg') { const d = this.calc(u, f, w, c), q = d >= w.hp; let r = Math.min(d, w.hp) * (1 + .6 * (1 - w.hp / w.mhp)) * imp(w) + (q ? u.du * 3 * (w.owner ? .5 : 1) * this.best(u) : 0); if (f.ls) r += Math.min(d * f.ls, u.mhp - u.hp) * .7; return r; }
