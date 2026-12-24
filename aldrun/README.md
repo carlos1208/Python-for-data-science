@@ -7,8 +7,10 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **10 clases con 3 sendas cada una** (30 maneras de jugar): la misma clase puede ser tanque, sanador, apoyo o atacante según la senda y la característica que subas. Cada senda tiene 4 hechizos propios además de los 8 de su clase, 18 talentos a elegir en 6 filas y una cumbre a nivel 200.
 - **Niveles 1 a 200**, 10 regiones de 9 mapas, 40 monstruos y 10 mazmorras de 3 salas con jefe, en tres dificultades.
 - **Combate en cuadrícula**: PA y PM, línea de visión, empujes, trampas, glifos, invocaciones, escudos, venenos y estados que se combinan entre clases.
+- **Ventajas entre elementos**: agua vence a fuego, fuego a tierra, tierra a aire y aire a agua. Un golpe al elemento que vences hace un 25 % más de daño, y al que te vence, un 20 % menos. Cuenta el elemento del monstruo o el de la senda del héroe. Quien lucha en solitario sufre solo la mitad de cada desventaja.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
 - **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos con 1, 2 o 3 héroes por bando. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
+- **Arena**: combates contra los grupos de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
 
 ## Controles
 
@@ -29,6 +31,16 @@ Cada persona lleva a los suyos y tiene 60 segundos por turno. Si alguien se va o
 
 Por dentro no hay servidor: todos los aparatos juegan el mismo combate con la misma semilla y solo se reparten las órdenes. Quien dirige la mesa las pone en fila, y si se va, dirige otra persona.
 
+## Arena
+
+Cada persona decide en **Arena → Defensa** si quiere que la reten, con qué héroes se defiende y cómo se llama su grupo. Quien ataca juega su bando y el juego mueve a los que defienden. Todos luchan con el mismo nivel y un equipo parecido.
+
+Lo que se comparte está en `arena/<persona>`: la ficha del grupo y, debajo, las grabaciones de sus últimos ataques. Cada cual escribe solo en lo suyo. Una grabación es la semilla del combate y las órdenes: el aparato de quien defiende lo vuelve a jugar entero y solo cuenta el resultado si le sale igual. Si cambian las reglas del combate, las grabaciones viejas dejan de valer (`reglasArena`).
+
+Quien está invitado solo para ver el juego puede leer, pero no guardar. Su página enseña lo suyo en la sala y la de quien creó el juego lo comprueba y lo guarda cuando coinciden.
+
+Permisos que necesita el artefacto: `db: { rules: [{ path: 'arena', read: 'view', write: 'owner' }, { path: 'arena/{self}', write: 'interact' }] }`, `user` y `room`.
+
 ## Archivos
 
 | Archivo | Contenido |
@@ -41,6 +53,7 @@ Por dentro no hay servidor: todos los aparatos juegan el mismo combate con la mi
 | `efectos.js` | Efectos de los hechizos |
 | `interfaz.js`, `tablero.js`, `lucha.js`, `viaje.js`, `paneles.js`, `portada.js`, `juego.js`, `style.css` | Pantallas, controles y bucle del juego |
 | `vivo.js`, `sala.js` | Jugar en compañía: reglas de las mesas y del combate compartido, sin pantalla (`vivo.js`), y conexión, ventanas y recompensas (`sala.js`) |
+| `arena.js`, `ruedo.js`, `coliseo.js` | La arena: puntos, ligas, rivales y comprobación de combates, sin pantalla (`arena.js`); ventanas, combate, repeticiones y datos compartidos (`ruedo.js`), y el coliseo en 3D (`coliseo.js`) |
 | `iconos.js`, `retratos.js`, `sonido.js`, `textos.js` | Iconos, retratos, música y efectos de sonido, textos |
 | `tools/` | Programas que generaron `modelos/`, `img/`, `audio/muestras.js` y `lib/three.js`; el juego no los necesita |
 
@@ -54,6 +67,8 @@ Por dentro no hay servidor: todos los aparatos juegan el mismo combate con la mi
 - `node tests/aguante.js [sendas|fallos|todo] [semilla]`: ningún combate puede quedarse parado. Juega las 30 sendas tocando la pantalla y termina en automático; después estropea cosas a propósito (figuras que no llegan, efectos rotos, descargas colgadas) y comprueba que se puede seguir. Necesita Playwright.
 - `node tests/vivo.js [partidas] [semilla]`: duelos y mazmorras entre varios aparatos simulados con una red que pierde, retrasa y corta mensajes; todos tienen que acabar viendo lo mismo.
 - `node tests/juntos.js [duelo|mazmorra|corte|todo] [carpeta de capturas]`: lo mismo con el juego entero en dos o tres navegadores a la vez: mesas, colocación, turnos, recargas, cortes y recompensas. Necesita Playwright.
+- `node tests/arena.js [semilla]`: reglas de la arena: puntos, ligas, temporadas, grabaciones y trampas. Con `fuerza <héroes> <nivel>` mide a los rivales del juego.
+- `node tests/ruedo.js [reto|invitado|pestanas|todo] [carpeta de capturas]`: la arena entre varias personas, cada una en su navegador, con los datos compartidos y los permisos simulados. Necesita Playwright.
 - `tests/motores.html`: ábrela en varios navegadores o aparatos; si el código que enseña coincide, todos calculan los combates igual.
 - `node tests/duelos.js <héroes por bando> <nivel> [vueltas]`: equilibrio de los duelos: qué sendas ganan, cuánto duran y si empezar decide.
 - `node tests/figuras.js`: cada monstruo, vecino e invocación tiene su modelo cargado en todas las regiones.
