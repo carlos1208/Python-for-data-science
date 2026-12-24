@@ -62,6 +62,10 @@ function hazGolem(id, totem) {
       put(mueve(new T3.IcosahedronGeometry(.27, 2), 0, .42, 0, 0, 0, 0, [1, 1.35, 1]), 1, G, 2, 0); for (const x of [.3, -.3]) for (const z of [.3, -.3]) put(cub(x, .42, z, .09, .72, .09), 1, A); put(plano(new T3.ConeGeometry(.78, .42, 4, 1).rotateY(Math.PI / 4).translate(0, .98, 0)), 1, C); put(cub(0, .8, 0, .74, .07, .74), 1, A); put(mueve(new T3.IcosahedronGeometry(.1, 1), 0, 1.24, 0), 1, G, 2, 0);
       for (const b of [3, 4]) put(mueve(new T3.IcosahedronGeometry(.1, 1), 0, 0, 0, 0, 0, 0, [1, 1.5, 1]), b, G, 2, 0);
     }
+    else if (totem === 3) { // hoguera: leña cruzada entre piedras, la lumbre que respira y dos pavesas que suben
+      for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; put(mueve(roca(.17, 60 + i, 1, .8), Math.cos(a) * .66, .1, Math.sin(a) * .66), 0, C); } for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + .3; put(mueve(new T3.CylinderGeometry(.09, .11, 1, 7), Math.cos(a) * .24, .36, Math.sin(a) * .24, -Math.sin(a) * .62, 0, Math.cos(a) * .62), 0, A); }
+      put(mueve(new T3.ConeGeometry(.42, 1.25, 9), 0, -.28, 0), 1, G, 2, .35); put(mueve(new T3.ConeGeometry(.26, .95, 8), .14, -.32, .12, .1, 0, -.12), 1, claro(G, .45), 2, .2); put(mueve(new T3.ConeGeometry(.24, .85, 8), -.18, -.36, .06, 0, 0, .16), 1, oscuro(G, .12), 2, .2); for (const b of [3, 4]) put(mueve(new T3.OctahedronGeometry(.085, 0), 0, 0, 0, 0, 0, 0, [1, 1.7, 1]), b, G, 2, 0);
+    }
     else if (totem) { put(plano(new T3.CylinderGeometry(.44, .56, .62, 7).translate(0, .32, 0)), 0, A); put(plano(new T3.CylinderGeometry(.5, .42, .7, 7)), 1, C); for (const s of [1, -1]) put(mueve(new T3.IcosahedronGeometry(.09, 1), .17 * s, .08, .44, 0, 0, 0, [1.2, .7, .6]), 1, G, 2, 0); put(mueve(new T3.BoxGeometry(.3, .05, .08), 0, -.16, .43), 1, G, 2, 0); put(mueve(new T3.TorusGeometry(.36, .1, 8, 20, Math.PI * 1.25), 0, .12, 0, 0, 0, -Math.PI * .62), 2, G, 2, .1); for (const s of [3, 4]) put(roca(.2, s * 7), s, A); }
     else {
       put(roca(.62, 11, 1, .95), 1, A); put(mueve(roca(.4, 23), 0, .34, -.2), 1, C); put(mueve(roca(.36, 5), .5, .3, 0), 1, C); put(mueve(roca(.36, 6), -.5, .3, 0), 1, C); put(mueve(new T3.IcosahedronGeometry(.25, 1), 0, -.02, .48, 0, 0, 0, [1, 1, .55]), 1, G, 2, 0);
@@ -72,7 +76,7 @@ function hazGolem(id, totem) {
   };
   MODELOS.pon(id, m);
 }
-hazGolem('golem'); hazGolem('totem', 1); hazGolem('farol', 2);
+hazGolem('golem'); hazGolem('totem', 1); hazGolem('farol', 2); hazGolem('hoguera', 3);
 
 // ---- Héroes ----
 const CUERPO = n => [n + '_Body', n + '_Arms', n + '_Legs'];
@@ -138,7 +142,6 @@ const VECINO = (p, t, o) => ({ m: 'heroes', p, t: Object.assign(pon(pon({}, PIEL
 const VECINOS = {
   tienda: VECINO([...CUERPO('Rogue'), 'Rogue_Head'], pon(pon(pon({}, TELA, '#c98a2e'), TELA2, '#7a4a24'), PELO, '#c9782e'), { alt: { idle: 'idle', attack: 'cheer' } }),
   forja: VECINO([...CUERPO('Barbarian'), 'Barbarian_Head', '1H_Axe'], pon(pon({}, TELA, '#5a4a44'), [42], '#8a6a4a')),
-  misiones: VECINO([...CUERPO('Knight'), 'Knight_Head', 'Knight_Cape', '1H_Sword', 'Round_Shield'], pon({}, TELA, '#3c78b8')),
   portal: VECINO([...CUERPO('Mage'), 'Mage_Head', 'Mage_Hat', 'Mage_Cape'], pon(pon(pon({ 86: '#8fe8ff' }, TELA, '#4a5fc0'), ADORNO, '#c9a8ff'), PELO, '#e9e6ea'), { key: 'v-portal', extra: a => empuna(a, suelta(a, '2H_Staff'), giro(.1, 0, .2)) }),
   mazmorra: ESQ('Skeleton_Rogue', { 146: '#5a3f7a', 159: '#c8ff6a' }, ['Skeleton_Rogue_Hood', 'Skeleton_Rogue_Cape'], { alt: { idle: 'idle' } }),
 };

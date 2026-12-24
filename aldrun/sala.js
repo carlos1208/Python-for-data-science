@@ -66,6 +66,7 @@ function concilia(t) {
   if (en && !ocupado && modo === 'previa' && (!mismo || x.z && !z.comp) || en && modo === 'lucha' && !mismo && !(V.comp && V.comp.f.over)) return void sacaVivo('El combate se ha interrumpido');
   if (en && modo === 'fin' && PN && PN.id === 'fin') { const f = firmaFin(); if (f !== PN.firma) { PN.firma = f; pintaPanel(); } }
   if (!z || !z.m) return; const yo = z.asiento, mia = !!x && yo >= 0 && x.h.some(l => +l[0] === yo);
+  if (mia && CH && !x.z && !mismo && x.s !== EV.no && !(G.co || []).includes(x.s)) cortaCharla();
   if (mia && !x.z && !mismo && !ocupado && x.s !== EV.no && !(G.co || []).includes(x.s) && (modo === 'mundo' || modo === 'fin' && en)) return void entraVivo(z, x);
   if (mismo && modo === 'previa' && !ocupado) { if (z.comp) return arrancaVivo(z.comp); ensenaSitios(z); pintaEspera(t); }
   if (mismo && modo === 'lucha' && !ocupado && z.comp && (z.comp !== V.comp || z.comp.n > V.n || z.comp.ver !== V.ver)) hilo();

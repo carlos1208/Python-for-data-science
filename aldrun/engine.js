@@ -113,7 +113,7 @@ const MALOS = { dmg: 1, dot: 1, rpa: 1, rpm: 1, push: 1, pull: 1 };
 const contra = f => !!(MALOS[f.k] || f.foe || (f.k === 'est' && EST[f.id].malo));   // ¿este efecto va contra enemigos?
 class Fight {
   constructor(map, heroes, foes, rnd = Math.random) {
-    this.map = map; this.rnd = rnd; this.units = [...heroes, ...foes]; this.zones = []; this.round = 1; this.over = null; this.ev = []; this.i = -1; this.cola = []; this.extra = null;
+    this.map = map; this.rnd = rnd; this.units = [...heroes, ...foes]; this.zones = []; this.round = 1; this.over = null; this.ev = []; this.i = -1; this.cola = []; this.extra = null; this.meta = null; this.hitos = {};
     this.starts = [[], []];
     for (const c of CELLS) { const u = c.x - c.y, v = c.x + c.y; if (this.solid(c.x, c.y) || v < 5 || v > 23) continue; if (u >= -6 && u <= -3) this.starts[0].push(c); if (u >= 3 && u <= 6) this.starts[1].push(c); }
     const put = (l, s) => l.forEach(u => { const o = s.filter(c => !this.at(c.x, c.y)); const c = o[rnd() * o.length | 0]; u.x = c.x; u.y = c.y; });
@@ -127,7 +127,10 @@ class Fight {
   get fatiga() { return Math.max(0, this.round - this.desde); } // desde la ronda 21 se pega más y se cura menos: ningún combate es eterno
   // Suma de mejoras y penalizaciones: pa pm ran dp(% daño) res crit vul(% daño que recibe) recu(% curas que recibe) cur esc eva(% esquiva) esp(% daño devuelto) robo(% vida robada) firme inv
   sum(u, s) { let v = 0; for (const b of u.buffs) { if (b.s === s) v += b.v; else if (b.s === 'est') { const m = EST[b.id].mod; if (m && m[s]) v += m[s] * b.k; } } return v; }
-  take() { const e = this.ev; this.ev = []; return e; }
+  take() { const e = this.ev; this.ev = []; for (const q of e) this.apunta(q); return e; }
+  apunta(e) { // lo que ha ido pasando, para los logros (logros.js): no cambia nada del combate
+    const h = this.hitos, u = e.u, mas = k => { h[k] = (h[k] || 0) + 1; }; if (e.t === 'dmg') { if (u.side) { if (e.crit) mas('crit'); if (!e.sec) { if (eficacia(e.e, u.el) > 1) mas('eficaz'); h.golpe = Math.max(h.golpe || 0, e.v + e.abs); } } } else if (e.t === 'est') { if (!u.side && e.id === 'enraizado' && e.n > 0) mas('raices'); } else if (e.t === 'stun') { if (!u.side) mas('hielo'); } else if (e.t === 'die') { if (u.farol) mas('farol'); } else if (/^(come|arranca|apaga|calla)$/.test(e.t)) mas(e.t);
+  }
 
   // ---- Ganchos ----
   run(u, k, c = {}) { const l = u.hk[k]; if (l) for (const h of l) h(this, u, c); if (u.buffs.length) for (const b of u.buffs.slice()) if (b.s === 'est' && EST[b.id][k]) EST[b.id][k](this, u, c, b); }
@@ -152,7 +155,7 @@ class Fight {
     if (this.i >= 0 && this.cur) this.finTurno(this.cur);
     for (this.extra = null; this.cola.length && !this.over; this.extra = null) { const u = this.extra = this.cola.shift(); if (u.dead) continue; if (this.begin(u)) return; if (!u.dead && !this.over) this.finTurno(u); } // turnos regalados
     for (let g = 0; g < 400 && !this.over; g++) {
-      if (++this.i >= this.order.length) { this.i = 0; this.round++; }
+      if (++this.i >= this.order.length) { this.i = 0; this.round++; if (this.meta && this.nuevaRonda()) return; }
       const u = this.cur; if (u.dead) continue; if (this.begin(u)) return; if (!u.dead && !this.over) this.finTurno(u);
     }
   }
@@ -188,18 +191,19 @@ class Fight {
     const t = this.tackle(u); if (!path.length || u.pm < path.length + t) return [];
     u.pm -= t; const done = []; let x, y;
     for (const c of path) { x = u.x; y = u.y; u.x = c.x; u.y = c.y; u.pm--; done.push(c); if (this.zones.some(z => this.inTrap(z, u))) break; }
-    u.pasos += done.length; this.ev.push({ t: 'move', u, path: done }); if (u.mira) this.gira(u, { x: u.x * 2 - x, y: u.y * 2 - y }); if (this.jefe) this.pisa(u, done); this.traps(u); if (!u.dead) this.run(u, 'mueve', { n: done.length }); return this.take();
+    u.pasos += done.length; this.ev.push({ t: 'move', u, path: done }); if (u.mira) this.gira(u, { x: u.x * 2 - x, y: u.y * 2 - y }); if (this.jefe || this.meta) this.pisa(u, done); this.traps(u); if (!u.dead) this.run(u, 'mueve', { n: done.length }); return this.take();
   }
   inTrap(z, u) { return z.z === 'trap' && z.owner.side !== u.side && Math.abs(z.x - u.x) + Math.abs(z.y - u.y) <= z.n; }
   pisa(u, l) { // brotes de un jefe que se arrancan al pasar por encima
     for (const z of this.zones.filter(z => z.z === 'brote' && z.owner.side !== u.side && l.some(c => c.x === z.x && c.y === z.y))) { this.zones = this.zones.filter(q => q !== z); this.ev.push({ t: 'arranca', u, x: z.x, y: z.y }); this.heal(u, u.mhp * .04); }
+    if (this.meta && !u.side && !u.owner) for (const z of this.zones.filter(z => z.z === 'pista' && l.some(c => c.x === z.x && c.y === z.y))) { this.zones = this.zones.filter(q => q !== z); const quedan = this.zones.filter(q => q.z === 'pista').length; this.ev.push({ t: 'recoge', u, x: z.x, y: z.y, n: quedan }); if (!quedan) this.termina(true); }
   }
   gira(u, c) { // u.mira: hacia dónde da la cara quien tiene coraza (solo en los cuatro sentidos)
     const dx = c.x - u.x, dy = c.y - u.y; if (!dx && !dy) return; const m = Math.abs(dx) >= Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) }; if (m.x !== u.mira.x || m.y !== u.mira.y) { u.mira = m; this.ev.push({ t: 'mira', u, x: u.x + m.x, y: u.y + m.y }); }
   }
   lado(u, c) { const dx = c.x - u.x, dy = c.y - u.y, a = dx * u.mira.x + dy * u.mira.y, b = Math.abs(dx * u.mira.y - dy * u.mira.x); return a > 0 && a >= b ? 1 : a < 0 && -a >= b ? -1 : 0; } // 1 delante, −1 detrás, 0 a los lados
   traps(u) {
-    if (this.jefe) this.pisa(u, [u]);
+    if (this.jefe || this.meta) this.pisa(u, [u]);
     for (const z of this.zones.filter(z => this.inTrap(z, u))) {
       this.zones = this.zones.filter(q => q !== z); this.ev.push({ t: 'boom', x: z.x, y: z.y, n: z.n, e: z.e });
       this.effects(z.owner, z.fx, this.units.filter(w => !w.dead && w.side !== z.owner.side && dist(z, w) <= z.n), { ...z, zona: 1 }, false);
@@ -391,8 +395,19 @@ class Fight {
     w.dead = true; w.hp = 0; this.ev.push({ t: 'die', u: w }); this.zones = this.zones.filter(z => z.owner !== w); this.run(w, 'cae', { src });
     for (const q of this.units) if (q.owner === w && !q.dead) this.kill(q);
     if (this.over) return;
-    for (const s of [0, 1]) if (!this.units.some(q => q.side === s && !q.dead && !q.owner)) { this.over = { win: s === 1 }; this.ev.push({ t: 'end', win: s === 1 }); return; }
+    if (w.clave && (!w.side || !this.units.some(q => q.clave && q.side && !q.dead))) return this.termina(!!w.side);
+    for (const s of [0, 1]) if (!this.units.some(q => q.side === s && !q.dead && !q.owner && !q.aliado)) { if (s && this.meta && this.oleada()) continue; return this.termina(s === 1); }
     if (src && !src.dead && src.side !== w.side) { (src.owner || src).log.mata++; this.run(src, 'mata', { w }); }
+  }
+  termina(win) { if (this.over) return; this.over = { win }; this.ev.push({ t: 'end', win }); }
+
+  // ---- Combates con objetivo (historia.js) ----
+  // meta: { n: rondas que hay que aguantar, olas: grupos que van llegando, uno por ronda }. Una unidad «clave» decide: si cae la del jugador, se pierde; si caen todas las rivales, se gana.
+  // Quien va con el grupo sin ser un héroe es un «aliado»: juega solo y no basta para seguir en pie. Las zonas «pista» se recogen al pisarlas; con la última se gana
+  nuevaRonda() { if (this.meta.n && this.round > this.meta.n) { this.termina(true); return true; } this.oleada(); return false; }
+  oleada() { const l = this.meta.olas || []; while (l.length) if (l.shift().filter(w => this.entra(w)).length) return true; return false; }
+  entra(w) { // alguien se suma a media pelea, por la zona de salida de su bando
+    const l = this.starts[w.side].filter(c => !this.at(c.x, c.y)); if (!l.length) return false; const c = l[this.rnd() * l.length | 0]; Object.assign(w, { x: c.x, y: c.y, pa: w.mpa, pm: w.mpm }); this.units.push(w); this.order.push(w); this.ev.push({ t: 'summon', u: w }); this.run(w, 'inicio'); return true;
   }
   shove(u, w, n, pull, o = {}) {
     if ((w.mpm === 0 && w.owner) || this.sum(w, 'firme')) return;
@@ -508,7 +523,7 @@ class Fight {
       }
     }
     opts.sort((a, b) => b.v - a.v);
-    const nearF = c => Math.min(...foes.map(w => dist(c, w))), malaZona = c => this.zones.some(z => z.z === 'glyph' && z.owner.side !== u.side && Math.abs(z.x - c.x) + Math.abs(z.y - c.y) <= z.n) ? 3 : 0, pide = this.jefe && !this.jefe.dead && u.side !== this.jefe.side ? c => molestia(this, u, c) : () => 0; // pide: lo que exige el jefe (jefes.js)
+    const nearF = c => Math.min(...foes.map(w => dist(c, w))), malaZona = c => this.zones.some(z => z.z === 'glyph' && z.owner.side !== u.side && Math.abs(z.x - c.x) + Math.abs(z.y - c.y) <= z.n) ? 3 : 0, pide = this.jefe && !this.jefe.dead && u.side !== this.jefe.side ? c => molestia(this, u, c) : this.meta && !u.side && !u.owner ? c => this.zones.reduce((a, z) => z.z === 'pista' ? Math.min(a, dist(z, c) || -4) : a, 9) * 1.4 : () => 0; // pide: lo que exige el jefe (jefes.js) o el objetivo del combate
     if (u.lejos === undefined) { let a = 0, b = 0; for (const s of u.spells) for (const f of s.fx) if (f.k === 'dmg') if (s.r[1] > 3) a += f.p / s.ap; else b += f.p / s.ap; u.lejos = a > b && u.rol !== 'tanque'; } // ¿pelea de lejos o cuerpo a cuerpo?
     const far = u.lejos, tq = u.hero && u.rol !== 'tanque' && pals.find(w => w !== u && w.rol === 'tanque'), espera = tq && nearF(tq) > 2 && nearF(u) > 4; // mientras el tanque no haya entrado, nadie se adelanta
     for (const o of opts.slice(0, 40)) {

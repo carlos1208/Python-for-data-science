@@ -1,0 +1,76 @@
+// Logros: qué se cuenta, cuándo se consigue cada uno, qué se cobra y los títulos. No toca la pantalla: se prueba en Node (tests/logros.js).
+// G.lg = { c: cuentas que no salen de otro sitio, v: grados conseguidos, g: grados cobrados, k: cofres abiertos, t: logro cuyo título se lleva }. Un grado conseguido no se pierde aunque la cuenta baje.
+const lgNuevo = () => ({ c: {}, v: {}, g: {}, k: 0, t: '' }), lg = () => G.lg || (G.lg = lgNuevo()), cta = k => (G.lg && G.lg.c[k]) || 0;
+const suma = (k, n = 1) => { const c = lg().c; c[k] = (c[k] || 0) + n; }, tope = (k, v) => { const c = lg().c; if (v > (c[k] || 0)) c[k] = Math.round(v); }, marcaBit = (k, i) => { const c = lg().c; c[k] = (c[k] || 0) | 1 << i; };
+const RAMAS_LOGRO = [['historia', 'Historia', 'quests'], ['combate', 'Combate', 'duelo'], ['jefes', 'Jefes', 'mazmorra'], ['mundo', 'Mundo', 'map'], ['equipo', 'Equipo', 'inv'], ['grupo', 'Grupo', 'team'], ['otros', 'Con otros', 'sala']];
+const PUNTOS = [5, 10, 20, 40], sumaDe = (o, f = v => v) => Object.values(o).reduce((a, v) => a + f(v), 0), especies = () => Object.keys(G.kills).filter(k => !k.endsWith('b') && G.kills[k]).length, jefesA = d => Object.values(G.maz).filter(v => v > d).length;
+// id: [rama, nombre, qué hay que hacer ({g} es la cifra), grados, por dónde va, título al completarlo, puntos]
+const LOGROS = Object.entries({
+  h_cap: ['historia', 'Capítulo a capítulo', 'Cierra {g} {capítulo|capítulos} de la historia', [1, 3, 6, 10], () => capitulosHechos(), 'Voz de la Crónica'],
+  h_pag: ['historia', 'Hojas sueltas', 'Recupera {g} {página|páginas} de la Crónica', [1, 5, 10], () => paginas(), 'Guardapáginas'],
+  h_nom: ['historia', 'Cuatro letras', 'Encuentra las {g} letras de un nombre', [4], () => letrasVistas().filter(Boolean).length],
+  h_enc: ['historia', 'Hoy por ti', 'Cobra {g} encargos', [5, 20, 50], () => Object.keys(G.claimed).length, 'Manos a la obra'],
+  c_win: ['combate', 'A la carga', 'Gana {g} combates', [10, 100, 500, 1500], () => G.wins, 'Leyenda de Aldrún'],
+  c_kil: ['combate', 'Limpieza general', 'Derrota a {g} monstruos', [50, 500, 3000], () => sumaDe(G.kills)],
+  c_esp: ['combate', 'Bestiario', 'Vence al menos una vez a {g} especies distintas', [8, 20, 40], () => especies(), 'Ojo de naturalista'],
+  c_cri: ['combate', 'Donde más duele', 'Da {g} golpes críticos', [50, 500, 2500], () => cta('cri')],
+  c_efi: ['combate', 'Agua para el fuego', 'Da {g} golpes muy eficaces', [50, 500, 2500], () => cta('efi'), 'Sangre de los cuatro elementos'],
+  c_gol: ['combate', '¡Vaya golpe!', 'Quita {g} de vida de un solo golpe', [100, 500, 2000], () => cta('gol'), 'Mano pesada'],
+  c_san: ['combate', 'Ni un rasguño', 'Gana {g} combates con más del 90 % de la vida', [10, 75, 300], () => cta('san')],
+  c_rap: ['combate', 'Con prisa', 'Gana {g} combates en 2 rondas o menos', [5, 50, 250], () => cta('rap'), 'Visto y no visto'],
+  c_ret: ['combate', 'Apuesta ganada', 'Cumple {g} retos de combate', [5, 50, 250], () => cta('ret')],
+  j_0: ['jefes', 'A dieta', 'Vence al Rey Jalatín sin que se coma ni un pedazo', [1], () => cta('j0')],
+  j_1: ['jefes', 'Pies ligeros', 'Vence a Madre Zarza sin que sus raíces atrapen a nadie', [1], () => cta('j1')],
+  j_2: ['jefes', 'Por la espalda', 'Vence al Capitán Percebe dándole por la espalda el doble de golpes que de frente', [1], () => cta('j2')],
+  j_3: ['jefes', 'Agua fría', 'Vence al Gran Hollín después de apagarlo cuando iba a reventar', [1], () => cta('j3')],
+  j_4: ['jefes', 'Despejado', 'Vence a la Abuela Bruma en 8 rondas o menos', [1], () => cta('j4')],
+  j_5: ['jefes', 'Devuelto al remitente', 'Vence al Faraón Nadie haciendo que su maldición estalle 3 veces entre los suyos', [1], () => cta('j5')],
+  j_6: ['jefes', 'Entrar en calor', 'Vence al Rey Escarcha sin que congele a nadie', [1], () => cta('j6')],
+  j_7: ['jefes', 'Malas hierbas', 'Vence al Rex Micelio arrancando 4 brotes o más', [1], () => cta('j7')],
+  j_8: ['jefes', 'Ignífugo', 'Vence a Vharok el Viejo sin que su llamarada alcance a nadie', [1], () => cta('j8')],
+  j_9: ['jefes', 'Ni una voz menos', 'Vence al Silencio sin que caiga nadie', [1], () => cta('j9')],
+  j_her: ['jefes', 'Hazaña', 'Supera {g} {mazmorra|mazmorras} en heroico', [1, 5, 10], () => jefesA(1)],
+  j_mit: ['jefes', 'Mito', 'Supera {g} {mazmorra|mazmorras} en mítico', [1, 5, 10], () => jefesA(2), 'Mito viviente'],
+  j_sol: ['jefes', 'Cara a cara', 'Vence a {g} {jefe|jefes distintos} con un solo héroe', [1, 5, 10], () => p1s(cta('sol')), 'Sin compañía'],
+  m_reg: ['mundo', 'Trotamundos', 'Llega al campamento de {g} regiones', [2, 5, 10], () => REGIONS.filter((_, r) => G.visto['r' + r]).length, 'Trotamundos'],
+  m_map: ['mundo', 'Suelas gastadas', 'Pisa {g} mapas distintos', [9, 45, 90], () => REGIONS.reduce((a, _, r) => a + p1s(cta('x' + r)), 0), 'Suelas gastadas'],
+  m_oro: ['mundo', 'Bolsillos hondos', 'Junta {g} de oro a la vez', [1000, 20000, 150000], () => G.gold, 'Bolsillos hondos'],
+  e_for: ['equipo', 'Chispas', 'Forja {g} {pieza|piezas}', [1, 10, 50], () => cta('for')],
+  e_mej: ['equipo', 'Todo es mejorable', 'Mejora {g} {pieza|piezas} en la forja', [1, 10, 50], () => cta('mej'), 'Yunque y paciencia'],
+  e_leg: ['equipo', 'De cuento', 'Lleva {g} {pieza legendaria|piezas legendarias a la vez}', [1, 4, 8], () => Math.max(...G.heroes.map(h => Object.values(h.eq).filter(i => i && i.q === 3).length)), 'De cuento'],
+  e_con: ['equipo', 'A juego', 'Lleva las 8 piezas del mismo conjunto', [1], () => G.heroes.some(h => { const t = new Set(Object.keys(SLOTS).map(s => h.eq[s] ? h.eq[s].t : -1)); return t.size === 1 && !t.has(-1); }) ? 1 : 0],
+  e_asp: ['equipo', 'Fondo de armario', 'Consigue {g} prendas para el vestidor', [16, 64, 160], () => G.asp.reduce((a, v) => a + p1s(v), 0), 'Percha de Aldrún'],
+  g_niv: ['grupo', 'Cuesta arriba', 'Llega al nivel {g} con un héroe', [10, 50, 100, 200], () => Math.max(...G.heroes.map(h => h.lvl)), 'Cumbre de Aldrún'],
+  g_tre: ['grupo', 'Los tres a una', 'Ten 3 héroes de nivel {g} o más', [20, 100, 200], () => [...G.heroes].sort((a, b) => b.lvl - a.lvl).map(h => h.lvl)[2] || 0],
+  g_cla: ['grupo', 'De todos los oficios', 'Reúne héroes de {g} clases distintas', [3, 6, 10], () => new Set(G.heroes.map(h => h.cls)).size, 'De todos los oficios'],
+  g_rol: ['grupo', 'Cada cual a lo suyo', 'Gana {g} combates con tanque, sanador y atacante', [10, 100, 400], () => cta('rol')],
+  a_com: ['otros', 'Buena compañía', 'Gana {g} {combate|combates} de mazmorra con otras personas', [1, 15, 60], () => cta('com'), 'Buena compañía'],
+  a_due: ['otros', 'Sin rencores', 'Gana {g} {duelo|duelos} en directo', [1, 10, 50], () => (G.due || {}).g || 0, 'Sin rencores'],
+  a_are: ['otros', 'Que ruja la arena', 'Gana {g} {combate|combates} en la arena', [1, 25, 100], () => cta('are')],
+  a_lig: ['otros', 'Escalafón', 'Llega a la liga {g}', [1, 2, 3, 5], () => Math.max(cta('lig'), G.ar ? ligaDe(G.ar.b) : 0), 'Leyenda de la arena'],
+}).map(([id, [c, n, d, g, v, t, p]]) => ({ id, c, n, d, g, v, t, p: p || (g.length < 2 ? [15] : PUNTOS) })), LOGRO = Object.fromEntries(LOGROS.map(l => [l.id, l]));
+const textoLogro = (l, i) => l.d.replace('{g}', l.id === 'a_lig' ? LIGAS[l.g[i]].n : l.g[i].toLocaleString('es')).replace(/\{([^|{}]*)\|([^}]*)\}/, l.g[i] === 1 ? '$1' : '$2');
+function validaLg(o) {
+  if (!o || typeof o !== 'object') return null; const a = lgNuevo(), n = v => Math.max(0, Math.min(1e9, aNum(v) | 0)); for (const k in o.c || {}) if (/^[a-z]{1,3}\d?$/.test(k) && n(o.c[k])) a.c[k] = n(o.c[k]);
+  for (const l of LOGROS) { const v = Math.min(l.g.length, n(o.v && o.v[l.id])), g = Math.min(v, n(o.g && o.g[l.id])); if (v) a.v[l.id] = v; if (g) a.g[l.id] = g; } a.k = Math.min(COFRES.length, n(o.k)); if (LOGRO[o.t] && LOGRO[o.t].t && a.g[o.t] === LOGRO[o.t].g.length) a.t = o.t; return a;
+}
+function revisaLogros() { // mira si hay grados nuevos y los apunta. La primera vez de una partida que ya estaba empezada se apuntan de golpe: { antes: cuántos había ya }
+  const nuevo = !G.lg, a = lg(), l = []; for (const q of LOGROS) { const t = a.v[q.id] || 0; if (t >= q.g.length) continue; const v = q.v(); let i = t; while (i < q.g.length && v >= q.g[i]) i++; if (i > t) { a.v[q.id] = i; l.push({ l: q, i: i - 1, n: i - t }); } } return nuevo ? { antes: l.reduce((s, q) => s + q.n, 0), l: [] } : { antes: 0, l };
+}
+const PERFECTO = [f => !f.hitos.come, f => !f.hitos.raices, f => (f.hitos.espalda || 0) >= 2 * (f.hitos.frente || 0), f => f.hitos.apaga > 0, f => f.round <= 8, f => f.hitos.rebote > 2, f => !f.hitos.hielo, f => f.hitos.arranca > 3, f => !f.hitos.abrasa, (f, hs) => hs.every(u => !u.dead)]; // lo que pide el logro de cada jefe
+function apuntaLucha(f, { gana, reto, junto, arena } = {}) { // lo que un combate suma a las cuentas; se llama una vez, al acabar
+  if (arena) { if (gana) suma('are'); if (G.ar) tope('lig', ligaDe(G.ar.b)); return; } const h = f.hitos, hs = f.units.filter(u => u.hero && !u.k && !u.side); if (h.crit) suma('cri', h.crit); if (h.eficaz) suma('efi', h.eficaz); tope('gol', h.golpe || 0); if (!gana) return;
+  if (hs.reduce((a, u) => a + Math.max(0, u.hp), 0) > .9 * hs.reduce((a, u) => a + u.mhp, 0)) suma('san'); if (f.round < 3) suma('rap'); if (reto) suma('ret'); if (junto) suma('com'); const rol = r => hs.some(u => u.rol === r); if (rol('tanque') && rol('sanador') && rol('dano')) suma('rol');
+  if (f.jefe) { const r = +f.jefe.mob[0]; if (PERFECTO[r](f, hs)) tope('j' + r, 1); if (hs.length === 1) marcaBit('sol', r); }
+}
+const pisaMapa = () => marcaBit('x' + G.r, G.mx + G.my * 3);
+// ---- Cobrar: cada grado da puntos y oro; los puntos abren cofres ----
+const oroLogro = p => Math.round(p * (6 + Math.max(...G.heroes.map(h => h.lvl)) * 1.5)), puntosLogro = () => LOGROS.reduce((a, l) => { for (let i = 0; i < (lg().g[l.id] || 0); i++) a += l.p[i]; return a; }, 0), PUNTOS_MAX = LOGROS.reduce((a, l) => a + l.g.reduce((s, _, i) => s + l.p[i], 0), 0);
+const porCobrar = l => (lg().v[l.id] || 0) - (lg().g[l.id] || 0), logrosPendientes = () => LOGROS.reduce((a, l) => a + porCobrar(l), 0) + (cofreListo() ? 1 : 0);
+function cobraLogro(id) { const l = LOGRO[id]; if (!l || porCobrar(l) < 1) return null; const i = lg().g[id] || 0, oro = oroLogro(l.p[i]); lg().g[id] = i + 1; G.gold += oro; const t = i + 1 === l.g.length && l.t || ''; if (t && !lg().t) lg().t = id; return { l, i, oro, p: l.p[i], t }; }
+const COFRES = [{ p: 40, q: 2, asp: 6 }, { p: 120, q: 2, asp: 10 }, { p: 250, q: 3, asp: 13 }, { p: 450, q: 3, asp: 16 }, { p: 700, q: 3, asp: 18 }, { p: 950, q: 3, asp: 20 }], cofreListo = () => { const c = COFRES[lg().k]; return !!c && puntosLogro() >= c.p; }; // asp: conjunto cuyo aspecto completo se abre en el vestidor
+function cobraCofre() { // una pieza buena del elemento de quien guía y el vestuario entero de un conjunto
+  if (!cofreListo()) return null; const c = COFRES[lg().k++], h = lider(), e = sendaDe(h), t = TIERS.reduce((a, T, i) => T <= h.lvl ? i : a, 0), hay = Object.keys(SLOTS), peor = hay.reduce((a, s) => valorObjeto(h.eq[s] || { t: 0, s, e: 'x', q: 0 }, pesos(h)) < valorObjeto(h.eq[a] || { t: 0, s: a, e: 'x', q: 0 }, pesos(h)) ? s : a), it = { t, s: peor, e: e ? e.el : CLS[h.cls].els[0], q: c.q };
+  if (G.inv.length < MAX_BOLSA) G.inv.push(it); else G.gold += Math.round(itemPrice(it) / 4); G.asp[c.asp] = 255; return { it, asp: c.asp };
+}
+const titulosTengo = () => LOGROS.filter(l => l.t && (lg().g[l.id] || 0) >= l.g.length), titulo = () => { const l = G && G.lg && LOGRO[G.lg.t]; return l ? l.t : ''; }, ponTitulo = id => { lg().t = titulosTengo().some(l => l.id === id) ? id : ''; };

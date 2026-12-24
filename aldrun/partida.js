@@ -45,7 +45,7 @@ function validaPartida(o) {
   const cuenta = v => Math.max(0, aNum(v) | 0); copia(o.res, g.res, /^\d_[0-3b]$/, cuenta); copia(o.kills, g.kills, /^\d_[0-3b]$/, cuenta); copia(o.claimed, g.claimed, /^\d_\d$/, () => 1); copia(o.visto, g.visto, /^[a-z0-9_]{1,16}$/, () => 1); copia(o.maz, g.maz, /^\d$/, v => entre(cuenta(v), 0, 3));
   if (o.vit && Array.isArray(o.vit.c) && Array.isArray(o.vit.g)) { const v = o.vit.g.map(okObjeto); if (v.length === 4 && v.every(Boolean)) g.vit = { k: cuenta(o.vit.k), g: v, c: [0, 1, 2, 3].filter(i => o.vit.c.includes(i)) }; }
   if (o.due) { const a = cuenta(o.due.g), b = cuenta(o.due.p); if (a + b) g.due = { g: a, p: b }; } if (Array.isArray(o.co)) { const l = o.co.filter(Number.isInteger).slice(-8); if (l.length) g.co = l; } // duelos ganados y perdidos, y últimos combates en compañía ya cobrados
-  g.asp = TIERS.map((_, i) => cuenta(o.asp && o.asp[i]) & 255); if (o.ar) { const a = validaArena(o.ar, g.heroes.length); if (a) g.ar = a; }
+  g.asp = TIERS.map((_, i) => cuenta(o.asp && o.asp[i]) & 255); if (o.ar) { const a = validaArena(o.ar, g.heroes.length); if (a) g.ar = a; } if (o.hist) { const h = validaHist(o.hist); if (h) g.hist = h; } if (o.lg) { const l = validaLg(o.lg); if (l) g.lg = l; }
   g.gold = cuenta(o.gold); g.ts = aNum(o.ts); g.wins = cuenta(o.wins); g.r = entre(aNum(o.r) | 0, 0, 9); g.mx = entre(aNum(o.mx, 1) | 0, 0, 2); g.my = entre(aNum(o.my, 1) | 0, 0, 2); g.x = aNum(o.x, 8) | 0; g.y = aNum(o.y, 10) | 0;
   g.opt = { snd: op.snd === 0 ? 0 : 1, mus: op.mus === 0 ? 0 : 1, spd: entre(aNum(op.spd, 1) | 0, 1, 3), gfx: entre(aNum(op.gfx) | 0, 0, 3), log: op.log === 0 ? 0 : 1 };
   return g;
@@ -113,7 +113,8 @@ function filaXp(h, x) { // da experiencia a un héroe y cuenta lo que ha cambiad
   return { h, l0, x0, x, sube, nuevo };
 }
 function cumpleReto(id, f, hs) { const tot = hs.reduce((a, u) => a + u.hp, 0) / hs.reduce((a, u) => a + u.mhp, 0); return id === 'rapido' ? f.round <= 5 : id === 'sano' ? tot > .6 : f.round <= 8 && hs.every(u => !u.dead); }
-function cobra(foes, { reto = false, dif = 0, hs = grupo(), junto = 0 } = {}) { // apunta el botín en la partida y cuenta qué ha pasado
+function cobra(foes, { reto = false, dif = 0, hs = grupo(), junto = 0, prima = 0 } = {}) { // apunta el botín en la partida y cuenta qué ha pasado
+  // prima: nivel de lo que paga la historia aparte, aunque el objetivo no fuera vencer a nadie
   // junto: combate en compañía, { n: héroes que han luchado entre todos, tope: niveles que puede subir de golpe cada uno }. Quien acompaña a gente de más nivel cobra según el suyo, y la victoria solo cuenta en regiones que ya puede pisar
   const D = DIFICULTAD[dif], k = (reto ? RETO_PREMIO : 1) * (dif ? D.x : 1), res = {}, loot = [], techo = junto ? nivelMax() + 5 : MAXLV; let oro = 0; G.wins++;
   for (const m of foes) {
@@ -121,19 +122,19 @@ function cobra(foes, { reto = false, dif = 0, hs = grupo(), junto = 0 } = {}) { 
     const n = m.boss ? 2 + dif : (Math.random() < .75) + (Math.random() < .2); if (n) res[m.mob] = (res[m.mob] || 0) + n;
     if (m.boss) { for (const q of D.q) loot.push(rollItem(l, Math.random, q)); if (cuenta) G.maz[r] = Math.max(G.maz[r] || 0, dif + 1); } else if (Math.random() < .13 * k) loot.push(rollItem(l, Math.random));
   }
-  oro = Math.round(oro); G.gold += oro; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i];
+  if (prima) oro += (6 + prima * 1.6) * 3; oro = Math.round(oro); G.gold += oro; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i];
   for (const it of loot) if (G.inv.length < MAX_BOLSA) G.inv.push(it); else G.gold += Math.round(itemPrice(it) / 4);
-  const filas = hs.map(h => filaXp(h, Math.min(fightXp(foes, h.lvl, heroStats(h).sab) * k / (1 + REPARTO * ((junto ? junto.n : hs.length) - 1)), junto ? junto.tope * xpNeed(h.lvl) : Infinity)));
+  const filas = hs.map(h => filaXp(h, Math.min((fightXp(foes, h.lvl, heroStats(h).sab) + (prima ? mobXp(prima) * 3 : 0)) * k / (1 + REPARTO * ((junto ? junto.n : hs.length) - 1)), junto ? junto.tope * xpNeed(h.lvl) : Infinity)));
   return { oro, res, loot, filas };
 }
 const vendeObjeto = i => { const v = Math.round(itemPrice(G.inv.splice(i, 1)[0]) / 4); G.gold += v; return v; };
-function forja(t, s, e) { const c = recipe(t, s); G.gold -= c.gold; for (const [k, n] of c.res) G.res[k] -= n; const r = Math.random(), it = { t, s, e, q: r < .08 ? 3 : r < .35 ? 2 : 1 }; G.inv.push(it); return it; }
+function forja(t, s, e) { const c = recipe(t, s); G.gold -= c.gold; for (const [k, n] of c.res) G.res[k] -= n; const r = Math.random(), it = { t, s, e, q: r < .08 ? 3 : r < .35 ? 2 : 1 }; G.inv.push(it); suma('for'); return it; }
 const puedeForjar = (t, s) => { const c = recipe(t, s); return G.gold >= c.gold && c.res.every(([k, n]) => (G.res[k] || 0) >= n); };
 
 // Mejorar una pieza: sube un grado de calidad a cambio de oro y de materiales de su conjunto; el último grado pide además un trofeo del jefe de la región
 const costeMejora = it => { const r = recipe(it.t, it.s).res; return { gold: Math.round(itemPrice({ ...it, q: it.q + 1 }) * .45), res: [...r.map(([k, n]) => [k, Math.ceil(n * (it.q + 1) / 2)]), ...(it.q === 2 ? [[r[0][0].split('_')[0] + '_b', 1]] : [])] }; };
 const mejorable = it => { if (!it || it.q >= 3) return false; const c = costeMejora(it); return G.gold >= c.gold && c.res.every(([k, n]) => (G.res[k] || 0) >= n); };
-function mejora(it) { const c = costeMejora(it); G.gold -= c.gold; for (const [k, n] of c.res) G.res[k] -= n; it.q++; return it; }
+function mejora(it) { const c = costeMejora(it); G.gold -= c.gold; for (const [k, n] of c.res) G.res[k] -= n; it.q++; suma('mej'); return it; }
 
 // Vitrina del mercado: cuatro piezas buenas y caras que se renuevan cada cinco victorias. El género se guarda con la partida para que no cambie al recargar ni al mover el grupo
 const GENERO = 5;

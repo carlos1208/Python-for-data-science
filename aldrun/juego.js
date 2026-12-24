@@ -2,7 +2,7 @@
 
 // ---- Guardado: en el navegador y, si el juego se abre desde una cuenta, también en ella ----
 const nube = { doc: null, lista: 0, ocupada: 0, sucia: 0, no: 0, otra: null }; // no: veces seguidas que se ha negado a guardar (quien está invitado solo para ver no puede); otra: partida de la cuenta más reciente que la del navegador
-function guarda() { if (!G || !G.heroes.length) return; const viejo = G.asp.some(Boolean); for (const [k, t] of apuntaAspectos(G)) if (viejo) aviso(`Aspecto nuevo en el vestidor: <b>${PARTES[k].n} ${SETS[t]}</b>`, 'bien'); G.ts = Date.now(); try { localStorage.setItem(CLAVE, JSON.stringify(G)); } catch { } nube.sucia = 1; subeNube(); }
+function guarda() { if (!G || !G.heroes.length) return; const viejo = G.asp.some(Boolean); for (const [k, t] of apuntaAspectos(G)) if (viejo) aviso(`Aspecto nuevo en el vestidor: <b>${PARTES[k].n} ${SETS[t]}</b>`, 'bien'); protege('los logros', avisaLogros); G.ts = Date.now(); try { localStorage.setItem(CLAVE, JSON.stringify(G)); } catch { } nube.sucia = 1; subeNube(); }
 // Con la partida viaja un parte breve, que solo ve quien juega: los últimos fallos y cómo va el juego en su aparato. Sin él no hay forma de arreglar lo que no sale en las pruebas
 const parte = () => JSON.stringify({ fallos: FALLOS.slice(-8), aparato: { ancho: innerWidth, alto: innerHeight, dpr: devicePixelRatio || 1, gpu: MED.gpu, calidad: M3.calidad, ahorro: M3.ahorro, ms: Math.round(MED.ms) } });
 async function subeNube() {
@@ -69,7 +69,7 @@ function cuadro(dt, pinta = 1) { // pinta = 0 avanza sin dibujar (lo usan las pr
   const v = /previa|lucha|fin/.test(modo) ? ritmo() : 1, vivos = []; EF.vel = v; for (let q = dt; q > 0; q -= .05) protege('el paso del juego', () => avanza(Math.min(.05, q), v)); // un cuadro largo se reparte: en un aparato lento se ve a saltos, pero no a cámara lenta
   protege('las marcas', () => { if (modo === 'mundo' && MUN) marcasMundo(dt); else if (F && LU && /previa|lucha|fin/.test(modo)) { sigueLucha(dt); marcasLucha(); } }); protege('las figuras', () => coloca(vivos));
   if (pinta) protege('los retratos', () => RETRATO.cuadro(dt)); protege('el dibujo', () => M3.cuadro(dt, vivos, v, pinta));
-  protege('los rótulos', () => { OV.limpia(); if ($('velo').hidden) { if (modo === 'mundo' && MUN) rotulosMundo(); else if (F && LU && /previa|lucha/.test(modo)) rotulosLucha(); } OV.numeros(dt * v); });
+  protege('los rótulos', () => { OV.limpia(); if ($('velo').hidden && !CH) { if (modo === 'mundo' && MUN) rotulosMundo(); else if (F && LU && /previa|lucha/.test(modo)) rotulosLucha(); } OV.numeros(dt * v); });
 }
 function coloca(vivos) { // lleva cada figura a su sitio
   for (const u of presentes()) {
@@ -81,7 +81,7 @@ function bucle(t) { requestAnimationFrame(bucle); const ms = t - antes; antes = 
 
 // ---- Ratón y dedos sobre el mundo ----
 const dedos = new Map(); let toque = null, pinza = 0, fichaT = 0;
-const enJuego = () => /mundo|previa|lucha/.test(modo) && $('velo').hidden;
+const enJuego = () => /mundo|previa|lucha/.test(modo) && $('velo').hidden && !CH;
 function senala(px, py) { // actualiza lo que hay bajo el puntero
   if (modo === 'mundo') { if (MUN) foco = apuntaMundo(px, py); $('cv').style.cursor = foco && foco.t !== 'suelo' ? 'pointer' : ''; return; }
   const u0 = foco && foco.u; apunta(px, py); if (LU && LU.paso && (!foco || foco.u !== LU.paso.u)) LU.paso = null; const u = foco && foco.u; $('cv').style.cursor = LU && LU.hz ? 'crosshair' : u ? 'pointer' : ''; if (u !== u0) { clearTimeout(fichaT); if (!anclaTip) quitaFicha(); if (u && !(LU && LU.hz)) fichaT = setTimeout(() => { if (foco && foco.u === u && !u.dead && enJuego()) { ponFicha(fichaFoco(foco, 'dos veces'), OV.caja(u)); } }, 420); }
@@ -107,6 +107,7 @@ function ponEntrada() {
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(), q = !$('duda').hidden; despiertaSonido();
     if (q) { if (k === 'escape') $('duda').querySelector('[data-no]').click(); else if (k === 'enter') { e.preventDefault(); $('duda').querySelector('[data-yes]').click(); } return; }
+    if (CH && !PN) { e.preventDefault(); return teclaCharla(k); }
     if (PN) { if (k === 'escape') cierra(); else if (modo === 'mundo' && !P[PN.id].fijo) { const m = MENU.find(m => m[2].toLowerCase() === k); if (m) m[0] === PN.id ? cierra() : abre(m[0]); } else if (PN.id === 'fin' && (k === ' ' || k === 'enter')) { e.preventDefault(); AC.sigue(); } return; }
     if (modo === 'mundo') { const m = MENU.find(m => m[2].toLowerCase() === k), d = { arrowleft: 'oeste', arrowup: 'norte', arrowright: 'este', arrowdown: 'sur' }[k]; if (m) abre(m[0]); else if (d && haySalida(d) && !ocupado) sale(d); }
     else if (modo === 'previa') { if (k === ' ' || k === 'enter') { e.preventDefault(); comienza(); } }

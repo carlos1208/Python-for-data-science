@@ -159,7 +159,7 @@ const EF = (() => {
     moneda: () => une([tinte(new T3.CylinderGeometry(.17, .17, .05, 14), '#ffb41f', 5), tinte(mueve(new T3.CylinderGeometry(.1, .1, .07, 10), 0, 0, 0), '#ffe27a', 5)]),
     sol: () => tinte(new T3.IcosahedronGeometry(.6, 3), '#ffb02e', 2), cometa: () => une([tinte(mueve(new T3.ConeGeometry(.16, .7, 5), 0, 0, .3, Math.PI / 2), '#eafff0', 2), tinte(mueve(new T3.CylinderGeometry(.03, .03, 1.1, 5), 0, 0, -.4, Math.PI / 2), '#9dffb0', 2)]),
   }, hechos = {}, libres = {};
-  function obj(n) { const l = libres[n] ||= []; const o = l.pop() || pieza(hechos[n] ||= FAB[n](), { rim: .8 }); o.userData.n = n; o.visible = true; o.scale.setScalar(1); o.rotation.set(0, 0, 0); M3.mundo.add(o); return o; } const deja = o => { o.removeFromParent(); libres[o.userData.n].push(o); };
+  function obj(n) { const l = libres[n] ||= []; const o = l.pop() || pieza(hechos[n] ||= (FAB[n] || COSAS[n])(), { rim: .8 }); o.userData.n = n; o.visible = true; o.scale.setScalar(1); o.rotation.set(0, 0, 0); M3.mundo.add(o); return o; } const deja = o => { o.removeFromParent(); libres[o.userData.n].push(o); };
   // vuelo de A a B con arco; estela(x,y,z) se llama en cada cuadro
   const vuela = (n, A, B, { t = .3, h = .4, esc = 1, gira = 0, estela, w = 0 } = {}) => new Promise(ok => {
     const o = n && obj(n); if (o) { o.visible = false; o.scale.setScalar(esc); } let q = A; const lista = () => { if (o) deja(o); ok(); };
@@ -352,7 +352,7 @@ const EF = (() => {
     for (const k of [.25, .55, .85]) luz(x0 + ux * m * k, 1.2, y0 + uz * m * k, C[1], 30, .8); M3.sacude(1.1); porCasilla(c, e, x0, y0, efCelda.f, .055); await espera(.55);
   };
   // Brotes de un jefe: se quedan en el suelo mientras sigan en el combate
-  const plantados = new Map(); function huerto(l) { for (const [z, o] of plantados) if (!l.includes(z)) { deja(o); plantados.delete(z); } for (const z of l) { let o = plantados.get(z); if (!o) { o = obj('brotecito'); o.position.set(z.x, 0, z.y); o.rotation.y = z.x * 2.3 + z.y; o.userData.t = 0; plantados.set(z, o); } o.userData.t = Math.min(1, o.userData.t + .05); o.scale.setScalar(o.userData.t * (1.25 + Math.sin(performance.now() / 420 + z.x) * .06)); } }
+  const plantados = new Map(); function huerto(l) { for (const [z, o] of plantados) if (!l.includes(z)) { deja(o); plantados.delete(z); } for (const z of l) { let o = plantados.get(z); if (!o) { o = obj(z.cosa || 'brotecito'); o.position.set(z.x, 0, z.y); o.rotation.y = z.x * 2.3 + z.y; o.userData.t = 0; plantados.set(z, o); } o.userData.t = Math.min(1, o.userData.t + .05); o.scale.setScalar(o.userData.t * (1.25 + Math.sin(performance.now() / 420 + z.x) * .06)); } }
   F.salto = async c => { c.a.una('leap', { v: 1.5 }); firma(c.u, c.u.v.x, c.u.v.y, c.e, .95, .6); helice(c.u.v.x, c.u.v.y, COL[c.e], { h: 1.6, r: .6, d: .3, v: 1.4, n: 3, an: .09 }); if (/som|tie|luz/.test(c.e)) nubes(c.u.v.x, .3, c.u.v.y, 6, .7, 1.8, { c: c.e === 'som' ? NOCHE : COL[c.e][0], c2: COL[c.e][2], cb: COL[c.e][1], ad: c.e === 'som' ? .1 : .8, a: .8 }); humo(c.u.v.x, .1, c.u.v.y, COL[c.e][3], 6, .6); onda(c.u.v.x, c.u.v.y, c.e, .9, .4); await espera(.1); };
   F.humareda = async c => { await lista(c, 'cast', .35); for (const q of c.cells.length > 1 ? c.cells : [{ x: c.u.x, y: c.u.y }]) humo(q.x, .2, q.y, c.e === 'f' ? cl('#5a4a4a') : COL.som[2], 9, .95, { d: 1.2 }); suben(c.u.x, c.u.y, c.e, 8, 1); await espera(.15); };
   F.brote = async c => { // sale del suelo

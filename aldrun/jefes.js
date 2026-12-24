@@ -48,7 +48,7 @@ const MECANICAS = [
     a: () => 'Azul, de frente: resiste más. Dorado, por la espalda: le duele más',
     inicio(f, u) { u.mira = { x: -1, y: 0 }; const l = rivales(f, u); if (l.length) f.gira(u, l.reduce((a, b) => dist(u, b) < dist(u, a) ? b : a)); },
     recibe(f, u, c) { const l = f.lado(u, c.from || c.src); return l > 0 ? 45 : l < 0 ? -30 : 0; },
-    herido(f, u, c) { if (u.mem.furia && c.src && c.src !== u && u.mem.vuelta !== f.round && f.lado(u, c.src) < 0) { u.mem.vuelta = f.round; f.gira(u, c.src); } },
+    herido(f, u, c) { if (c.src && c.src !== u) { const l = f.lado(u, c.src), k = l > 0 ? 'frente' : l < 0 ? 'espalda' : ''; if (k) f.hitos[k] = (f.hitos[k] || 0) + 1; } if (u.mem.furia && c.src && c.src !== u && u.mem.vuelta !== f.round && f.lado(u, c.src) < 0) { u.mem.vuelta = f.round; f.gira(u, c.src); } },
   }),
   MEC('Horno a presión', 'Gana 1 de presión por turno. Con 3 señala lo que tiene alrededor y, en su turno siguiente, revienta.', 'Aléjate de las casillas rojas. Cada golpe de agua le baja la presión: si la pierde a tiempo, se apaga.', 'Gana la presión el doble de rápido.', {
     a: (f, u) => avisoDe(f, u) ? 'Sal de las casillas rojas o enfríalo con agua' : f.est(u, 'presion') === 2 && 'Está a punto: no te quedes a su lado',
@@ -65,7 +65,7 @@ const MECANICAS = [
     a: f => { const w = f.units.find(w => !w.dead && f.est(w, 'maldito')); return w && `Lejos de los tuyos y junto a los monstruos: ${w.name} lleva la maldición`; },
     turno(f, u) {
       for (const w of f.enemigos(u)) { if (!f.est(w, 'maldito') || f.over || u.dead) continue; f.quita(w, 'maldito'); const x = w.x, y = w.y; estalla(f, u, RELEVO, x, y, areaCells(['c', 2], x, y, u).filter(c => !f.solid(c.x, c.y)));
-        for (const q of f.units.filter(q => !q.dead && Math.abs(q.x - x) + Math.abs(q.y - y) <= 2)) if (q.side !== u.side) f.pega(u, q, 4, 'f'); else f.hurt(q, q.mhp * (q === u ? .07 : .35), 'f', w, 0, { sec: 1 }); }
+        for (const q of f.units.filter(q => !q.dead && Math.abs(q.x - x) + Math.abs(q.y - y) <= 2)) if (q.side !== u.side) f.pega(u, q, 4, 'f'); else { f.hitos.rebote = (f.hitos.rebote || 0) + 1; f.hurt(q, q.mhp * (q === u ? .07 : .35), 'f', w, 0, { sec: 1 }); } }
     },
     fin(f, u) { if (!cadaDos(u)) return; const l = rivales(f, u).filter(w => !f.est(w, 'maldito')); for (let i = u.mem.furia ? 2 : 1; i-- && l.length;) f.pon(u, saca(f, l), 'maldito', 1, 3); },
   }),
@@ -80,7 +80,7 @@ const MECANICAS = [
   }),
   MEC('Gran llamarada', 'Cada dos turnos toma aire y señala un abanico entero delante de él. En su turno siguiente lo abrasa.', 'Sal del abanico o ponte detrás de una roca: lo que tapa la vista también tapa el fuego.', 'El abanico es el doble de ancho.', {
     a: (f, u) => avisoDe(f, u) && 'Sal del abanico o cúbrete detrás de una roca',
-    turno(f, u) { const z = avisoDe(f, u); if (!z) return; libera(f, z); const m = z.cells[z.cells.length >> 1]; estalla(f, u, LLAMARADA, m.x, m.y, z.cells); for (const w of f.enemigos(u)) if (z.k.has(K(w.x, w.y))) { f.pega(u, w, 6, 'f'); if (!w.dead) f.pon(u, w, 'quemado', 1, 2); } },
+    turno(f, u) { const z = avisoDe(f, u); if (!z) return; libera(f, z); const m = z.cells[z.cells.length >> 1]; estalla(f, u, LLAMARADA, m.x, m.y, z.cells); for (const w of f.enemigos(u)) if (z.k.has(K(w.x, w.y))) { f.hitos.abrasa = (f.hitos.abrasa || 0) + 1; f.pega(u, w, 6, 'f'); if (!w.dead) f.pon(u, w, 'quemado', 1, 2); } },
     fin(f, u) {
       if (!cadaDos(u)) return; let sale = null, mas = 0; for (const [dx, dy] of DIRS) { const l = []; for (let a = 1; a < 9; a++) { const m = u.mem.furia ? a : a + 1 >> 1; for (let b = -m; b <= m; b++) { const c = { x: u.x + dx * a + dy * b, y: u.y + dy * a + dx * b }; if (inGrid(c.x, c.y) && !f.solid(c.x, c.y) && f.los(u, c, 1)) l.push(c); } }
         const k = new Set(l.map(c => K(c.x, c.y))), v = rivales(f, u).filter(w => k.has(K(w.x, w.y))).reduce((s, w) => s + 10 + w.ame, 0); if (v > mas) { mas = v; sale = l; } } if (sale) avisa(f, u, sale, 'f', 'Toma aire…');
