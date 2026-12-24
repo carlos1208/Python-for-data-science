@@ -1,18 +1,18 @@
 // Lucha: une el motor de combate con el mundo 3D. Colocación, turnos, apuntado, animación de los sucesos y recompensas.
 let F = null, LU = null; // F = combate del motor; LU = lo que añade la pantalla: { foes, reto, r, sala, dif, auto, hz, alc, casillas, u, vivo, bando, duelo, ido (ya se ha dejado y se vuelve al mapa) }
 // En compañía (LU.vivo, ver sala.js) puedo estar en cualquiera de los dos bandos y llevar solo a algunos héroes. En un duelo, un rival invisible no se ve
-const TECLAS = '1234567890qwe', bando = () => LU && LU.bando || 0, ene = u => u.side !== bando(), mio = u => !!u && !!u.hero && (LU && LU.vivo ? u.amo === LU.vivo.yo : u.side === 0), oculto = u => !!(LU && LU.duelo) && ene(u) && !u.dead && F.sum(u, 'inv') > 0;
+const TECLAS = '1234567890qwe', bando = () => LU && LU.bando || 0, ene = u => u.side !== bando(), mio = u => !!u && !!u.hero && (LU && LU.vivo ? u.amo === LU.vivo.yo : u.side === 0), oculto = u => !!(LU && LU.duelo && !LU.rep) && ene(u) && !u.dead && F.sum(u, 'inv') > 0;
 const miTurno = () => modo === 'lucha' && !ocupado && F && !F.over && mio(F.cur);
 const PERFIL = [1.75, -.2]; // hacia dónde mira cada bando al empezar
 
 async function empiezaLucha(foes, o = {}) {
   try { await montaLucha(foes, o); } catch (e) { anota(e, 'el comienzo del combate'); if (o.vivo) EV.no = o.vivo.x.s; document.body.classList.remove('cine'); await interrumpe(); }
 }
-async function interrumpe() { ocupado = true; if (LU) LU.ido = 1; aviso('El combate se ha parado por un fallo del juego. No pierdes nada: inténtalo otra vez.', 'mal'); await llega(); }
+async function interrumpe() { ocupado = true; if (LU) LU.ido = 1; if (LU && LU.arena && !LU.rep) protege('la arena', anulaPista); aviso('El combate se ha parado por un fallo del juego. No pierdes nada: inténtalo otra vez.', 'mal'); await llega(); }
 async function montaLucha(foes, o) { // o.vivo: combate en compañía, que ya trae a los suyos y a los enemigos
-  const V = o.vivo, tarde = V && V.x.p, azar = V ? V.x.s : Math.random() * 1e6 | 0; ocupado = true; cierra(1); suena('cuerno'); await telon(1); await cargaRegion(o.r ?? G.r, V ? V.gente : undefined); vacia(); if (o.sala || V) escenario(o.r, ...(V ? V.sitio : [0, 0]), o.sala); M3.rejilla.value = o.sala ? 0 : .6; CAM.libre = 0; CAM.u = null;
-  F = V ? montaCombate(V.m, V.x) : new Fight(mapa, tropa(grupo()), foes); if (V) foes = F.units.filter(u => !u.hero); LU = { r: G.r, sala: 0, dif: 0, ...o, foes, reto: o.duelo ? null : CHALLENGES[azar % CHALLENGES.length], auto: 0, hz: null, alc: null, jefe: foes.find(u => u.boss), hilo: 0, quieto: 0, ahora: '' }; LU.u = F.units.find(mio) || F.units[0];
-  for (const u of F.units) planta(u); $('diario').innerHTML = $('diario').className = ''; modo = 'previa'; pintaHud(); ponMusica(LU.jefe ? 'jefe' : 'lucha', LU.r); await telon(0);
+  const V = o.vivo, tarde = V && V.x.p, azar = V ? V.x.s : Math.random() * 1e6 | 0; ocupado = true; cierra(1); suena('cuerno'); await telon(1); await cargaRegion(o.r ?? G.r, V ? V.gente : undefined); vacia(); if (o.arena) escenarioArena(V.x.s); else if (o.sala || V) escenario(o.r, ...(V ? V.sitio : [0, 0]), o.sala); M3.rejilla.value = o.sala ? 0 : .6; CAM.libre = 0; CAM.u = null;
+  F = V ? montaCombate(V.m, V.x) : new Fight(mapa, tropa(grupo()), foes); if (o.arena && V.x.p) ponSitios(F, V.x.p); if (V) foes = F.units.filter(u => !u.hero); LU = { r: G.r, sala: 0, dif: 0, ...o, foes, reto: o.duelo ? null : CHALLENGES[azar % CHALLENGES.length], auto: 0, hz: null, alc: null, jefe: foes.find(u => u.boss), hilo: 0, quieto: 0, ahora: '' }; LU.u = F.units.find(mio) || F.units.find(u => !ene(u)) || F.units[0];
+  for (const u of F.units) planta(u); $('diario').innerHTML = $('diario').className = ''; modo = 'previa'; pintaHud(); ponMusica(LU.jefe ? 'jefe' : 'lucha', LU.r); if (o.arena) return salidaArena(); await telon(0);
   if (tarde) cartel('Vuelves al combate'); else if (LU.jefe) await presenta(LU.jefe, o.dif ? 'Mazmorra ' + DIFICULTAD[o.dif].n.toLowerCase() : 'Jefe de mazmorra'); else cartel(o.duelo ? '<small>Duelo</small>Coloca a los tuyos' : V ? 'Coloca a los tuyos' : 'Coloca a tu grupo');
   ocupado = false; if (V) colocaVivo(); aConsejo('coloca');
 }
@@ -54,7 +54,7 @@ function porQueNo(u, sp) { // motivo por el que no se puede lanzar ahora, o ''
 }
 function mueveA(n) { const u = F.cur, c = pathTo(n); quitaConsejo(); if (c.length && LU.vivo) ordenaVivo(ordenAnda(n.x, n.y)); else if (c.length) hilo(async () => { await juega(F.move(u, c)); }, 1); }
 function lanza(sp, x, y) { const u = F.cur; quitaFicha(); quitaConsejo(); if (LU.vivo) ordenaVivo(ordenLanza(u, sp, x, y)); else hilo(async () => { const e = F.cast(u, sp, x, y); refresca(); await juega(e); }, 1); }
-function ponAuto() { if (!LU) return; LU.auto = LU.auto ? 0 : 1; suena('clic'); quitaConsejo(); aviso(LU.auto ? 'Combate automático' : 'Vuelves a tener el mando'); if (LU.auto && miTurno()) hilo(); else refresca(); }
+function ponAuto() { if (!LU || LU.rep) return; LU.auto = LU.auto ? 0 : 1; suena('clic'); quitaConsejo(); aviso(LU.auto ? 'Combate automático' : 'Vuelves a tener el mando'); if (LU.auto && miTurno()) hilo(); else refresca(); }
 async function huye() { if (!F || F.over || modo === 'fin') return; if (LU.vivo) return huyeVivo(); if (!await pregunta('¿Abandonar el combate?', 'Volverás al campamento sin recompensas.', 'Abandonar', 'Seguir luchando')) return; if (!F || F.over || modo === 'fin') return; F.over = { win: false, huida: 1 }; if (!ocupado) acaba(); }
 
 // ---- Animación de lo que cuenta el motor ----
@@ -68,7 +68,7 @@ function asienta() { // pone cada figura como dice el motor
 }
 async function juega(l) { // enseña lo que el motor ya ha decidido; un suceso que no se pueda animar se apunta y se salta
   const f = F, lu = LU, id = lu.hilo, vivo = () => F === f && LU === lu && lu.hilo === id;
-  for (let i = 0; i < l.length && vivo(); i++) { const e = l[i]; lu.quieto = 0; lu.ahora = e.t + (e.sp ? ' ' + e.sp.n : ''); try { await suceso(e, l[i + 1], l); } catch (x) { anota(x, lu.ahora); } }
+  for (let i = 0; i < l.length && vivo(); i++) { const e = l[i]; lu.quieto = 0; lu.ahora = e.t + (e.sp ? ' ' + e.sp.n : ''); if (lu.arena) protege('el público', () => publico(e)); try { await suceso(e, l[i + 1], l); } catch (x) { anota(x, lu.ahora); } }
   if (!vivo()) return; asienta(); refresca(); await dormir(l.some(e => e.t === 'cast' || e.t === 'dmg') ? .24 : .04);
 }
 async function suceso(e, sig, l) {
@@ -88,7 +88,7 @@ async function suceso(e, sig, l) {
   else if (e.t === 'boom') { const x = e.x, y = e.y, el = e.e && EF.COL[e.e] ? e.e : 'luz'; EF.estallido(x, y, el, .8 + (e.n || 0) * .6, .9); M3.sacude(.35); suena('explosion', .7); await dormir(.12); return; }
   else if (e.t === 'die') muere(u);
   else if (e.t === 'revive') { desencarna(u); planta(u); EF.llega(u); suena('revive'); OV.salta(u, '¡En pie!', { palabra: 1, c: '#fff3b0', t: 22 }); diario(`${nombreDe(u)} vuelve a levantarse`); await dormir(.3); return; }
-  else if (e.t === 'turn') { if (u.hero) { if (mio(u)) { LU.u = u; suena('turno', .5); } if (F.units.filter(q => q.hero).length > 1 || F.round === 1) cartel(`<small>${LU.vivo && mio(u) ? 'Te toca con' : 'Turno de'}</small>${escapa(u.name)}`, ene(u) ? 'rival' : '', 850); } refresca(); if (sig && sig.t !== 'turn') await dormir(.1); return; }
+  else if (e.t === 'turn') { if (u.hero) { if (mio(u) || LU.rep && !ene(u)) { LU.u = u; suena('turno', .5); } if (F.units.filter(q => q.hero).length > 1 || F.round === 1) cartel(`<small>${LU.vivo && mio(u) ? 'Te toca con' : 'Turno de'}</small>${escapa(u.name)}`, ene(u) ? 'rival' : '', 850); } refresca(); if (sig && sig.t !== 'turn') await dormir(.1); return; }
   else if (e.t === 'miss') { OV.salta(u, 'Esquiva', { palabra: 1, c: '#e8f6ff', t: 19 }); suena('aire', .5); const a = u.v.act; if (a) tween(.3, k => { u.v.ox = Math.sin(k * Math.PI) * .3; u.v.oz = -u.v.ox; }, k => k); }
   else if (e.t === 'stun') OV.salta(u, 'Aturdido', { palabra: 1, c: '#ffe36b', t: 20 }); else if (e.t === 'txt') OV.salta(u, e.s, { palabra: 1, c: e.c, t: 18 }); else if (e.t === 'rec') { if (u === LU.u) pintaRecurso(e.n > 0); return; } else return;
   if (sig && RITMO[e.t]) await dormir(RITMO[e.t]);
@@ -126,7 +126,7 @@ function marcasLucha() {
   if (LU.cine) return;
   if (modo === 'previa') { for (const c of F.starts[bando()]) M3.marca(0, c.x, c.y, '#46a6ff', .95); for (const c of F.starts[1 - bando()]) M3.marca(0, c.x, c.y, '#ff5468', .5); }
   for (const z of F.zones) { const mala = ene(z.owner); if (z.z === 'trap' && mala) continue; const c = z.e === 'vida' ? '#8df58a' : z.e && ELS[z.e] ? ELS[z.e].c : '#c9a8ff'; if (z.z === 'glyph') { M3.marca(5, z.x, z.y, c, .8, .62 + z.n * .86, 0, mala ? 1 : 0); for (const q of areaCells(['c', z.n], z.x, z.y)) if (!F.solid(q.x, q.y)) M3.marca(0, q.x, q.y, c, .26); } else { M3.marca(5, z.x, z.y, '#ffb84a', .85, .46); if (z.n) for (const q of areaCells(['c', z.n], z.x, z.y)) if (!F.solid(q.x, q.y)) M3.marca(0, q.x, q.y, '#ffb84a', .16); } }
-  const cur = modo === 'lucha' ? F.cur : LU.u; for (const u of F.units) if (!u.dead && u.v.act && !u.v.fin && !oculto(u)) { const yo = u === cur; M3.marca(2, u.v.x + u.v.ox, u.v.y + u.v.oz, ene(u) ? '#ff4a5e' : u.owner ? '#7fe0c0' : mio(u) ? '#58b4ff' : '#c9a2ff', yo ? 1 : .75, u.boss ? .72 : .5, 0, yo ? 1 : 0); }
+  const cur = modo === 'lucha' ? F.cur : LU.u; for (const u of F.units) if (!u.dead && u.v.act && !u.v.fin && !oculto(u)) { const yo = u === cur; M3.marca(2, u.v.x + u.v.ox, u.v.y + u.v.oz, ene(u) ? '#ff4a5e' : u.owner ? '#7fe0c0' : mio(u) || LU.rep ? '#58b4ff' : '#c9a2ff', yo ? 1 : .75, u.boss ? .72 : .5, 0, yo ? 1 : 0); }
   if (!miTurno()) return; if (LU.hz && LU.casillas) { for (const c of LU.casillas) M3.marca(0, c.x, c.y, c.ok ? '#3f9dff' : '#8fa4c8', c.ok ? 1 : .22); if (LU.vista) { const mal = LU.vista.pre.some(q => q.max) || LU.hz.fx.some(contra), c = mal ? '#ff5a3c' : '#7ff07a'; for (const q of LU.vista.cells) if (!F.solid(q.x, q.y)) M3.marca(1, q.x, q.y, c, 1); } else if (foco) M3.marca(0, foco.x, foco.y, '#ffffff', .35); }
   else if (LU.alc) { for (const n of LU.alc.values()) if (n.d) M3.marca(0, n.x, n.y, '#5fe06a', foco && foco.anda && !LU.paso ? .25 : .62); const m = foco && foco.n && foco.n.d ? foco.n : LU.paso && LU.alc.get(K(LU.paso.x, LU.paso.y)); if (m) { const p = pathTo(m); p.forEach((c, i) => M3.marca(i === p.length - 1 ? 1 : 4, c.x, c.y, '#d6ffb0', 1, i === p.length - 1 ? .5 : .34)); } if (foco && foco.anda && !LU.paso) for (const n of foco.anda.values()) if (n.d) M3.marca(0, n.x, n.y, '#ff9a4a', .6); }
 }
@@ -138,15 +138,15 @@ function rotulosLucha() {
 
 // ---- Final ----
 async function acaba() { // primero se cobra y se guarda; lo que venga después es solo celebrarlo
-  if (modo === 'fin') return; modo = 'fin'; ocupado = true; LU.hilo++; LU.hz = LU.alc = LU.casillas = LU.vista = null; foco = null; quitaFicha(); refresca(); const V = LU.vivo, win = LU.gana = bando() ? !F.over.win : !!F.over.win, hs = F.units.filter(u => u.hero), reto = win && !!LU.reto && !!protege('el reto', () => cumpleReto(LU.reto.id, F, hs)), premio = V ? protege('el botín', () => cobraVivo(win, reto)) : win ? protege('el botín', () => cobra(LU.foes, { reto, dif: LU.dif })) : null; if (!win && !V) { G.mx = G.my = 1; G.x = 8; G.y = 10; } guarda();
+  if (modo === 'fin') return; modo = 'fin'; ocupado = true; LU.hilo++; LU.hz = LU.alc = LU.casillas = LU.vista = null; foco = null; quitaFicha(); refresca(); const V = LU.vivo, win = LU.gana = bando() ? !F.over.win : !!F.over.win, hs = F.units.filter(u => u.hero), reto = win && !!LU.reto && !!protege('el reto', () => cumpleReto(LU.reto.id, F, hs)), premio = LU.arena ? protege('la arena', () => cobraArena(win)) : V ? protege('el botín', () => cobraVivo(win, reto)) : win ? protege('el botín', () => cobra(LU.foes, { reto, dif: LU.dif })) : null; if (!win && !V) { G.mx = G.my = 1; G.x = 8; G.y = 10; } guarda();
   try {
-    ponMusica(win ? 'victoria' : 'derrota'); cartel(win ? '¡Victoria!' : 'Derrota', win ? 'oro' : 'jefe', 1900); for (const u of hs) if (u.v.act && !u.dead && ene(u) !== win) { u.v.act.base('idle'); u.v.act.una('cheer', { v: .9 }); u.v.act.rot = TOPE; }
+    ponMusica(win ? 'victoria' : 'derrota'); if (LU.arena) protege('el público', () => publico({ t: 'fin' })); cartel(LU.rep ? 'Fin de la repetición' : win ? '¡Victoria!' : 'Derrota', win ? 'oro' : 'jefe', 1900); for (const u of hs) if (u.v.act && !u.dead && ene(u) !== win) { u.v.act.base('idle'); u.v.act.una('cheer', { v: .9 }); u.v.act.rot = TOPE; }
     await dormir(win ? 1.5 : 1.2); if (premio) for (const f of premio.filas) if (f.sube) { const u = hs.find(u => V ? mio(u) && u.cls === f.h.cls && u.name === limpiaNombre(f.h.name) : u.hero === f.h); if (u && u.v.act) EF.subeNivel(u.v); } if (premio && premio.filas.some(f => f.sube)) { suena('nivel'); await dormir(.9); }
   } catch (e) { anota(e, 'el final del combate'); }
   ocupado = false; try { abre('fin', { win, premio, reto, hs, lu: LU, rondas: F.round }); } catch (e) { anota(e, 'las recompensas'); trasLucha(); }
 }
 async function trasLucha() { // al cerrar la ventana de recompensas
-  if (LU.vivo) return trasVivo(); const { sala, r, dif } = LU, win = LU.gana; cierra(1); if (win && sala && sala < 3) return empiezaLucha(enemigosSala(r, sala + 1, dif), { r, dif, sala: sala + 1 });
+  if (LU.arena) return trasArena(); if (LU.vivo) return trasVivo(); const { sala, r, dif } = LU, win = LU.gana; cierra(1); if (win && sala && sala < 3) return empiezaLucha(enemigosSala(r, sala + 1, dif), { r, dif, sala: sala + 1 });
   const id = 'f' + r, cuenta = win && sala === 3 && !G.visto[id]; if (cuenta) G.visto[id] = 1; await llega(); if (cuenta) relato(r, 1); else if (win) pideSenda();
 }
 const entraMazmorra = (r, dif) => empiezaLucha(enemigosSala(r, 1, dif), { r, dif, sala: 1 });

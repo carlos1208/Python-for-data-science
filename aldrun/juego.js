@@ -12,7 +12,7 @@ async function subeNube() {
 async function iniciaNube() {
   if (!window.claude || !claude.use) return;
   try {
-    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); if (!db || !user) return; const id = await user.id(); if (!id) return;
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); if (!db || !user) return; const id = await user.id(); if (!id) return; protege('la arena', () => iniciaArena(db, user, id));
     nube.doc = db.doc('data/users/' + id + '/save'); let s = await nube.doc.get(); const viejo = () => s.metadata && s.metadata.fromCache; if (viejo()) { await pausa(2500); s = await nube.doc.get(); if (viejo()) return; }
     const d = s.exists ? validaPartida(JSON.parse(s.data().json)) : null, loc = leeLocal();
     if (d && (!loc || d.ts > loc.ts)) { nube.otra = d; if (modo === 'titulo') pintaPortada(); else if (modo !== 'crear') { aviso('En tu cuenta hay una partida más reciente: la verás en la portada'); return; } }
@@ -118,7 +118,7 @@ function ponEntrada() {
 
 // ---- Arranque ----
 async function empieza() { // entra en el mundo con la partida G
-  ocupado = true; await telon(1); $('portada').hidden = $('crear').hidden = true; vacia(); ESC = null; M3.cine.k = 0; nPlano++; modo = 'mundo'; quien = G.party[0]; talla(); ponGraficos(); ajustaSonido(); await llega(null, { sinTelon: 1 }); await telon(0); pideSenda(); vuelveMesa();
+  ocupado = true; await telon(1); $('portada').hidden = $('crear').hidden = true; vacia(); ESC = null; M3.cine.k = 0; nPlano++; modo = 'mundo'; quien = G.party[0]; talla(); ponGraficos(); ajustaSonido(); await llega(null, { sinTelon: 1 }); await telon(0); pideSenda(); vuelveMesa(); vuelveArena();
 }
 async function arranca(d) {
   const L = leeLocal(), barra = $('carga').querySelector('i'), di = (k, t) => { barra.style.width = k * 100 + '%'; if (t) $('carga').querySelector('p').textContent = t; }; if (d && d.s) nube.otra = validaPartida(d.s); if (nube.otra && L && L.ts >= nube.otra.ts) nube.otra = null;

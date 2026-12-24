@@ -14,10 +14,11 @@ const RECURSOS = [ // dibujo y paleta de lo que suelta cada monstruo: cuatro nor
   [['scales', 'f'], ['breastplate', 'ace'], ['fire-tail', 'f'], ['drop', 'f'], ['heart-organ', 'san']], [['metal-plate', 'tie'], ['two-shadows', 'som'], ['third-eye', 'tie'], ['dorsal-scales', 'som'], ['crystal-cluster', 'san']],
 ];
 const INTERFAZ = { // iconos sueltos de la interfaz
-  pj: ['visored-helm', 'ace'], spells: ['spell-book', 'som'], tal: ['skills', 'luz'], inv: ['knapsack', 't'], quests: ['scroll-quill', 'luz'], map: ['treasure-map', 'v'], team: ['three-friends', 'a'], sala: ['shaking-hands', 'san'], duelo: ['crossed-swords', 'f'], frases: ['talk', 'a'], cfg: ['gears', 'ace'], dun: ['dungeon-gate', 'som'], camp: ['camping-tent', 'luz'],
+  pj: ['visored-helm', 'ace'], spells: ['spell-book', 'som'], tal: ['skills', 'luz'], inv: ['knapsack', 't'], quests: ['scroll-quill', 'luz'], map: ['treasure-map', 'v'], team: ['three-friends', 'a'], sala: ['shaking-hands', 'san'], duelo: ['crossed-swords', 'f'], arena: ['laurels-trophy', 'luz'], repe: ['film-strip', 'tie'], frases: ['talk', 'a'], cfg: ['gears', 'ace'], dun: ['dungeon-gate', 'som'], camp: ['camping-tent', 'luz'],
   portal: ['magic-portal', 'tie'], tienda: ['shop', 'luz'], forja: ['anvil', 'f'], misiones: ['scroll-quill', 'luz'], mazmorra: ['dungeon-gate', 'som'], oro: ['crown-coin', 'luz'], xp: ['star-medal', 'tie'], muerte: ['skull-crossed-bones', 'san'],
   pa: ['flat-star', 'tie'], pm: ['boot-prints', 'v'], vida: ['hearts', 'san'], turno: ['hourglass', 'luz'], auto: ['brain', 'tie'], vel: ['fast-forward-button', 'ace'], huir: ['run', 'san'], reto: ['bullseye', 'luz'], registro: ['open-book', 'ace'], candado: ['padlock', 'ace'],
   vit: ['hearts', 'san'], sab: ['open-book', 'som'], fue: ['biceps', 't'], int: ['brain', 'f'], sue: ['clover', 'a'], agi: ['sprint', 'v'], pow: ['fist', 'luz'], fl: ['bloody-sword', 'ace'], crit: ['bullseye', 'luz'], res: ['shield', 'hie'], ran: ['bow-arrow', 'v'], ini: ['running-shoe', 'tie'],
+  liga0: ['gladius', '#d08a58'], liga1: ['spartan-helmet', '#c9d6ea'], liga2: ['laurel-crown', '#ffcf5c'], liga3: ['trophy-cup', '#6fe0cf'], liga4: ['cut-diamond', '#8ab6ff'], liga5: ['imperial-crown', '#ff86d0'],
   t: ['stone-pile', 't'], f: ['flame', 'f'], a: ['drop', 'a'], v: ['whirlwind', 'v'], arma: ['sword-hilt', 'ace'], cura: ['health-normal', 'vida'], escudo: ['shield', 'hie'],
 };
 const FILA_TAL = ['luz', 'hie', 'v', 'tie', 'som']; // paleta de cada fila de talentos; la última toma la del rol

@@ -97,7 +97,7 @@ class Pista { // hace de mesa de una sola persona: un combate de arena vive ente
   abre(g = '') { const c = new Compartido(this.m, this.x, this.asiento); c.guion = g; c.of = c.largo; c.avanza(); this.comp = c; }
   coloca(p, ya) { if (!ya || this.x.p) return; const f = montaCombate(this.m, this.x), us = f.units.filter(u => u.amo === 0); this.x.p = sitiosDe(f, u => { const i = us.indexOf(u); return i < 0 ? null : deCasilla(p.slice(i * 2, i * 2 + 2)); }); this.abre(); this.guarda(this); }
   ordena(o) { if (!this.comp || this.rep || !this.comp.ordena(o)) return false; this.guarda(this); return true; }
-  voy(n) { const c = this.comp; if (this.rep && c && c.largo <= n && this.todo.length > n * 3) { c.apunta(this.todo.slice(n * 3, n * 3 + 3)); c.avanza(8); } }
+  voy(n) { const c = this.comp; if (!this.rep || !c) return; if (c.largo <= n && this.todo.length > n * 3) c.apunta(this.todo.slice(n * 3, n * 3 + 3)); if (c.n < c.largo) c.avanza(8); }
   abandona() { if (this.rep || !this.comp || this.comp.f.over) return; this.comp.apunta('R0.'); this.comp.avanza(); this.guarda(this); }
   sitioPedido() { return null; } falta() { return 0; } nombre() { return ''; }
 }
