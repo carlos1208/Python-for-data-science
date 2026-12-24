@@ -38,7 +38,7 @@ const pathTo = n => { const p = []; while (n && n.p) { p.unshift({ x: n.x, y: n.
 // ---- Héroes y monstruos como unidades ----
 // Ganchos: momentos del combate en los que una pasiva, un talento o un estado puede actuar. Todos reciben (f, u, c); los estados, además, su acumulación b.
 const HOOKS = ['inicio', 'turno', 'fin', 'antes', 'lanza', 'golpe', 'herido', 'esquivo', 'tic', 'mata', 'cae', 'salva', 'aliado', 'mueve', 'empujon', 'curado', 'invoca', 'gano', // hacen cosas
-  'dano', 'recibe', 'critico', 'esquiva', 'cura', 'escudo', 'coste', 'alcance'];                                                                                                  // solo devuelven un número
+  'dano', 'recibe', 'critico', 'esquiva', 'cura', 'escudo', 'coste', 'alcance', 'valora'];                                                                                                  // solo devuelven un número
 const ganchos = partes => { const h = {}; for (const p of partes) for (const k of HOOKS) if (typeof p[k] === 'function') (h[k] = h[k] || []).push(p[k]); return h; };
 function heroStats(h) {
   const s = { vit: 0, sab: 0, fue: 0, int: 0, sue: 0, agi: 0, pow: 0, fl: 0, crit: 5, res: 0, pa: 6 + (h.lvl >= 100 ? 1 : 0), pm: 3, ran: 0, ini: h.lvl, cur: 0, esc: 0, mcrit: 1.4, ame: 1, inv: 2, rec: 0, reci: 0 };
@@ -78,7 +78,7 @@ const expHp = l => 58 + 5.5 * l + (l < 6 ? 0 : 5.2 * l);
 const MOB_HP = 2.1, MOB_DU = 40;
 const early = l => Math.min(1, .6 + l * .02);
 // Ajuste fino, medido con las 30 sendas jugadas por la IA (tests/curva.js): los grupos se ganan casi siempre a solas; los jefes, unas nueve de cada diez veces en trío.
-const DUREZA = [1.15, 1.2, 1.25, 1.3, 1.3, 1.45, 1.35, 1.35, 1.45, 1.4], JEFE = [1.5, 1.4, 1.65, 1.5, 1.85, 2.1, 2.1, 1.28, 2.1, 1.5], JEFE_N = [.62, .82, 1, 1.05];
+const DUREZA = [1.15, 1.2, 1.25, 1.3, 1.3, 1.45, 1.35, 1.35, 1.45, 1.4], JEFE = [1.5, 1.4, 1.65, 1.5, 1.6, 2.1, 2.1, 1.17, 2.1, 1.45], JEFE_N = [.62, .82, 1, 1.05], JEFE_SOLO = { 2: .94, 4: .87 }; // JEFE_SOLO: aquellos cuya mecánica pesa más a quien va sin compañía
 const dureza = l => { const p = Math.max(0, Math.min(9, (l - 10) / 20)), i = Math.min(8, p | 0); return DUREZA[i] + (DUREZA[i + 1] - DUREZA[i]) * (p - i); };
 // Ventajas entre elementos: cuenta el del golpe contra el de quien lo recibe (la senda del héroe, el del monstruo o el de quien lo ha invocado)
 const RUEDA = { mas: 1.25, menos: .8 }, eficacia = (e, el) => !ELS[e] || !ELS[el] ? 1 : ELS[el].op === e ? RUEDA.mas : ELS[e].op === el ? RUEDA.menos : 1, venceA = e => Object.keys(ELS).find(k => ELS[k].op === e);
@@ -87,7 +87,7 @@ function mobUnit(r, i, lvl, k = dureza(lvl)) {
   const o = boss ? { hp: 4.2, du: 1.15, pa: 8, pm: 4, agi: 1.5, res: 8 } : ROLES[m[4]];
   const hp = Math.round(expDmg(lvl) * MOB_HP * o.hp * early(lvl) * k), res = {};
   for (const e in ELS) res[e] = o.res || 0;
-  return mkUnit({ name: m[0], mob: r + '_' + i, art: m[1], c: [m[2], m[3]], boss, side: 1, lvl, el, hp, mhp: hp, mpa: o.pa, mpm: o.pm, res, st: { fue: 0, int: 0, sue: 0, agi: Math.round(lvl * 1.5 * o.agi) }, crit: 5, ini: lvl * 3 + (o.agi * lvl | 0), du: expHp(lvl) / MOB_DU * o.du * early(lvl) * k, spells: boss ? m[6] : o.sp(el), s: boss ? 1.6 : 1, mobflag: 1, role: boss ? 'boss' : m[4] });
+  return mkUnit({ name: m[0], mob: r + '_' + i, art: m[1], c: [m[2], m[3]], boss, side: 1, lvl, el, hp, mhp: hp, mpa: o.pa, mpm: o.pm, res, st: { fue: 0, int: 0, sue: 0, agi: Math.round(lvl * 1.5 * o.agi) }, crit: 5, ini: lvl * 3 + (o.agi * lvl | 0), du: expHp(lvl) / MOB_DU * o.du * early(lvl) * k, spells: boss ? m[6] : o.sp(el), s: boss ? 1.6 : 1, mobflag: 1, role: boss ? 'boss' : m[4], hk: boss ? ganchos([MECANICAS[r]]) : {} }); // lo propio de cada jefe está en jefes.js
 }
 function genGroup(r, lvlLo, lvlHi, nHero, rnd) {
   const mid = (lvlLo + lvlHi) / 2;
@@ -97,7 +97,7 @@ function genGroup(r, lvlLo, lvlHi, nHero, rnd) {
 }
 
 function bossGroup(r, n, dif = 1) { // dif: 1 normal; más en las mazmorras heroicas y míticas
-  const l = regHi(r), k = JEFE[r] * JEFE_N[n - 1] * dif, b = mobUnit(r, 'b', l, k); b.hp = b.mhp = Math.round(b.mhp * (.62 + .5 * (n - 1)));
+  const l = regHi(r), k = JEFE[r] * JEFE_N[n - 1] * (n < 2 && JEFE_SOLO[r] || 1) * dif, b = mobUnit(r, 'b', l, k); b.hp = b.mhp = Math.round(b.mhp * (.62 + .5 * (n - 1)));
   return [b, ...Array.from({ length: n * 2 - 1 }, (_, i) => mobUnit(r, i % 4, l - 1, k))];
 }
 
@@ -118,6 +118,7 @@ class Fight {
     for (const c of CELLS) { const u = c.x - c.y, v = c.x + c.y; if (this.solid(c.x, c.y) || v < 5 || v > 23) continue; if (u >= -6 && u <= -3) this.starts[0].push(c); if (u >= 3 && u <= 6) this.starts[1].push(c); }
     const put = (l, s) => l.forEach(u => { const o = s.filter(c => !this.at(c.x, c.y)); const c = o[rnd() * o.length | 0]; u.x = c.x; u.y = c.y; });
     for (const u of this.units) u.x = -99;
+    this.jefe = foes.find(u => u.boss) || null;
     put(heroes, this.starts[0]); put(foes, this.starts[1]);
   }
   solid(x, y) { return !inGrid(x, y) || !!this.map.get(K(x, y)); }
@@ -185,21 +186,29 @@ class Fight {
   reach(u) { const t = this.tackle(u); return bfs(u, (x, y) => this.solid(x, y) || !!this.at(x, y), Math.max(0, u.pm - t)); }
   move(u, path) {
     const t = this.tackle(u); if (!path.length || u.pm < path.length + t) return [];
-    u.pm -= t; const done = [];
-    for (const c of path) { u.x = c.x; u.y = c.y; u.pm--; done.push(c); if (this.zones.some(z => this.inTrap(z, u))) break; }
-    u.pasos += done.length; this.ev.push({ t: 'move', u, path: done }); this.traps(u); if (!u.dead) this.run(u, 'mueve', { n: done.length }); return this.take();
+    u.pm -= t; const done = []; let x, y;
+    for (const c of path) { x = u.x; y = u.y; u.x = c.x; u.y = c.y; u.pm--; done.push(c); if (this.zones.some(z => this.inTrap(z, u))) break; }
+    u.pasos += done.length; this.ev.push({ t: 'move', u, path: done }); if (u.mira) this.gira(u, { x: u.x * 2 - x, y: u.y * 2 - y }); if (this.jefe) this.pisa(u, done); this.traps(u); if (!u.dead) this.run(u, 'mueve', { n: done.length }); return this.take();
   }
   inTrap(z, u) { return z.z === 'trap' && z.owner.side !== u.side && Math.abs(z.x - u.x) + Math.abs(z.y - u.y) <= z.n; }
+  pisa(u, l) { // brotes de un jefe que se arrancan al pasar por encima
+    for (const z of this.zones.filter(z => z.z === 'brote' && z.owner.side !== u.side && l.some(c => c.x === z.x && c.y === z.y))) { this.zones = this.zones.filter(q => q !== z); this.ev.push({ t: 'arranca', u, x: z.x, y: z.y }); this.heal(u, u.mhp * .04); }
+  }
+  gira(u, c) { // u.mira: hacia dónde da la cara quien tiene coraza (solo en los cuatro sentidos)
+    const dx = c.x - u.x, dy = c.y - u.y; if (!dx && !dy) return; const m = Math.abs(dx) >= Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) }; if (m.x !== u.mira.x || m.y !== u.mira.y) { u.mira = m; this.ev.push({ t: 'mira', u, x: u.x + m.x, y: u.y + m.y }); }
+  }
+  lado(u, c) { const dx = c.x - u.x, dy = c.y - u.y, a = dx * u.mira.x + dy * u.mira.y, b = Math.abs(dx * u.mira.y - dy * u.mira.x); return a > 0 && a >= b ? 1 : a < 0 && -a >= b ? -1 : 0; } // 1 delante, −1 detrás, 0 a los lados
   traps(u) {
+    if (this.jefe) this.pisa(u, [u]);
     for (const z of this.zones.filter(z => this.inTrap(z, u))) {
       this.zones = this.zones.filter(q => q !== z); this.ev.push({ t: 'boom', x: z.x, y: z.y, n: z.n, e: z.e });
       this.effects(z.owner, z.fx, this.units.filter(w => !w.dead && w.side !== z.owner.side && dist(z, w) <= z.n), { ...z, zona: 1 }, false);
     }
   }
-  los(a, b) {
+  los(a, b, solo) { // solo: cuentan las rocas, no los cuerpos
     if (a.x > b.x || (a.x === b.x && a.y > b.y)) [a, b] = [b, a];
     const n = 2 * Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
-    for (let i = 1; i < n; i++) { const x = Math.round(a.x + (b.x - a.x) * i / n + 1e-6), y = Math.round(a.y + (b.y - a.y) * i / n + 1e-6); if ((x === a.x && y === a.y) || (x === b.x && y === b.y)) continue; if (this.map.get(K(x, y)) === 1 || this.at(x, y)) return false; }
+    for (let i = 1; i < n; i++) { const x = Math.round(a.x + (b.x - a.x) * i / n + 1e-6), y = Math.round(a.y + (b.y - a.y) * i / n + 1e-6); if ((x === a.x && y === a.y) || (x === b.x && y === b.y)) continue; if (this.map.get(K(x, y)) === 1 || !solo && this.at(x, y)) return false; }
     return true;
   }
 
@@ -259,6 +268,7 @@ class Fight {
     this.effects(u, sp.fx, hit, c, c.crit);
     if (sp.gana) this.gana(u, sp.gana);
     if (!this.over && !u.dead) this.run(u, 'lanza', c);
+    if (u.mira && !u.dead) this.gira(u, { x, y });
     u.hechos.push(sp.n);
     return this.take();
   }
@@ -405,7 +415,8 @@ class Fight {
       w.sum = f.id; w.look = d.look; if (d.vida) w.vida = d.vida;
     }
     w.owner = u; w.side = u.side; w.x = o.x; w.y = o.y; w.pa = w.mpa; w.pm = w.mpm;
-    this.units.push(w); this.order.splice(this.order.indexOf(u) + 1, 0, w); this.ev.push({ t: 'summon', u: w }); this.run(u, 'invoca', { w }); return w;
+    const k = this.order.indexOf(u) + 1; this.units.push(w); this.order.splice(k, 0, w); if (k <= this.i) this.i++; // quien aparece en el turno de otro no se lo quita
+    this.ev.push({ t: 'summon', u: w }); this.run(u, 'invoca', { w }); return w;
   }
 
   // ---- Vista previa para la interfaz: qué pasaría con cada objetivo ----
@@ -436,7 +447,7 @@ class Fight {
     if (sp.val) v += (typeof sp.val === 'function' ? sp.val(this, u, c) : sp.val) * pw;
     const sn = u.rol === 'sanador' ? 1.35 : 1, imp = w => (w.owner ? .7 : 1) * (u.hero ? 1 : w.ame * (1 + this.sum(w, 'ame') / 100));  // los monstruos van a por quien más amenaza
     const uno = (f, w, n) => {
-      if (f.k === 'dmg') { const d = this.calc(u, f, w, c), q = d >= w.hp; let r = Math.min(d, w.hp) * (1 + .6 * (1 - w.hp / w.mhp)) * imp(w) + (q ? u.du * 3 * (w.owner ? .5 : 1) * this.best(u) : 0); if (f.ls) r += Math.min(d * f.ls, u.mhp - u.hp) * .7; return r; }
+      if (f.k === 'dmg') { const d = this.calc(u, f, w, c), q = d >= w.hp; let r = Math.min(d, w.hp) * (1 + .6 * (1 - w.hp / w.mhp)) * imp(w) + (q ? u.du * 3 * (w.owner ? .5 : 1) * this.best(u) : 0); if (f.ls) r += Math.min(d * f.ls, u.mhp - u.hp) * .7; return w.presa ? r + w.presa * pw * Math.min(1, d / w.hp) : w.boss ? r + this.num(w, 'valora', { ...c, e: f.e === '*' ? u.el : f.e }) * pw : r; }
       if (f.k === 'dot') return w.buffs.some(b => b.s === 'dot' && b.src === u) ? 0 : Math.min(w.hp, this.calc(u, f, w, c) * f.t) * .75;
       if (f.k === 'est') {
         const E = EST[f.id], h = this.est(w, f.id), m = Math.min(f.n, (f.max || E.max) - h); if (f.id === 'provocado') return h || dist(u, w) > 6 ? 0 : (E.val * pw) * (u.rol === 'tanque' ? 1.3 : .5);
@@ -497,7 +508,7 @@ class Fight {
       }
     }
     opts.sort((a, b) => b.v - a.v);
-    const nearF = c => Math.min(...foes.map(w => dist(c, w))), malaZona = c => this.zones.some(z => z.z === 'glyph' && z.owner.side !== u.side && Math.abs(z.x - c.x) + Math.abs(z.y - c.y) <= z.n) ? 3 : 0;
+    const nearF = c => Math.min(...foes.map(w => dist(c, w))), malaZona = c => this.zones.some(z => z.z === 'glyph' && z.owner.side !== u.side && Math.abs(z.x - c.x) + Math.abs(z.y - c.y) <= z.n) ? 3 : 0, pide = this.jefe && !this.jefe.dead && u.side !== this.jefe.side ? c => molestia(this, u, c) : () => 0; // pide: lo que exige el jefe (jefes.js)
     if (u.lejos === undefined) { let a = 0, b = 0; for (const s of u.spells) for (const f of s.fx) if (f.k === 'dmg') if (s.r[1] > 3) a += f.p / s.ap; else b += f.p / s.ap; u.lejos = a > b && u.rol !== 'tanque'; } // ¿pelea de lejos o cuerpo a cuerpo?
     const far = u.lejos, tq = u.hero && u.rol !== 'tanque' && pals.find(w => w !== u && w.rol === 'tanque'), espera = tq && nearF(tq) > 2 && nearF(u) > 4; // mientras el tanque no haya entrado, nadie se adelanta
     for (const o of opts.slice(0, 40)) {
@@ -506,7 +517,8 @@ class Fight {
       if (o.from) ok = [reach.find(q => q.x === o.from.x && q.y === o.from.y) || reach[0]];
       else for (const q of reach) if (this.canCast(u, o.sp, o.c.x, o.c.y, q)) ok.push(q);
       if (!ok.length) continue;
-      const s = c => c.d + malaZona(c) - (far ? nearF(c) * .8 : 0), q = ok.reduce((a, b) => s(b) < s(a) ? b : a);
+      const w = this.at(o.c.x, o.c.y), cara = w && w.mira && w.side !== u.side ? c => this.lado(w, c) * 4 : () => 0; // a quien lleva coraza, mejor por la espalda
+      const s = c => c.d + malaZona(c) + Math.max(0, pide(c)) + cara(c) - (far ? nearF(c) * .8 : 0), q = ok.reduce((a, b) => s(b) < s(a) ? b : a);
       if (q.d && espera && nearF(q) < nearF(tq)) continue;
       if (q.d) return { move: pathTo(q) };
       return { sp: o.sp, x: o.c.x, y: o.c.y };
@@ -514,14 +526,14 @@ class Fight {
     if (u.aim || u.pm < 1) return null;
     u.aim = 1; // último movimiento del turno
     let goal;
-    if (far && nearF(u) <= rmax) { const s = c => Math.min(nearF(c), rmax) * 3 - c.d * .1 - malaZona(c) * 2; goal = reach.reduce((a, b) => s(b) > s(a) ? b : a); }
+    if (far && nearF(u) <= rmax) { const s = c => Math.min(nearF(c), rmax) * 3 - c.d * .1 - malaZona(c) * 2 - pide(c) * 3; goal = reach.reduce((a, b) => s(b) > s(a) ? b : a); }
     else {
       // va a por el enemigo más cercano; si no hay camino hasta él (algo tapa el paso), a por el más cercano de los que sí lo tienen
       const desde = w => bfs(w, (x, y) => this.solid(x, y) || (this.at(x, y) && this.at(x, y) !== u)), cerca = [...foes].sort((a, b) => dist(u, a) - dist(u, b)), yo = K(u.x, u.y); let f = cerca[0], back = desde(f);
       if (!back.has(yo)) for (const w of cerca.slice(1)) { const b = desde(w); if (b.has(yo)) { f = w; back = b; break; } }
       // si hay un tanque en pie y aún no ha podido atacar, espera a su lado en vez de adelantarse
       const dt = tq && !u.hechos.length ? Math.min(...foes.map(w => dist(tq, w))) + 1 : 0;
-      const s = c => { const b = back.get(K(c.x, c.y)); return Math.max(dt, b ? b.d : 60 + dist(c, f)) + malaZona(c) * .5 + (dt ? c.d * .01 : 0); };
+      const s = c => { const b = back.get(K(c.x, c.y)); return Math.max(dt, b ? b.d : 60 + dist(c, f)) + malaZona(c) * .5 + pide(c) + (dt ? c.d * .01 : 0); };
       goal = reach.reduce((a, b) => s(b) < s(a) ? b : a);
     }
     return goal && goal.d ? { move: pathTo(goal) } : null;

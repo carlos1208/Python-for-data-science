@@ -1,9 +1,9 @@
 // Comprueba, sin navegador, que cada figura del juego tiene su modelo y que cada región carga los suyos y los de todo lo que puedan invocar los héroes. Uso: node tests/figuras.js
 // Existe por un fallo de verdad: el Tricornio del Domador usaba un modelo que solo se cargaba en regiones avanzadas, y al invocarlo antes el combate se quedaba parado.
 const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm'), { IDS } = require('./carga')(), leer = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const src = ['lib/three.js', 'clases/comun.js', 'data.js', 'engine.js', ...IDS.map(i => `clases/${i}.js`), 'partida.js', 'modelos.js', 'aspecto.js', 'ropero.js'].map(leer).join('\n;'), nada = () => new Proxy(function () { }, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : nada(), apply: nada, set: () => true });
+const src = ['lib/three.js', 'clases/comun.js', 'data.js', 'engine.js', 'jefes.js', ...IDS.map(i => `clases/${i}.js`), 'partida.js', 'modelos.js', 'aspecto.js', 'ropero.js'].map(leer).join('\n;'), nada = () => new Proxy(function () { }, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : nada(), apply: nada, set: () => true });
 const X = vm.runInThisContext(`((document, window, self) => { ${src}\n; return { PAQUETES, EN_PAQUETE, paqueteDe, paquetesDe, lookDe, BICHOS, ALIADOS, VECINOS, SUPLENTE, CLASSES, SUMMONS }; })`, { filename: 'figuras' })(nada(), {}, {});
-const dentro = f => { const n = new Set(); vm.runInNewContext(leer(`modelos/${f}.js`), { MODELOS: { add: j => { for (const k in j) n.add(k); } } }); return n; }, de = {}, heroes = dentro('heroes'), CODIGO = ['totem', 'golem'];
+const dentro = f => { const n = new Set(); vm.runInNewContext(leer(`modelos/${f}.js`), { MODELOS: { add: j => { for (const k in j) n.add(k); } } }); return n; }, de = {}, heroes = dentro('heroes'), CODIGO = ['totem', 'golem', 'farol'];
 for (const f of fs.readdirSync(path.join(__dirname, '..', 'modelos')).map(f => f.slice(0, -3)).filter(f => /^bichos/.test(f))) { de[f] = dentro(f); assert.deepEqual([...de[f]].sort(), (X.PAQUETES[f] || '').split(' ').sort(), `PAQUETES.${f} no dice lo mismo que modelos/${f}.js`); }
 assert.deepEqual(Object.keys(X.PAQUETES).sort(), Object.keys(de).sort(), 'sobran o faltan paquetes');
 const siempre = m => heroes.has(m) || CODIGO.includes(m), hay = (u, l, q) => { const m = X.lookDe(u).m; assert(siempre(m) || l.some(p => de[p].has(m)), `${q}: falta el modelo ${m}`); };
@@ -16,4 +16,5 @@ for (let r = 0; r < 10; r++) {
     for (const id of usa) assert(X.SUMMONS[id] && (c.inv || {})[id], `${c.n}: «${id}» se invoca y no está en su lista`);
   }
 }
+hay({ look: 'farol' }, [], 'los faroles de la Abuela Bruma');
 console.log(`Figuras bien: ${Object.keys(X.BICHOS).length} monstruos, ${Object.keys(X.VECINOS).length} vecinos y ${n / 10} invocaciones en las 10 regiones`);

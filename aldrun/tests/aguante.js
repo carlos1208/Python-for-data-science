@@ -1,5 +1,5 @@
-// Pelea en un navegador, por la interfaz de verdad, con las 30 sendas y en todas las regiones; después rompe cosas a propósito. Ningún combate puede quedarse parado.
-// Uso: node tests/aguante.js [sendas|fallos|todo] [semilla] [navegadores a la vez]. Las animaciones se adelantan a mano y no se dibuja, así que tarda alrededor de un minuto.
+// Pelea en un navegador, por la interfaz de verdad, con las 30 sendas y en todas las regiones, y contra los diez jefes; después rompe cosas a propósito. Ningún combate puede quedarse parado.
+// Uso: node tests/aguante.js [sendas|jefes|fallos|todo] [semilla] [navegadores a la vez]. Las animaciones se adelantan a mano y no se dibuja, así que tarda alrededor de un minuto.
 const { chromium } = require('playwright'), path = require('path'), [, , QUE = 'todo', SEM = 1, VEZ = 4] = process.argv, malos = [], sinLanzar = [], url = 'file://' + path.join(__dirname, '..', 'index.html'), t0 = Date.now();
 const azar = s => { let a = s * 7919 + 13 | 0; Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 async function sesion(b, nombre, sem, f, ruta) { // una página recién abierta, para que nada venga cargado de antes
@@ -26,6 +26,14 @@ const senda = (cls, esp, i) => (b, sem) => sesion(b, `${cls} ${esp + 1}`, sem, a
   for (const f of await st(parte_)) mal('fallo apuntado: ' + f);
 });
 
+// Cada jefe: la guarida entera por la interfaz, en trío y en automático. Todo lo que su mecánica pone en marcha tiene que verse, y al acabar no puede quedar nada en el suelo
+const DEBE = [['come'], ['aviso'], ['mira'], ['aviso'], ['farol'], ['maldito'], ['ventisca'], ['planta', 'arranca'], ['aviso'], ['calla']], jefe = r => (b, sem) => sesion(b, 'jefe de la región ' + r, sem, async ({ st, hasta, mal }) => {
+  await st(grupo_, { hs: [['piromante', 0, 20 * r + 20], ['baluarte', 0, 20 * r + 20], ['savia', 0, 20 * r + 20]], r }); await hasta('el mundo', enMundo); await st(r => { window.visto = {}; const s = suceso; suceso = async (e, ...q) => { visto[e.t] = (visto[e.t] || 0) + 1; if (e.t === 'est') visto[e.id] = 1; return s(e, ...q); }; empiezaLucha(enemigosSala(r, 3, 0), { r, dif: 0, sala: 3 }); }, r);
+  await hasta('la colocación', previa, 40); if (!await st(() => { const c = document.querySelector('.consejo.jefe'); return c && c.textContent.includes(mecDe(F.jefe).c); })) mal('no explica al jefe antes del primer combate'); await st(() => { if (F.units.some(u => u.farol)) visto.farol = 1; for (const u of F.units) if (!u.side) u.hp = u.mhp *= 3; AC.luchar(); }); await hasta('la lucha', () => modo === 'lucha' && !ocupado, 40);
+  if (await st(() => { if (F.units.some(u => u.farol)) visto.farol = 1; if (F.units.some(u => F.est(u, 'ventisca'))) visto.ventisca = 1; return !LU.auto && miTurno(); })) await st(() => AC.auto()); else { await hasta('mi turno', mio, 40); await st(() => { if (!LU.auto) AC.auto(); }); }
+  await hasta('el final', fin, 60); const v = await st(() => visto); for (const k of [...DEBE[r], 'furia']) if (!v[k]) mal(`no se ve «${k}» en todo el combate: ${Object.keys(v)}`); if (await st(() => (LU.zon || []).some(z => !F.zones.includes(z)))) mal('quedan casillas señaladas de algo que ya no está'); await st(() => { AC.sigue(); }); await hasta('volver al mapa', enMundo); if (await st(() => M3.mundo.children.some(o => o.userData.n === 'brotecito'))) mal('quedan brotes en el mapa'); for (const f of await st(parte_)) mal('fallo apuntado: ' + f);
+});
+
 // Cada avería: el combate tiene que acabar en automático, y antes hay que poder lanzar un hechizo a mano
 const averia = (nombre, rompe, { ruta, sin } = {}) => (b, sem) => sesion(b, 'con ' + nombre, sem, async ({ p, st, hasta, mal }) => {
   await st(grupo_, { hs: [['domador', 1, 68], ['savia', 0, 68]], r: 2 }); await hasta('el mundo', enMundo, 60); await st(ataca, 2); await hasta('la colocación', previa, 60); if (rompe) await st(rompe); await p.tap('[data-a=luchar]'); await hasta('mi turno', mio, 40);
@@ -48,7 +56,7 @@ const AVERIAS = [
   averia('los rótulos rotos', () => { OV.salta = () => { throw Error('avería de rótulos'); }; pintaTurnos = () => { throw Error('avería de turnos'); }; }),
 ];
 (async () => {
-  const cola = []; if (QUE !== 'fallos') { const { CLASSES } = require('./carga')(); CLASSES.forEach((c, i) => c.esp.forEach((_, k) => cola.push(senda(c.id, k, i * 3 + k)))); } const n = cola.length; if (QUE !== 'sendas') cola.push(...AVERIAS); const total = cola.length, lista = cola.map((f, i) => [f, +SEM + i]);
+  const cola = []; if (/jefes|todo/.test(QUE)) for (let r = 0; r < 10; r++) cola.push(jefe(r)); if (/sendas|todo/.test(QUE)) { const { CLASSES } = require('./carga')(); CLASSES.forEach((c, i) => c.esp.forEach((_, k) => cola.push(senda(c.id, k, i * 3 + k)))); } const n = cola.length; if (/fallos|todo/.test(QUE)) cola.push(...AVERIAS); const total = cola.length, lista = cola.map((f, i) => [f, +SEM + i]);
   await Promise.all(Array.from({ length: +VEZ }, async () => { const b = await chromium.launch(); while (lista.length) { const [f, s] = lista.shift(); await f(b, s); } await b.close(); }));
-  console.log(malos.length ? 'FALLOS\n' + malos.join('\n') : `Todo correcto: ${n} sendas y ${total - n} averías en ${((Date.now() - t0) / 1000).toFixed(0)} s`); if (sinLanzar.length) console.log('Sin lanzar porque no se daba su condición:\n  ' + sinLanzar.join('\n  ')); process.exit(malos.length ? 1 : 0);
+  console.log(malos.length ? 'FALLOS\n' + malos.join('\n') : `Todo correcto: ${n} combates y ${total - n} averías en ${((Date.now() - t0) / 1000).toFixed(0)} s`); if (sinLanzar.length) console.log('Sin lanzar porque no se daba su condición:\n  ' + sinLanzar.join('\n  ')); process.exit(malos.length ? 1 : 0);
 })();

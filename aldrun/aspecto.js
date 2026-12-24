@@ -57,7 +57,12 @@ function hazGolem(id, totem) {
   const m = { b: H.map(([n, p, x, y, z]) => [n, p, x, y, z, 0, 0, 0, 1, 1, 1, 1]), j: H.map((_, i) => i), a, h: [0, totem ? 2.35 : 2.25, 2], c: {}, ibm: new Float32Array(H.flatMap(() => new T3.Matrix4().elements)) };
   m.hace = (t = {}) => {
     const A = t.piedra || '#7d7a86', G = t.luz || '#7ff6ff', C = t.capa || claro(A, .25), L = [], put = (g, b, c, cod = 0, gr) => { g = tinte(g, c, cod, gr); const n = g.attributes.position.count; g.setAttribute('skinIndex', new T3.BufferAttribute(new Uint8Array(n * 4).map((_, i) => i % 4 ? 0 : b), 4)); g.setAttribute('skinWeight', new T3.BufferAttribute(new Uint8Array(n * 4).map((_, i) => i % 4 ? 0 : 255), 4, true)); L.push(g); };
-    if (totem) { put(plano(new T3.CylinderGeometry(.44, .56, .62, 7).translate(0, .32, 0)), 0, A); put(plano(new T3.CylinderGeometry(.5, .42, .7, 7)), 1, C); for (const s of [1, -1]) put(mueve(new T3.IcosahedronGeometry(.09, 1), .17 * s, .08, .44, 0, 0, 0, [1.2, .7, .6]), 1, G, 2, 0); put(mueve(new T3.BoxGeometry(.3, .05, .08), 0, -.16, .43), 1, G, 2, 0); put(mueve(new T3.TorusGeometry(.36, .1, 8, 20, Math.PI * 1.25), 0, .12, 0, 0, 0, -Math.PI * .62), 2, G, 2, .1); for (const s of [3, 4]) put(roca(.2, s * 7), s, A); }
+    if (totem === 2) { // farol de piedra con la llama dentro y dos ascuas que le dan vueltas
+      const cub = (x, y, z, a, h, b) => mueve(new T3.BoxGeometry(a, h, b), x, y, z); put(plano(new T3.CylinderGeometry(.4, .5, .2, 6).translate(0, .1, 0)), 0, A); put(plano(new T3.CylinderGeometry(.15, .24, .52, 6).translate(0, .44, 0)), 0, A); put(plano(new T3.CylinderGeometry(.44, .24, .16, 6).translate(0, .76, 0)), 0, C);
+      put(mueve(new T3.IcosahedronGeometry(.27, 2), 0, .42, 0, 0, 0, 0, [1, 1.35, 1]), 1, G, 2, 0); for (const x of [.3, -.3]) for (const z of [.3, -.3]) put(cub(x, .42, z, .09, .72, .09), 1, A); put(plano(new T3.ConeGeometry(.78, .42, 4, 1).rotateY(Math.PI / 4).translate(0, .98, 0)), 1, C); put(cub(0, .8, 0, .74, .07, .74), 1, A); put(mueve(new T3.IcosahedronGeometry(.1, 1), 0, 1.24, 0), 1, G, 2, 0);
+      for (const b of [3, 4]) put(mueve(new T3.IcosahedronGeometry(.1, 1), 0, 0, 0, 0, 0, 0, [1, 1.5, 1]), b, G, 2, 0);
+    }
+    else if (totem) { put(plano(new T3.CylinderGeometry(.44, .56, .62, 7).translate(0, .32, 0)), 0, A); put(plano(new T3.CylinderGeometry(.5, .42, .7, 7)), 1, C); for (const s of [1, -1]) put(mueve(new T3.IcosahedronGeometry(.09, 1), .17 * s, .08, .44, 0, 0, 0, [1.2, .7, .6]), 1, G, 2, 0); put(mueve(new T3.BoxGeometry(.3, .05, .08), 0, -.16, .43), 1, G, 2, 0); put(mueve(new T3.TorusGeometry(.36, .1, 8, 20, Math.PI * 1.25), 0, .12, 0, 0, 0, -Math.PI * .62), 2, G, 2, .1); for (const s of [3, 4]) put(roca(.2, s * 7), s, A); }
     else {
       put(roca(.62, 11, 1, .95), 1, A); put(mueve(roca(.4, 23), 0, .34, -.2), 1, C); put(mueve(roca(.36, 5), .5, .3, 0), 1, C); put(mueve(roca(.36, 6), -.5, .3, 0), 1, C); put(mueve(new T3.IcosahedronGeometry(.25, 1), 0, -.02, .48, 0, 0, 0, [1, 1, .55]), 1, G, 2, 0);
       put(roca(.36, 31, 1, .9), 2, A); for (const s of [1, -1]) put(mueve(new T3.IcosahedronGeometry(.075, 1), .14 * s, .03, .3, 0, 0, s * .3, [1.35, .75, .6]), 2, G, 2, 0); put(mueve(roca(.3, 8, 1, .5), 0, .2, -.02), 2, C);
@@ -67,7 +72,7 @@ function hazGolem(id, totem) {
   };
   MODELOS.pon(id, m);
 }
-hazGolem('golem'); hazGolem('totem', 1);
+hazGolem('golem'); hazGolem('totem', 1); hazGolem('farol', 2);
 
 // ---- Héroes ----
 const CUERPO = n => [n + '_Body', n + '_Arms', n + '_Legs'];
@@ -127,7 +132,7 @@ const BICHOS = {
 };
 const ALIADOS = {
   lobo: pel('wolf', 1.05, { Main: '#7f8796', Main_Light: '#e4e9f2' }, { hs: CUAD(1.5) }), halcon: pel('fluffy_flyer', .95, { Alpaking_Main: '#b5652c', Alpaking_Secondary: '#ffe2ac', Wings: '#d99a5c' }, { y: .4 }), oso: pel('triceratops', 1.05, { LightBrown: '#e8cfa0', Purple: '#8a5a3a', Brown: '#4f3424' }, { hs: { Head: 1.3, Tail1: .7 } }),
-  totem: { m: 'totem', h: 1.6, t: { piedra: '#4c7c86', capa: '#6fa3ab', luz: '#cdf6ff' }, luz: 2 }, ancestral: pel('dragon', 2.1, { Dragon_Main: '#1f8a5c', Dragon_Secondary: '#d7f59a', Dragon_Horn: '#fff3c0' }, { y: .3, rim: 1.2 }),
+  totem: { m: 'totem', h: 1.6, t: { piedra: '#4c7c86', capa: '#6fa3ab', luz: '#cdf6ff' }, luz: 2 }, farol: { m: 'farol', h: 1.75, t: { piedra: '#5d6472', capa: '#3f6f78', luz: '#ffc65a' }, luz: 2.4 }, ancestral: pel('dragon', 2.1, { Dragon_Main: '#1f8a5c', Dragon_Secondary: '#d7f59a', Dragon_Horn: '#fff3c0' }, { y: .3, rim: 1.2 }),
 };
 const VECINO = (p, t, o) => ({ m: 'heroes', p, t: Object.assign(pon(pon({}, PIEL, '#e8b48c'), PELO, '#5a3825'), t), h: 1.5, h0: 2.42, b0: 0, ...o });
 const VECINOS = {

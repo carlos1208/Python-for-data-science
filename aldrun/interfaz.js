@@ -38,7 +38,7 @@ async function anda(u, camino, v = 5.2) { // recorre el camino casilla a casilla
 
 // ---- Avisos, preguntas y telón ----
 function aviso(h, cl = '') { const d = document.createElement('div'); d.className = cl; d.innerHTML = h; $('avisos').append(d); while ($('avisos').children.length > 4) $('avisos').firstChild.remove(); setTimeout(() => d.classList.add('fuera'), 2900); setTimeout(() => d.remove(), 3400); }
-let cartelT = 0; function cartel(h, cl = '', ms = 1300) { const c = $('cartel'); c.className = ''; void c.offsetWidth; c.innerHTML = h; c.className = 'sale ' + cl; clearTimeout(cartelT); cartelT = setTimeout(() => { c.className = ''; }, ms); }
+let cartelT = 0; function cartel(h, cl = '', ms = 1300) { const c = $('cartel'); c.className = ''; void c.offsetWidth; c.innerHTML = h; c.className = 'sale ' + cl; clearTimeout(cartelT); cartelT = setTimeout(() => c.classList.remove('sale'), ms); }
 function pregunta(t, d, si = 'Aceptar', no = 'Cancelar') { return new Promise(ok => { const q = $('duda'); q.innerHTML = `<div class="marco"><h3>${t}</h3><p>${d}</p><div class="fila"><button class="bt" data-no>${no}</button><button class="bt oro" data-yes>${si}</button></div></div>`; q.hidden = false; q.onclick = e => { const y = e.target.closest('[data-yes]'); if (y || e.target.closest('[data-no]') || e.target === q) { q.hidden = true; suena('clic'); ok(!!y); } }; }); }
 let telonT = 0; async function telon(cierra_) { const t = $('telon'); if (cierra_) quitaFicha(); clearTimeout(telonT); t.className = cierra_ ? 'cae' : ''; if (cierra_) telonT = setTimeout(() => t.classList.add('tarda'), 1500); await pausa(cierra_ ? 430 : 260); }
 

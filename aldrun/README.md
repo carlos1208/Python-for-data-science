@@ -5,7 +5,7 @@ RPG táctico por turnos en 3D para el navegador, con el estilo de combate de Dof
 Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y funciona sin conexión.
 
 - **10 clases con 3 sendas cada una** (30 maneras de jugar): la misma clase puede ser tanque, sanador, apoyo o atacante según la senda y la característica que subas. Cada senda tiene 4 hechizos propios además de los 8 de su clase, 18 talentos a elegir en 6 filas y una cumbre a nivel 200.
-- **Niveles 1 a 200**, 10 regiones de 9 mapas, 40 monstruos y 10 mazmorras de 3 salas con jefe, en tres dificultades.
+- **Niveles 1 a 200**, 10 regiones de 9 mapas, 40 monstruos y 10 mazmorras de 3 salas con jefe, en tres dificultades. Cada jefe tiene su propia mecánica.
 - **Combate en cuadrícula**: PA y PM, línea de visión, empujes, trampas, glifos, invocaciones, escudos, venenos y estados que se combinan entre clases.
 - **Ventajas entre elementos**: agua vence a fuego, fuego a tierra, tierra a aire y aire a agua. Un golpe al elemento que vences hace un 25 % más de daño, y al que te vence, un 20 % menos. Cuenta el elemento del monstruo o el de la senda del héroe. Quien lucha en solitario sufre solo la mitad de cada desventaja.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
@@ -45,6 +45,25 @@ Cada hechizo se cuenta en tres pasos: el oficio lo prepara a su manera, con su s
 
 La receta de cada hechizo sale sola de lo que hace (`receta`, en `efectos.js`); con `vfx` se le puede dar otra. Los efectos no cambian ninguna regla del combate.
 
+## Jefes
+
+Cada jefe pide algo distinto, lo avisa antes y tiene una respuesta. Lo que hay que hacer se explica en la puerta de su guarida, antes del primer combate, en su ficha y, mientras hace falta, en el recuadro de arriba. Por debajo del 40 % de vida se enfurecen: pegan un 15 % más y su mecánica se complica.
+
+| Jefe | Qué hace | Cómo se responde |
+| --- | --- | --- |
+| Rey Jalatín | Suelta pedazos y se come los que tenga al lado | Acabar con ellos o apartarlos |
+| Madre Zarza | Señala el suelo de cada héroe y ahí salen raíces | Cambiar de casilla |
+| Capitán Percebe | Duro de frente, blando por la espalda | Rodearlo |
+| Gran Hollín | Acumula presión y revienta | Alejarse o enfriarlo con agua |
+| Abuela Bruma | Casi invulnerable mientras arden sus faroles | Apagarlos |
+| Faraón Nadie | Maldice a alguien, y la maldición estalla | Llevarla junto a los monstruos |
+| Rey Escarcha | Congela a quien no anda | Dar un paso cada turno |
+| Rex Micelio | Planta brotes que lo curan | Pisarlos |
+| Vharok el Viejo | Abrasa un abanico entero | Salir o cubrirse tras una roca |
+| El Silencio | Se queda con el último hechizo de cada héroe | Acabar con el que menos falta haga |
+
+Las mecánicas están en `jefes.js`. Son ganchos como los de las clases; la IA de los aliados y del modo automático las tiene en cuenta (`molestia`).
+
 ## Arena
 
 Cada persona decide en **Arena → Defensa** si quiere que la reten, con qué héroes se defiende y cómo se llama su grupo. Quien ataca juega su bando y el juego mueve a los que defienden. Todos luchan con el mismo nivel y un equipo parecido.
@@ -61,6 +80,7 @@ Permisos que necesita el artefacto: `db: { rules: [{ path: 'arena', read: 'view'
 | --- | --- |
 | `clases/*.js` | Una clase por archivo; `clases/LEEME.md` explica cómo se escribe una |
 | `data.js`, `engine.js` | Regiones, monstruos, objetos y reglas del combate, sin interfaz |
+| `jefes.js` | La mecánica de cada jefe, con sus textos |
 | `partida.js` | Guardado, botín, misiones y armado de los héroes |
 | `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
 | `modelos.js`, `aspecto.js`, `modelos/` | Personajes y monstruos animados |
@@ -79,7 +99,8 @@ Permisos que necesita el artefacto: `db: { rules: [{ path: 'arena', read: 'view'
 - `node tests/sim.js`: combates simulados por toda la progresión.
 - `node tests/campana.js [clase:senda,…] [héroes] [semilla]`: la campaña entera del nivel 1 al 200, solo con el equipo y el oro que da el juego. Dice cuántos combates y jefes se pierden en cada tramo.
 - `node tests/play.js [pc|movil|tumbado|panel|todo|ANCHOxALTO] [carpeta de capturas]`: una partida real en Chromium. Necesita Playwright.
-- `node tests/aguante.js [sendas|fallos|todo] [semilla]`: ningún combate puede quedarse parado. Juega las 30 sendas tocando la pantalla y termina en automático; después estropea cosas a propósito (figuras que no llegan, efectos rotos, descargas colgadas) y comprueba que se puede seguir. Necesita Playwright.
+- `node tests/jefes.js`: cada mecánica castiga a quien no responde y perdona a quien sí. Con `mide <región> <héroes> <dificultad> <combates>` dice cuánto se gana respondiendo y sin responder.
+- `node tests/aguante.js [sendas|jefes|fallos|todo] [semilla]`: ningún combate puede quedarse parado. Juega las 30 sendas tocando la pantalla y termina en automático; juega contra los diez jefes; después estropea cosas a propósito (figuras que no llegan, efectos rotos, descargas colgadas) y comprueba que se puede seguir. Necesita Playwright.
 - `node tests/vivo.js [partidas] [semilla]`: duelos y mazmorras entre varios aparatos simulados con una red que pierde, retrasa y corta mensajes; todos tienen que acabar viendo lo mismo.
 - `node tests/juntos.js [duelo|mazmorra|corte|todo] [carpeta de capturas]`: lo mismo con el juego entero en dos o tres navegadores a la vez: mesas, colocación, turnos, recargas, cortes y recompensas. Necesita Playwright.
 - `node tests/arena.js [semilla]`: reglas de la arena: puntos, ligas, temporadas, grabaciones y trampas. Con `fuerza <héroes> <nivel>` mide a los rivales del juego.
