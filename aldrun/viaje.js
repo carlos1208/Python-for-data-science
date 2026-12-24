@@ -3,7 +3,11 @@ let mapa = new Map(), MUN = null, foco = null; // MUN = lo que hay en el mapa; f
 const PUESTOS = { portal: ['Portal', 'map'], tienda: ['Mercado', 'tienda'], forja: ['Forja', 'forja'], misiones: ['Misiones', 'quests'], mazmorra: ['Mazmorra', 'dun'] };
 const HUECO = [[0, 0], [.92, .12], [.1, .95], [-.8, .42]]; // sitio de cada monstruo dentro de su grupo
 
-const cargados = new Set(), cargaRegion = r => Promise.all(paquetesDe(r).filter(p => !cargados.has(p)).map(p => MODELOS.carga(p).then(() => cargados.add(p))));
+const traePaquete = p => MODELOS.carga(p).catch(e => anota(e, 'la carga de modelos')), LENTOS = new Set();
+async function cargaRegion(r) { // si algo no llega a tiempo se juega con figuras de repuesto; sigue bajando, pero no se le vuelve a esperar
+  const faltan = new Set(paquetesDe(r, grupo()).filter(p => !LENTOS.has(p))); await Promise.race([Promise.all([...faltan].map(p => traePaquete(p).then(() => faltan.delete(p)))), pausa(30000)]);
+  for (const p of faltan) { LENTOS.add(p); anota(Error(`El paquete ${p} tarda más de 30 segundos`), 'la carga de modelos'); }
+}
 function escenario(r, mx, my, sala = 0) { // terreno y decorado de un mapa o de una sala de mazmorra
   const camp = !sala && mx === 1 && my === 1, maz = !sala && mx === 2 && my === 0, esp = camp ? campamento(r) : maz ? entradaMazmorra(r) : { objs: [], casas: [] };
   mapa = genMap(sala ? 5000 + r * 11 + sala : semillaDe(r, mx, my), camp || maz || !!sala); if (camp) mapa.clear(); if (esp.objs.length) for (const c of tapadas(esp)) mapa.set(K(c.x, c.y), 3);
@@ -13,15 +17,18 @@ const libre = (x, y) => inGrid(x, y) && !mapa.get(K(x, y)), cercana = (p, vale =
 function vacia() { for (const a of [...M3.actores]) M3.menos(a); MUN = null; foco = null; OV.borra(); }
 const DENTRO = { oeste: [1, -1], este: [-1, 1], norte: [1, 1], sur: [-1, -1] };
 
-async function llega(desde, { sinTelon } = {}) { // monta el mapa actual de la partida y pone al grupo en él
+async function llega(desde, o = {}) { // si un mapa no se puede montar, se vuelve al campamento
+  try { await montaMapa(desde, o); } catch (e) { anota(e, 'el viaje'); if (o.otra) { ocupado = false; await telon(0); return aviso('No se ha podido montar el mapa. Vuelve a abrir la página.', 'mal'); } G.mx = G.my = 1; G.x = 8; G.y = 10; return llega(null, { ...o, otra: 1 }); }
+  const r = G.r, id = 'r' + r, camp = esCampamento(); if (camp && !G.visto[id]) { G.visto[id] = 1; guarda(); await dormir(.5); protege('el relato', () => relato(r, 0)); } else guarda();
+  protege('un consejo', () => aConsejo(camp ? 'camina' : 'grupos'));
+}
+async function montaMapa(desde, { sinTelon } = {}) { // monta el mapa actual de la partida y pone al grupo en él
   ocupado = true; if (!sinTelon) await telon(1); await cargaRegion(G.r); vacia(); F = null; M3.rejilla.value = 0; const r = G.r, esp = escenario(r, G.mx, G.my), camp = esCampamento(), rnd = Math.random, nz = nivelZona(r, G.mx, G.my);
   let p = desde ? EXITS[desde] : { x: G.x, y: G.y }; if (!libre(p.x, p.y)) p = cercana({ x: 8, y: 10 }); MUN = { vecinos: [], grupos: [], camino: [], rastro: [], alLlegar: null, t: 0 }; const hs = grupo();
   const cuerpo = (h, i) => { const u = { hero: h, x: p.x, y: p.y }; encarna(u); return u; }; MUN.lider = cuerpo(hs[0]); MUN.siguen = hs.slice(1).map(cuerpo); const [dx, dy] = desde ? DENTRO[desde] : [-1, 1]; for (let i = 40; i >= 0; i--) MUN.rastro.push([p.x - dx * i * .06, p.y - dy * i * .06]); MUN.lider.v.act.rot = MUN.lider.v.act.ang = desde ? Math.atan2(dx, dy) : TOPE;
   for (const o of esp.objs) { const u = { ...o, name: PUESTOS[o.k][0] }; encarna(u, TOPE); MUN.vecinos.push(u); }
   if (!camp) { const n = esMazmorra() ? 1 : 3 + (rnd() < .5), puestos = []; for (let i = 0; i < n; i++) { const c = CELLS.filter(c => libre(c.x, c.y) && dist(c, p) > 4 && c.x + c.y > 3 && c.x + c.y < 25 && Math.abs(c.x - c.y) < 7 && Object.values(EXITS).every(e => dist(e, c) > 3) && MUN.vecinos.every(v => dist(v, c) > 3) && puestos.every(q => dist(q, c) > 4)); if (!c.length) break; const q = c[rnd() * c.length | 0]; puestos.push(q); nuevoGrupo(genGroup(r, nz[0], nz[1], G.party.length, rnd), q); } }
   modo = 'mundo'; pintaHud(); ponMusica('mundo', r); if (!sinTelon) await telon(0); ocupado = false; const c0 = cercana({ x: p.x + dx * 2, y: p.y + dy * 2 }); if (desde && c0) camina(c0.x, c0.y);
-  const id = 'r' + r; if (camp && !G.visto[id]) { G.visto[id] = 1; guarda(); await dormir(.5); relato(r, 0); } else guarda();
-  aConsejo(camp ? 'camina' : 'grupos');
 }
 function nuevoGrupo(foes, c) {
   const g = { foes, x: c.x, y: c.y, t: 3 + Math.random() * 7, nv: foes.reduce((a, f) => a + f.l, 0), cuerpos: [] }; [...foes].sort((a, b) => b.l - a.l).slice(0, 4).forEach((f, i) => { const u = { mob: G.r + '_' + f.i, x: c.x, y: c.y, grupo: g }; encarna(u, Math.random() * 6.3).g.scale.setScalar(.92); [u.v.ox, u.v.oz] = HUECO[i]; g.cuerpos.push(u); }); MUN.grupos.push(g); return g;
@@ -34,12 +41,12 @@ function camina(x, y, alLlegar) { // lleva al líder a esa casilla o a la más c
 }
 function alPie() { const f = MUN.alLlegar; MUN.alLlegar = null; G.x = MUN.lider.x; G.y = MUN.lider.y; if (f) f(); }
 async function cambiaMapa(d) { const [a, b, por] = LADOS[d]; G.mx += a; G.my += b; const e = EXITS[por]; G.x = e.x; G.y = e.y; suena('viento', .5); await llega(por); }
-async function viaja(r) { if (ocupado) return; cierra(1); suena('portal'); const L = MUN && MUN.lider; if (L) { ocupado = true; EF.desaparece(L); await dormir(.35); } G.r = r; G.mx = G.my = 1; G.x = 4; G.y = 5; await llega(); EF.aparece(MUN.lider); }
+async function viaja(r) { if (ocupado) return; cierra(1); suena('portal'); const L = MUN && MUN.lider; if (L) { ocupado = true; protege('un efecto', () => EF.desaparece(L)); await dormir(.35); } G.r = r; G.mx = G.my = 1; G.x = 4; G.y = 5; await llega(); if (MUN) protege('un efecto', () => EF.aparece(MUN.lider)); }
 const sale = d => camina(EXITS[d].x, EXITS[d].y, () => cambiaMapa(d));
 
 function cuadroMundo(dt) {
   const L = MUN.lider, v = L.v; let anduvo = 0;
-  if (MUN.camino.length && !ocupado) { let d = dt * 5; while (d > 0 && MUN.camino.length) { const c = MUN.camino[0], dx = c.x - v.x, dy = c.y - v.y, D = Math.hypot(dx, dy); mira_(L, c.x, c.y); if (D <= d) { v.x = c.x; v.y = c.y; L.x = c.x; L.y = c.y; MUN.camino.shift(); if ((c.x + c.y) % 2 === 0) { EF.polvo(v.x, v.y); suena('paso', .2); } } else { v.x += dx / D * d; v.y += dy / D * d; } d -= D; anduvo = 1; } if (!MUN.camino.length) alPie(); if (!MUN) return; }
+  if (MUN.camino.length && !ocupado) { let d = dt * 5; while (d > 0 && MUN.camino.length) { const c = MUN.camino[0], dx = c.x - v.x, dy = c.y - v.y, D = Math.hypot(dx, dy); mira_(L, c.x, c.y); if (D <= d) { v.x = c.x; v.y = c.y; L.x = c.x; L.y = c.y; MUN.camino.shift(); if ((c.x + c.y) % 2 === 0) protege('un efecto', () => { EF.polvo(v.x, v.y); suena('paso', .2); }); } else { v.x += dx / D * d; v.y += dy / D * d; } d -= D; anduvo = 1; } if (!MUN.camino.length) alPie(); if (!MUN) return; }
   v.act.base(anduvo ? 'run' : 'idle', .14); const R = MUN.rastro, u = R[R.length - 1]; if (!u || Math.hypot(u[0] - v.x, u[1] - v.y) > .05) { R.push([v.x, v.y]); if (R.length > 260) R.shift(); }
   MUN.siguen.forEach((s, i) => { let falta = (i + 1) * 1.05, k = R.length - 1, p = R[k]; while (k > 0 && falta > 0) { const q = R[k - 1], D = Math.hypot(q[0] - p[0], q[1] - p[1]); if (D >= falta) { p = [p[0] + (q[0] - p[0]) * falta / D, p[1] + (q[1] - p[1]) * falta / D]; break; } falta -= D; p = q; k--; } const w = s.v, D = Math.hypot(p[0] - w.x, p[1] - w.y); if (D > .02) { mira_(s, p[0], p[1]); const q = Math.min(1, dt * 11); w.x += (p[0] - w.x) * q; w.y += (p[1] - w.y) * q; } s.x = w.x; s.y = w.y; w.act.base(D > .1 && anduvo ? 'run' : 'idle', .14); });
   for (const g of MUN.grupos) if ((g.t -= dt) < 0 && !g.anda) { g.t = 5 + Math.random() * 8; const l = DIRS.map(([a, b]) => ({ x: g.x + a, y: g.y + b })).filter(c => libre(c.x, c.y) && dist(c, L) > 2 && c.x + c.y > 3 && c.x + c.y < 25 && Math.abs(c.x - c.y) < 7 && MUN.vecinos.every(q => dist(q, c) > 2) && MUN.grupos.every(q => q === g || dist(q, c) > 3)), c = l[Math.random() * l.length | 0]; if (c) { g.anda = 1; g.x = c.x; g.y = c.y; Promise.all(g.cuerpos.map(u => anda(u, [c], 1.5))).then(() => { g.anda = 0; for (const u of g.cuerpos) { u.x = c.x; u.y = c.y; } }); } }

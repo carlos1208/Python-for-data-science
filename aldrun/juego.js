@@ -3,9 +3,11 @@
 // ---- Guardado: en el navegador y, si el juego se abre desde una cuenta, también en ella ----
 const nube = { doc: null, lista: 0, ocupada: 0, sucia: 0, otra: null }; // otra: partida de la cuenta más reciente que la del navegador
 function guarda() { if (!G || !G.heroes.length) return; G.ts = Date.now(); try { localStorage.setItem(CLAVE, JSON.stringify(G)); } catch { } nube.sucia = 1; subeNube(); }
+// Con la partida viaja un parte breve, que solo ve quien juega: los últimos fallos y cómo va el juego en su aparato. Sin él no hay forma de arreglar lo que no sale en las pruebas
+const parte = () => JSON.stringify({ fallos: FALLOS.slice(-8), aparato: { ancho: innerWidth, alto: innerHeight, dpr: devicePixelRatio || 1, gpu: MED.gpu, calidad: M3.calidad, ahorro: M3.ahorro, ms: Math.round(MED.ms) } });
 async function subeNube() {
   if (!nube.lista || nube.ocupada || !nube.sucia || !G) return; nube.ocupada = 1; nube.sucia = 0;
-  try { await nube.doc.set({ json: JSON.stringify(G), ts: G.ts }); } catch { } setTimeout(() => { nube.ocupada = 0; subeNube(); }, 4000);
+  try { await nube.doc.set({ json: JSON.stringify(G), ts: G.ts, parte: parte() }); } catch { } setTimeout(() => { nube.ocupada = 0; subeNube(); }, 4000);
 }
 async function iniciaNube() {
   if (!window.claude || !claude.use) return;
@@ -25,13 +27,16 @@ function enfoca(p, s = 1) { // lleva la cámara a un plano corto { a, b, z, y, e
   return tween(s, e => { if (id !== nPlano) return; if (!hasta) { c.k = de.k * (1 - e); return; } if (de.k >= .01) for (const q in hasta) c[q] = (de[q] ?? M3.C.el) + (hasta[q] - (de[q] ?? M3.C.el)) * e; c.k = de.k + (1 - de.k) * e; });
 }
 // En combate la cámara encuadra sola a quienes luchan y las casillas que hay que poder tocar; si alguien la mueve a mano, se queda quieta hasta que pulse el botón de centrar
-const CAM = { libre: 0, z: 1, a: 0, b: 0, barra: 0 };
+const CAM = { libre: 0, z: 1, a: 0, b: 0, barra: 0, alto: 0, consejo: 0 };
+function mideBarra() { // lo que la interfaz ocupa por abajo: la barra (en el móvil crece con los hechizos) y el consejo que lleve encima. Al irse el consejo no se reencuadra, para no mover el tablero bajo el dedo
+  const h = $('muelle').offsetHeight, c = document.querySelector('.consejo'), t = h + (c ? c.offsetHeight + 8 : 0); if (h !== CAM.alto || t > CAM.barra) CAM.u = null; CAM.alto = h; CAM.barra = t; CAM.consejo = !!c; document.documentElement.style.setProperty('--barra', h + 'px');
+}
 function sigueLucha(dt) {
   if (CAM.libre || M3.cine.k > .01) return; const C = M3.C;
   if (!miTurno() || CAM.u !== F.cur) { // el encuadre no cambia mientras se piensa la jugada
     CAM.u = miTurno() ? F.cur : null; const pts = [], mete = (v, ...k) => pts.push([(v.x - v.y) * Math.SQRT1_2, (v.x + v.y - 14) * Math.SQRT1_2, ...k]), m = margenes(), [l, ar, ab, tope] = estrecho() ? [4, 18, 8, 2] : bajo() ? [16, 6, 2, 2.2] : [235, 30, 14, 1.5];
     for (const u of F.units) if (!u.dead && u.v && u.v.act) mete(u.v, ...u === (F.cur || LU.u) ? [2.6, 3.2, 1.7] : [1.2, 2.5, .9]); for (const c of modo === 'previa' ? F.starts[0] : CAM.u ? F.reach(CAM.u).values() : []) mete(c, .9, .9, .8); if (!pts.length) return;
-    Object.assign(CAM, M3.encaja(pts, [l, m[0] + ar, innerWidth - l, innerHeight - Math.max(m[1], estrecho() || bajo() ? CAM.barra : 0) - ab], tope));
+    Object.assign(CAM, M3.encaja(pts, [l, m[0] + ar, innerWidth - l, innerHeight - Math.max(m[1], estrecho() || bajo() || CAM.consejo ? CAM.barra : 0) - ab], tope));
   }
   const k = 1 - Math.exp(-dt * 2.4); C.zoom += (CAM.z - C.zoom) * k; C.pa += (CAM.a - C.pa) * k; C.pb += (CAM.b - (C.fb || 0) / C.zoom - C.pb) * k;
 }
@@ -41,29 +46,38 @@ const margenes = () => modo === 'titulo' || modo === 'carga' ? [0, 0] : modo ===
 function talla() { M3.tamano(innerWidth, innerHeight, margenes()); OV.tamano(innerWidth, innerHeight); }
 
 // ---- Calidad: automática según lo que tarde cada cuadro, o la que elija quien juega ----
-const MED = { n: 0, t: 0, malos: 0 };
+const MED = { n: 0, t: 0, malos: 0, ms: 0, gpu: '' };
 function calInicial() { // sin tarjeta gráfica, lo más ligero; en lo demás se empieza por la mitad y se mide
-  try { const g = document.createElement('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_debug_renderer_info'), n = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; g.getExtension('WEBGL_lose_context')?.loseContext(); return /swiftshader|llvmpipe|software|basic render/i.test(n) ? 0 : 1; } catch { return 1; }
+  try { const g = document.createElement('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_debug_renderer_info'), n = MED.gpu = String((x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '') || ''); g.getExtension('WEBGL_lose_context')?.loseContext(); return /swiftshader|llvmpipe|software|basic render/i.test(n) ? 0 : 1; } catch { return 1; }
 }
 function ponGraficos() { const c = G.opt.gfx ? G.opt.gfx - 1 : MED.auto ?? calInicial(); MED.n = MED.t = MED.malos = 0; if (c !== M3.calidad) { M3.ponCalidad(c); talla(); } }
-function mide(ms) {
-  if (G && G.opt.gfx || document.hidden || ms > 400) return; MED.t += ms; if (++MED.n < 70) return; const m = MED.t / MED.n, c = M3.calidad; MED.n = MED.t = 0;
-  if (m > 30 && c) { if (++MED.malos > 1) { MED.auto = c - 1; MED.tope = 1; MED.malos = 0; M3.ponCalidad(c - 1); talla(); } } else { MED.malos = 0; if (m < 17.6 && c === 1 && !MED.tope && !estrecho() && !bajo()) { MED.auto = 2; MED.tope = 1; M3.ponCalidad(2); talla(); } }
+function mide(ms) { // cada 70 cuadros, o cada 2,5 segundos si van lentos. Dos medidas malas seguidas bajan un escalón: primero la calidad y al final la resolución
+  if (document.hidden || ms > 400 && !MED.lentos++) return; if (ms <= 400) MED.lentos = 0; MED.t += Math.min(ms, 2000); if (++MED.n < 4 || MED.n < 70 && MED.t < 2500) return; const m = MED.ms = MED.t / MED.n, c = M3.calidad; MED.n = MED.t = 0; if (G && G.opt.gfx) return;
+  if (m > 38) { // algunos móviles van fijos a 30 cuadros por segundo para ahorrar batería: eso no es ir mal
+    if (++MED.malos < 2) return; MED.malos = 0; MED.tope = 1; if (c) { MED.auto = c - 1; M3.ponCalidad(c - 1); talla(); } else if (M3.ahorro > .6) M3.ahorra(M3.ahorro > .8 ? .75 : .55);
+  } else { MED.malos = 0; if (m < 17.6 && c === 1 && !MED.tope && !estrecho() && !bajo()) { MED.auto = 2; MED.tope = 1; M3.ponCalidad(2); talla(); } }
 }
 
 // ---- Bucle ----
 let antes = 0;
 const presentes = () => modo === 'titulo' || modo === 'crear' ? ESC || [] : F && modo !== 'mundo' ? F.units : MUN && MUN.lider ? [MUN.lider, ...MUN.siguen, ...MUN.vecinos, ...MUN.grupos.flatMap(g => g.cuerpos)] : [];
-function cuadro(dt, pinta = 1) { // pinta = 0 avanza sin dibujar (lo usan las pruebas)
-  const v = /previa|lucha|fin/.test(modo) ? ritmo() : 1; EF.vel = v; for (const f of [...tareas]) if (f(dt * v)) tareas.delete(f);
-  if (modo === 'mundo' && MUN) cuadroMundo(dt); if (modo === 'mundo' && MUN) marcasMundo(dt); else if (F && LU && /previa|lucha|fin/.test(modo)) { sigueLucha(dt); marcasLucha(); }
-  const vivos = []; for (const u of presentes()) {
+function avanza(dt, v) { // adelanta el juego un paso corto, sin dibujar
+  for (const f of [...tareas]) { let fin = 1; try { fin = f(dt * v); } catch (e) { anota(e, 'una animación'); } if (fin) tareas.delete(f); }
+  if (modo === 'mundo' && MUN) cuadroMundo(dt); vigila(dt);
+}
+function cuadro(dt, pinta = 1) { // pinta = 0 avanza sin dibujar (lo usan las pruebas). Cada parte va por su cuenta: si una falla, las demás siguen
+  const v = /previa|lucha|fin/.test(modo) ? ritmo() : 1, vivos = []; EF.vel = v; for (let q = dt; q > 0; q -= .05) protege('el paso del juego', () => avanza(Math.min(.05, q), v)); // un cuadro largo se reparte: en un aparato lento se ve a saltos, pero no a cámara lenta
+  protege('las marcas', () => { if (modo === 'mundo' && MUN) marcasMundo(dt); else if (F && LU && /previa|lucha|fin/.test(modo)) { sigueLucha(dt); marcasLucha(); } }); protege('las figuras', () => coloca(vivos));
+  if (pinta) protege('los retratos', () => RETRATO.cuadro(dt)); protege('el dibujo', () => M3.cuadro(dt, vivos, v, pinta));
+  protege('los rótulos', () => { OV.limpia(); if ($('velo').hidden) { if (modo === 'mundo' && MUN) rotulosMundo(); else if (F && LU && /previa|lucha/.test(modo)) rotulosLucha(); } OV.numeros(dt * v); });
+}
+function coloca(vivos) { // lleva cada figura a su sitio
+  for (const u of presentes()) {
     const w = u.v, a = w && w.act; if (!a) continue; a.g.position.set(w.x + w.ox, w.oy || 0, w.y + w.oz); if (!w.fin) vivos.push({ x: a.g.position.x, z: a.g.position.z, h: a.alto });
     if (F && u.buffs && !w.fin) { const sh = F.sum(u, 'sh') > 0, inv = F.sum(u, 'inv') > 0; if (sh !== !!w.bur) EF.burbuja(u, sh); w.inv = inv; const al = inv ? .42 : LU && LU.paso && LU.paso.u === u ? .34 : 1; if (al !== (w.al ?? 1)) { w.al = al; a.u.uAlfa.value = al; } }
   }
-  if (pinta) RETRATO.cuadro(dt); M3.cuadro(dt, vivos, v, pinta); OV.limpia(); if ($('velo').hidden) { if (modo === 'mundo' && MUN) rotulosMundo(); else if (F && LU && /previa|lucha/.test(modo)) rotulosLucha(); } OV.numeros(dt * v);
 }
-function bucle(t) { requestAnimationFrame(bucle); const ms = t - antes; antes = t; if (modo === 'carga' || __aldrun.quieto) return; cuadro(Math.min(.05, Math.max(0, ms / 1000))); mide(ms); }
+function bucle(t) { requestAnimationFrame(bucle); const ms = t - antes; antes = t; if (modo === 'carga' || __aldrun.quieto) return; cuadro(Math.min(.3, Math.max(0, ms / 1000))); mide(ms); }
 
 // ---- Ratón y dedos sobre el mundo ----
 const dedos = new Map(); let toque = null, pinza = 0, fichaT = 0;
@@ -85,7 +99,7 @@ function ponEntrada() {
   });
   const suelta = e => {
     const habia = dedos.delete(e.pointerId); if (pinza) { if (!dedos.size) pinza = 0; toque = null; return; } if (!habia || !toque) return; const t = toque; toque = null; if (t.arrastra || e.type === 'pointercancel' || t.b === 2 || !enJuego()) { if (t.b === 2 && !t.arrastra && LU && LU.hz) { LU.hz = null; calcula(); refresca(); } return; }
-    const [x, y] = pos(e); clearTimeout(fichaT); quitaFicha(); if (modo === 'mundo') { if (MUN && !ocupado) clicMundo(x, y); } else clicLucha(x, y); if (!t.raton) { if (modo === 'mundo' || !(LU && LU.hz)) foco = null; }
+    const [x, y] = pos(e); clearTimeout(fichaT); quitaFicha(); conRed(() => { if (modo === 'mundo') { if (MUN && !ocupado) clicMundo(x, y); } else clicLucha(x, y); }); if (!t.raton) { if (modo === 'mundo' || !(LU && LU.hz)) foco = null; }
   };
   cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta); cv.addEventListener('pointerleave', () => { if (!dedos.size) { ultPX = -1; foco = null; clearTimeout(fichaT); } });
   cv.addEventListener('wheel', e => { if (!enJuego()) return; e.preventDefault(); M3.acerca(Math.exp(-e.deltaY * .0012), e.clientX, e.clientY); mueveCamara(); }, { passive: false });
@@ -98,7 +112,7 @@ function ponEntrada() {
     else if (modo === 'previa') { if (k === ' ' || k === 'enter') { e.preventDefault(); comienza(); } }
     else if (modo === 'lucha') { const i = TECLAS.indexOf(k); if (k === ' ') { e.preventDefault(); finDeTurno(); } else if (k === 'escape') { if (LU.hz) { LU.hz = null; calcula(); refresca(); } else abre('cfg'); } else if (k === 'a') ponAuto(); else if (i >= 0 && k.length === 1) eligeHechizo(i); }
   });
-  new ResizeObserver(() => { const h = $('muelle').offsetHeight; if (h !== CAM.barra) { CAM.barra = h; CAM.u = null; } }).observe($('muelle')); // en el móvil la barra crece con los hechizos
+  new ResizeObserver(mideBarra).observe($('muelle'));
   addEventListener('resize', () => { talla(); CAM.u = null; if (modo === 'titulo' || modo === 'crear') reforma(); }); addEventListener('pagehide', () => { if (modo !== 'titulo' && modo !== 'crear') guarda(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { callaSonido(1); if (modo !== 'titulo' && modo !== 'crear') guarda(); } else callaSonido(0); });
 }
 

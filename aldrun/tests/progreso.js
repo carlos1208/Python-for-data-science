@@ -49,4 +49,11 @@ for (const c of X.CLASSES.filter(c => c.esp.some(e => e.rol === 'tanque') && c.e
   const p = c.esp.map((e, i) => ({ rol: e.rol, ...X.perfil(carga.heroe(X, c.id, 100, { esp: i })) })), de = r => p.find(q => q.rol === r);
   assert(de('tanque').aguante > de('dano').aguante * 1.25, c.id + ': el tanque debe aguantar más'); assert(de('dano').dano > de('tanque').dano * 1.15, c.id + ': el atacante debe pegar más'); if (de('sanador')) assert(de('sanador').cura > de('dano').cura * 1.15, c.id + ': el sanador debe curar más');
 }
-console.log('Partida, botín y armados correctos');
+// ---- Ningún combate es eterno ----
+{
+  const f = new X.Fight(new Map(), X.tropa([X.newHero('a', 'savia')]), [X.mobUnit(0, 0, 5)]); f.start(); for (let g = 0; !f.over && g < 999; g++) f.next(); assert(f.over && f.round >= 50 && f.round < 75, 'aunque nadie haga nada, el cansancio tiene que acabarlo');
+  // un rincón con la entrada tapada por un aliado que no se mueve: el monstruo no encuentra camino hasta el más cercano, así que rodea y va a por el que tapa
+  const m = new Map([[9, 14], [8, 13], [8, 15], [7, 13], [6, 13]].map(([x, y]) => [X.K(x, y), 1])), hs = ['domador', 'savia'].map(c => carga.heroe(X, c, 60, { esp: 0 })), q = new X.Fight(m, X.tropa(hs), [X.mobUnit(5, 3, 60)]); q.start(); const [a, b, w] = q.units; Object.assign(a, { x: 8, y: 14 }); Object.assign(b, { x: 7, y: 14, pm: 0, mpm: 0 }); Object.assign(w, { x: 8, y: 12, pm: 3, pa: 6, aim: 0, hechos: [] });
+  for (let g = 0; g < 4; g++) { for (let e, n = 0; n++ < 20 && (e = q.auto(w));); Object.assign(w, { pm: 3, pa: 6, aim: 0, uses: {}, hechos: [] }); } assert.equal(X.dist(w, b), 1, 'el monstruo tiene que llegar hasta quien tapa el paso');
+}
+console.log('Partida, botín, armados y final de los combates correctos');

@@ -23,7 +23,8 @@ TIP.uni = id => { const u = F && F.units.find(u => u.id === +id); return u ? fic
 TIP.hz = i => { const u = LU && LU.u, sp = u && u.spells[i]; if (!sp) return ''; const no = modo === 'lucha' ? porQueNo(u, sp) : ''; return fichaHechizo(sp, u, F, no ? `<p class="no">${no}</p>` : ''); };
 const orbeEn = (id, v, m, n, sub) => { const o = $(id); if (!o) return; if (!o.firstChild) o.innerHTML = '<div class="liq"><i></i><i></i></div><b></b><small></small>'; o.style.setProperty('--h', Math.max(0, Math.min(100, v / m * 100)).toFixed(1) + '%'); o.children[1].textContent = n; o.children[2].textContent = sub; };
 
-function refresca() { // pone al día las cifras sin rehacer nada
+const refresca = () => protege('el tablero', ponAlDia);
+function ponAlDia() { // pone al día las cifras sin rehacer nada
   if ($('hud').hidden) return; if (modo === 'mundo') return refrescaMundo(); if (!F) return;
   const u = LU.u, yo = modo === 'lucha' && !F.over && F.cur === u && !LU.auto; // yo: juega el héroe del muelle, aunque se esté animando algo
   $('psub').textContent = modo === 'previa' ? 'Preparación' : `Ronda ${F.round}${LU.sala ? ` · sala ${LU.sala} de 3` : ''}`;
@@ -52,6 +53,9 @@ TIP.pas = (c, k, i) => { const C = CLS[c], q = k === 'pas' ? C.pas : C.esp[i][k]
 // ---- Consejos para quien empieza: cada uno se ve una vez ----
 const CONSEJOS = {
   camina: 'Toca el suelo para caminar. Los vecinos con letrero te atienden, y las flechas doradas llevan a otros mapas. Prueba a salir por el oeste: es la zona más tranquila.', grupos: 'Cada círculo rojo es un grupo de monstruos con su nivel total. Tócalo para ver quiénes son antes de atacar.',
-  coloca: 'Antes de empezar puedes recolocar a tus héroes en las casillas azules. Los tanques, delante; quien dispara o cura, detrás.', hechizo: 'Elige un hechizo de la barra: el azul marca dónde puedes lanzarlo y el naranja, a qué casillas llega. Sin hechizo elegido, toca una casilla verde para moverte.', propio: 'Este hechizo se lanza sobre ti: toca a tu personaje.', retrato: 'Con un hechizo elegido también puedes pulsar un retrato, en vez de buscar a su dueño en el mapa. Viene muy bien para curar.',
+  coloca: 'Toca una casilla azul para recolocar a tu héroe. Los tanques, delante; quien dispara o cura, detrás.', hechizo: 'Elige un hechizo de la barra y toca a quién se lo lanzas. Sin hechizo elegido, toca una casilla verde para moverte.', propio: 'Este hechizo se lanza sobre ti: toca a tu personaje.', retrato: 'También puedes lanzar el hechizo pulsando el retrato de alguien. Viene muy bien para curar.',
 };
-function aConsejo(k) { if (G.visto['c_' + k]) return; G.visto['c_' + k] = 1; const d = document.createElement('div'); d.className = 'consejo'; d.innerHTML = `${RETRATO.cara({ k: 'misiones' })}<p>${CONSEJOS[k]}</p><button class="bt">Entendido</button>`; for (const q of document.querySelectorAll('.consejo')) q.remove(); document.body.append(d); d.querySelector('button').onclick = () => { suena('clic'); d.remove(); }; setTimeout(() => d.remove(), 16000); }
+let consejoT = 0; const quitaConsejo = () => { clearTimeout(consejoT); const l = document.querySelectorAll('.consejo'); for (const q of l) q.remove(); if (l.length) mideBarra(); };
+function aConsejo(k) { // sale una sola vez, encima de la barra: la cámara encuadra por encima de él, los toques lo atraviesan y se va en cuanto se juega
+  if (G.visto['c_' + k]) return; G.visto['c_' + k] = 1; quitaConsejo(); const d = document.createElement('div'); d.className = 'consejo'; d.innerHTML = `${RETRATO.cara({ k: 'misiones' })}<p>${CONSEJOS[k]}</p><button class="bt" aria-label="Entendido"><span>Entendido</span></button>`; document.body.append(d); d.querySelector('button').onclick = () => { suena('clic'); quitaConsejo(); }; consejoT = setTimeout(quitaConsejo, 16000); mideBarra();
+}

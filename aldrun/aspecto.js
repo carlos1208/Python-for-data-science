@@ -132,6 +132,12 @@ function lookDe(u) {
   if (l) return l === 'copia' ? { ...lookHeroe(u.owner.hero), rim: 2.6 } : ALIADOS[l] || BICHOS[l] || ALIADOS.lobo;
   return u.mob ? BICHOS[u.mob] : lookHeroe(u.hero || u);
 }
-// Paquetes de modelos que necesita cada región
-const PAQ = [0, 0, 1, 1, 1, 2, 2, 3, 3, 3], EXTRA = { 5: [2], 7: [2, 3], 8: [2, 3], 9: [1, 2, 3], 3: [1, 0], 2: [1, 0], 4: [1] };
-const paquetesDe = r => [...new Set([PAQ[r], ...(EXTRA[r] || [])])].map(n => 'bichos' + n);
+const SUPLENTE = GOL(1.25, '#6a6f86', '#8f96b0', '#9fe8ff'); // figura de repuesto cuando la de verdad no ha podido llegar
+// En qué paquete viaja cada modelo; los que no están aquí van con los héroes o se hacen por código (tests/figuras.js comprueba que coincide con los archivos)
+const PAQUETES = {
+  bichos0: 'slime_pink slime_horned fox blob_bird mushroom_imp wolf slime_spiky fluffy_flyer stag alien_big', bichos1: 'crab jelly_flyer skeleton_crew pirate demon_blue bat armored_bee ghost frog blob_wizard ghost_skull',
+  bichos2: 'raptor imp triceratops husky dragon_whelp blob_yeti yeti pebble_flyer blob_alien slime_green', bichos3: 'mushroom_king trex dino skull_hopper dragon wyvern demon',
+}, EN_PAQUETE = {}; for (const p in PAQUETES) for (const m of PAQUETES[p].split(' ')) EN_PAQUETE[m] = p;
+const paqueteDe = u => u.look === 'copia' ? undefined : EN_PAQUETE[lookDe(u).m];
+// Los que hacen falta en una región: los de sus monstruos y los de todo lo que puedan invocar esos héroes
+const paquetesDe = (r, hs = []) => [...new Set([...[...'0123b'].map(i => ({ mob: r + '_' + i })), ...hs.flatMap(h => Object.values(CLS[h.cls].inv || {}))].map(paqueteDe).filter(Boolean))];

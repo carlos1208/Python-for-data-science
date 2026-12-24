@@ -4,22 +4,35 @@ let modo = 'carga';   // carga · titulo · crear · mundo · previa (colocació
 let ocupado = false;  // hay algo animándose: no se aceptan órdenes
 const TUMBADO = matchMedia('(max-height: 519px) and (min-aspect-ratio: 6/5)'), bajo = () => TUMBADO.matches, estrecho = () => innerWidth < 860 && !bajo(), ritmo = () => [1, 1.15, 1.8, 2.8][G ? G.opt.spd : 1];
 
+// ---- Fallos: si algo se rompe se apunta y el juego sigue. Los últimos se guardan con la partida, para poder arreglarlos ----
+const CLAVE_FALLOS = 'aldrun-fallos', FALLOS = (() => { try { const l = JSON.parse(localStorage.getItem(CLAVE_FALLOS)); return Array.isArray(l) ? l.slice(-12) : []; } catch { return []; } })();
+function anota(e, donde) {
+  const m = String(e && e.message || e).slice(0, 200), p = String(e && e.stack || '').split('\n').filter(l => /\.js:\d/.test(l)).slice(0, 5).map(l => l.trim().replace(/^at /, '').replace(/\(?\S*\/([\w.-]+\.js:\d+:\d+)\)?/, '$1')).join(' < ').slice(0, 400), q = FALLOS.find(f => f.m === m && f.p === p);
+  if (q) { q.n++; q.t = Date.now(); if (q.n & q.n - 1) return; } else { FALLOS.push({ m, p, d: donde, n: 1, t: Date.now() }); if (FALLOS.length > 12) FALLOS.shift(); } // uno que se repite sin parar solo se cuenta
+  console.warn('Fallo en ' + donde, e); try { localStorage.setItem(CLAVE_FALLOS, JSON.stringify(FALLOS)); } catch { }
+}
+const protege = (donde, f) => { try { return f(); } catch (e) { anota(e, donde); } };
+// Lo que se pide con un botón o un toque: si falla a medias, se apunta y se devuelve el mando en vez de dejar el juego «ocupado»
+const devuelveMando = e => { anota(e, 'una acción'); if (ocupado && modo !== 'lucha') { ocupado = false; telon(0); } }, conRed = f => { try { const p = f(); if (p && p.catch) p.catch(devuelveMando); } catch (e) { devuelveMando(e); } };
+addEventListener('error', e => { if (e.error) anota(e.error, 'la página'); }); addEventListener('unhandledrejection', e => anota(e.reason, 'una promesa'));
+
 // ---- Animaciones propias, al compás del bucle del juego ----
 const tareas = new Set(); // cada una recibe dt y devuelve true al acabar
 const suaviza = k => k * k * (3 - 2 * k), frena = k => 1 - (1 - k) ** 3;
-const tween = (d, f, e = suaviza) => new Promise(ok => { let t = 0; tareas.add(dt => { t += dt; const k = d > 0 ? Math.min(1, t / d) : 1; f(e(k), k); if (k >= 1) { ok(); return true; } }); });
+const tween = (d, f, e = suaviza) => new Promise(ok => { let t = 0; tareas.add(dt => { t += dt; let k = d > 0 ? Math.min(1, t / d) : 1; try { f(e(k), k); } catch (x) { anota(x, 'una animación'); k = 1; } if (k >= 1) { ok(); return true; } }); }); // acaba siempre, aunque falle
 const dormir = s => tween(s, () => { }); // como pausa(), pero se para si el juego se para
 
 // ---- Personajes en el mundo ----
 const TOPE = Math.PI / 4;
+const figura = look => { try { return new Actor(look); } catch (e) { anota(e, 'una figura'); return new Actor(SUPLENTE); } };
 function encarna(u, rot = TOPE) { // le da cuerpo a una unidad en su casilla
-  const a = M3.mas(new Actor(lookDe(u))); if (u.owner && u.mob) a.g.scale.setScalar(.8); u.v = Object.assign(u.v || {}, { x: u.x, y: u.y, act: a, hp: u.hp, ox: 0, oz: 0 }); a.rot = a.ang = rot; a.g.position.set(u.x, 0, u.y); return a;
+  const a = M3.mas(figura(lookDe(u))); if (u.owner && u.mob) a.g.scale.setScalar(.8); u.v = Object.assign(u.v || {}, { x: u.x, y: u.y, act: a, hp: u.hp, ox: 0, oz: 0, oy: 0, fin: 0, al: 1 }); a.rot = a.ang = rot; a.g.position.set(u.x, 0, u.y); return a;
 }
 const desencarna = u => { if (u.v && u.v.act) { EF.burbuja(u, false); M3.menos(u.v.act); u.v.act = null; } };
 const mira_ = (u, x, y) => { const dx = x - u.v.x, dz = y - u.v.y; if (u.v.act && (Math.abs(dx) > .01 || Math.abs(dz) > .01)) u.v.act.rot = Math.atan2(dx, dz); };
 async function anda(u, camino, v = 5.2) { // recorre el camino casilla a casilla
   const a = u.v.act; if (!a || !camino.length) return; a.base(camino.length > 2 || v > 5 ? 'run' : 'walk', .1); let paso = 0;
-  for (const c of camino) { const x0 = u.v.x, y0 = u.v.y; mira_(u, c.x, c.y); await tween(Math.hypot(c.x - x0, c.y - y0) / v, k => { u.v.x = x0 + (c.x - x0) * k; u.v.y = y0 + (c.y - y0) * k; }, k => k); if (paso++ % 2 === 0) { EF.polvo(u.v.x, u.v.y); suena('paso', .25); } }
+  for (const c of camino) { const x0 = u.v.x, y0 = u.v.y; if (LU) LU.quieto = 0; mira_(u, c.x, c.y); await tween(Math.hypot(c.x - x0, c.y - y0) / v, k => { u.v.x = x0 + (c.x - x0) * k; u.v.y = y0 + (c.y - y0) * k; }, k => k); if (paso++ % 2 === 0) protege('un efecto', () => { EF.polvo(u.v.x, u.v.y); suena('paso', .25); }); }
   if (u.v.act === a) a.base(u.v.reposo || 'idle', .15);
 }
 
@@ -27,7 +40,7 @@ async function anda(u, camino, v = 5.2) { // recorre el camino casilla a casilla
 function aviso(h, cl = '') { const d = document.createElement('div'); d.className = cl; d.innerHTML = h; $('avisos').append(d); while ($('avisos').children.length > 4) $('avisos').firstChild.remove(); setTimeout(() => d.classList.add('fuera'), 2900); setTimeout(() => d.remove(), 3400); }
 let cartelT = 0; function cartel(h, cl = '', ms = 1300) { const c = $('cartel'); c.className = ''; void c.offsetWidth; c.innerHTML = h; c.className = 'sale ' + cl; clearTimeout(cartelT); cartelT = setTimeout(() => { c.className = ''; }, ms); }
 function pregunta(t, d, si = 'Aceptar', no = 'Cancelar') { return new Promise(ok => { const q = $('duda'); q.innerHTML = `<div class="marco"><h3>${t}</h3><p>${d}</p><div class="fila"><button class="bt" data-no>${no}</button><button class="bt oro" data-yes>${si}</button></div></div>`; q.hidden = false; q.onclick = e => { const y = e.target.closest('[data-yes]'); if (y || e.target.closest('[data-no]') || e.target === q) { q.hidden = true; suena('clic'); ok(!!y); } }; }); }
-async function telon(cierra_) { const t = $('telon'); if (cierra_) quitaFicha(); t.className = cierra_ ? 'cae' : ''; await pausa(cierra_ ? 430 : 260); }
+let telonT = 0; async function telon(cierra_) { const t = $('telon'); if (cierra_) quitaFicha(); clearTimeout(telonT); t.className = cierra_ ? 'cae' : ''; if (cierra_) telonT = setTimeout(() => t.classList.add('tarda'), 1500); await pausa(cierra_ ? 430 : 260); }
 
 // ---- Fichas emergentes: cualquier elemento con data-tip="tipo:dato:dato" ----
 const TIP = {}; let anclaTip = null, tipT = 0;

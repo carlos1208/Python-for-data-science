@@ -30,7 +30,7 @@ function pintaPortada() {
   const g = leeLocal(); $('portada').innerHTML = `<h1><small>Crónicas de</small>Aldrún</h1><div class="menu-p">${g ? `<button class="sigue" data-a="continua">${resumen(g)}<em>Continuar</em></button>` : ''}${nube.otra ? `<button class="sigue" data-a="continua:1">${resumen(nube.otra)}<em>Partida de tu cuenta</em></button>` : ''}<div class="fila">${boton(g || nube.otra ? 'Nueva partida' : 'Empezar la aventura', 'data-a="nueva"', g || nube.otra ? '' : 'oro gran')}<button class="mudo ${G && !G.opt.mus ? 'no' : ''}" data-a="mudo" data-tip="txt:Música y sonido" aria-label="Música y sonido">♪</button></div></div><p class="pie-p">Rol táctico por turnos · diez clases y treinta sendas · hasta el nivel 200</p>`;
 }
 let silencio = 0; AC.mudo = () => { if (G) { const v = G.opt.mus || G.opt.snd ? 0 : 1; G.opt.mus = G.opt.snd = v; guarda(); } else silencio = silencio ? 0 : 1; ajustaSonido(); $('portada').querySelector('.mudo').classList.toggle('no', !!(G ? !G.opt.mus : silencio)); };
-AC.continua = deNube => { const g = deNube ? nube.otra : leeLocal(); if (!g || ocupado) return; suena('confirma'); G = g; if (deNube) { nube.otra = null; nube.lista = nube.doc ? 1 : 0; } empieza(); };
+AC.continua = deNube => { const g = deNube ? nube.otra : leeLocal(); if (!g || ocupado) return; suena('confirma'); G = g; if (deNube) { nube.otra = null; nube.lista = nube.doc ? 1 : 0; } return empieza(); };
 AC.nueva = async () => { if (ocupado) return; suena('clic'); if (leeLocal() && !await pregunta('¿Empezar de nuevo?', 'Tu partida actual se sustituirá cuando crees al nuevo héroe. Si quieres conservarla, copia antes su código en Ajustes.', 'Empezar de nuevo')) return; creaHeroe(0); };
 
 // ---- Creación ----

@@ -1,10 +1,11 @@
 // Modelos 3D: descodifica los paquetes de modelos/, los repinta por zonas y los anima. No sabe nada de las reglas del juego.
 const MODELOS = (() => {
-  const J = new Map(), espera = {};
+  const J = new Map(), espera = {}, pide = n => new Promise((ok, no) => { const s = document.createElement('script'); s.src = `modelos/${n}.js`; s.onload = () => { s.remove(); ok(); }; s.onerror = () => { s.remove(); no(Error('No se pudo cargar ' + n)); }; document.head.append(s); });
   return {
     add(j, b64) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); for (const k in j) J.set(k, Object.assign(j[k], { buf: u.buffer, id: k })); },
     pon(k, m) { J.set(k, Object.assign(m, { id: k })); }, get: k => J.get(k),
-    carga: n => espera[n] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = `modelos/${n}.js`; s.onload = () => { s.remove(); ok(); }; s.onerror = () => { delete espera[n]; no(Error('No se pudo cargar ' + n)); }; document.head.append(s); }),
+    // Pide un paquete. Si la red falla lo intenta tres veces antes de rendirse, y más tarde se puede volver a pedir
+    carga: n => espera[n] ||= pide(n).catch(() => pausa(700).then(() => pide(n))).catch(() => pausa(2500).then(() => pide(n))).catch(e => { setTimeout(() => delete espera[n], 4000); throw e; }),
   };
 })();
 

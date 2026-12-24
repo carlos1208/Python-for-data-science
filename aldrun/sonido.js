@@ -95,7 +95,7 @@ const SON = (() => {
     if (!ax) return; const t = ax.currentTime; gM.gain.cancelScheduledValues(t); gM.gain.setTargetAtTime(.0001, t, tema ? .22 : .01); const T = TEMAS[n]; const pon = () => { if (ahora !== n) return; tema = T || null; if (!T) return; T._A ||= lee(T.A, T); if (T.B) T._B ||= lee(T.B, T); plan = planea(T); paso = 0; prox = ax.currentTime + .1; gM.gain.cancelScheduledValues(ax.currentTime); gM.gain.setValueAtTime(opc().mus ? .8 * (T.una ? 1.15 : 1) : .0001, ax.currentTime); }; tema ? setTimeout(pon, 700) : pon(); tema = null;
   }
   async function despierta() { // el navegador solo deja sonar tras el primer toque
-    if (listo) { if (ax && ax.state === 'suspended' && !dormido) ax.resume(); return; } listo = 1; const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { monta(new C()); } catch { return; } if (ax.state === 'suspended') ax.resume(); const n = ahora; ahora = ''; aplica(); if (n) quiere(n); setInterval(() => { avanza(); desliza(); }, 100); await decodifica();
+    const reanuda = () => { const p = ax.resume(); if (p) p.catch(() => { }); }; if (listo) { if (ax && ax.state !== 'running' && ax.state !== 'closed' && !dormido) reanuda(); return; } listo = 1; const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { monta(new C()); } catch { return; } if (ax.state === 'suspended') reanuda(); const n = ahora; ahora = ''; aplica(); if (n) quiere(n); setInterval(() => protege('la música', () => { avanza(); desliza(); }), 100); await decodifica();
   }
   async function decodifica() { if (typeof MUESTRAS === 'undefined') return; for (const k in MUESTRAS) try { const s = atob(MUESTRAS[k]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); const b = await ax.decodeAudioData(a.buffer), d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .02) i++; muestra[k] = { b, t0: Math.max(0, i / b.sampleRate - .004) }; } catch { } }
   function aplica() { if (!ax) return; const o = opc(), t = ax.currentTime; gE.gain.setTargetAtTime(o.snd ? .75 : .0001, t, .03); if (tema) gM.gain.setTargetAtTime(o.mus ? .8 : .0001, t, .15); }
@@ -104,10 +104,11 @@ const SON = (() => {
     despierta, aplica, quiere, FX, EL, FORMA, INS, TEMAS, monta, decodifica, planea, compas, lee, get ax() { return ax; }, get gM() { return gM; }, get gE() { return gE; },
     suena(n, v = 1) { if (!ax || !opc().snd || dormido || ax.state !== 'running') return; const t = ax.currentTime; if (t - (ult[n] || -1) < .045) return; ult[n] = t; if (!FX[n]) return void console.warn('Sonido desconocido: ' + n); con(v, () => FX[n](t + .005)); },
     hechizo(f, e) { if (!ax || !opc().snd || dormido || ax.state !== 'running') return; const t = ax.currentTime + .01; con(.8, () => { if (FORMA[f]) FORMA[f](t); (EL[e] || EL.luz)(t + .04, .9); }); },
-    calla(si) { dormido = si; if (ax) si ? ax.suspend() : ax.resume(); desliza(); if (si && disco) disco.pause(); },
+    calla(si) { dormido = si; if (ax && ax.state !== 'closed') { const p = si ? ax.suspend() : ax.resume(); if (p) p.catch(() => { }); } desliza(); if (si && disco) disco.pause(); },
   };
   function con(v, f) { const g = ax.createGain(), m = gE; g.gain.value = v; g.connect(m); gE = g; try { f(); } finally { gE = m; } setTimeout(() => g.disconnect(), 4000); } // baja o sube el volumen de lo que se programe dentro
 })();
-const suena = (n, v) => SON.suena(n, v), despiertaSonido = () => SON.despierta(), ajustaSonido = () => SON.aplica(), callaSonido = si => SON.calla(si);
-const ponMusica = (q, r) => SON.quiere(q === 'mundo' ? String(r) : q === 'lucha' || q === 'jefe' ? 'disco' : q);
-const suenaHechizo = (sp, u) => { const [f, e] = EF.receta(sp, u); SON.hechizo(f, e); };
+// El sonido es lo de menos: si el navegador no lo deja sonar, el juego ni se entera
+const suena = (n, v) => protege('el sonido', () => SON.suena(n, v)), despiertaSonido = () => { SON.despierta().catch(e => anota(e, 'el sonido')); }, ajustaSonido = () => protege('el sonido', () => SON.aplica()), callaSonido = si => protege('el sonido', () => SON.calla(si));
+const ponMusica = (q, r) => protege('la música', () => SON.quiere(q === 'mundo' ? String(r) : q === 'lucha' || q === 'jefe' ? 'disco' : q));
+const suenaHechizo = (sp, u) => protege('el sonido', () => { const [f, e] = EF.receta(sp, u); SON.hechizo(f, e); });

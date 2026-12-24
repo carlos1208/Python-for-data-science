@@ -38,5 +38,8 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - `node tests/sim.js`: combates simulados por toda la progresión.
 - `node tests/campana.js [clase:senda,…] [héroes] [semilla]`: la campaña entera del nivel 1 al 200, solo con el equipo y el oro que da el juego. Dice cuántos combates y jefes se pierden en cada tramo.
 - `node tests/play.js [pc|movil|tumbado|panel|todo|ANCHOxALTO] [carpeta de capturas]`: una partida real en Chromium. Necesita Playwright.
+- `node tests/aguante.js [sendas|fallos|todo] [semilla]`: ningún combate puede quedarse parado. Juega las 30 sendas tocando la pantalla y termina en automático; después estropea cosas a propósito (figuras que no llegan, efectos rotos, descargas colgadas) y comprueba que se puede seguir. Necesita Playwright.
+- `node tests/figuras.js`: cada monstruo, vecino e invocación tiene su modelo cargado en todas las regiones.
+- `node tests/nombres.js`: ningún nombre global se repite entre archivos.
 
 Las licencias de los modelos, iconos, sonidos y letras están en [CREDITOS.md](CREDITOS.md).

@@ -1,0 +1,19 @@
+// Comprueba, sin navegador, que cada figura del juego tiene su modelo y que cada región carga los suyos y los de todo lo que puedan invocar los héroes. Uso: node tests/figuras.js
+// Existe por un fallo de verdad: el Tricornio del Domador usaba un modelo que solo se cargaba en regiones avanzadas, y al invocarlo antes el combate se quedaba parado.
+const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm'), { IDS } = require('./carga')(), leer = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const src = ['lib/three.js', 'clases/comun.js', 'data.js', 'engine.js', ...IDS.map(i => `clases/${i}.js`), 'modelos.js', 'aspecto.js'].map(leer).join('\n;'), nada = () => new Proxy(function () { }, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : nada(), apply: nada, set: () => true });
+const X = vm.runInThisContext(`((document, window, self) => { ${src}\n; return { PAQUETES, EN_PAQUETE, paqueteDe, paquetesDe, lookDe, BICHOS, ALIADOS, VECINOS, SUPLENTE, CLASSES, SUMMONS }; })`, { filename: 'figuras' })(nada(), {}, {});
+const dentro = f => { const n = new Set(); vm.runInNewContext(leer(`modelos/${f}.js`), { MODELOS: { add: j => { for (const k in j) n.add(k); } } }); return n; }, de = {}, heroes = dentro('heroes'), CODIGO = ['totem', 'golem'];
+for (const f of fs.readdirSync(path.join(__dirname, '..', 'modelos')).map(f => f.slice(0, -3)).filter(f => /^bichos/.test(f))) { de[f] = dentro(f); assert.deepEqual([...de[f]].sort(), (X.PAQUETES[f] || '').split(' ').sort(), `PAQUETES.${f} no dice lo mismo que modelos/${f}.js`); }
+assert.deepEqual(Object.keys(X.PAQUETES).sort(), Object.keys(de).sort(), 'sobran o faltan paquetes');
+const siempre = m => heroes.has(m) || CODIGO.includes(m), hay = (u, l, q) => { const m = X.lookDe(u).m; assert(siempre(m) || l.some(p => de[p].has(m)), `${q}: falta el modelo ${m}`); };
+for (const k in X.VECINOS) hay({ k }, [], 'vecino ' + k); assert(siempre(X.SUPLENTE.m), 'la figura de repuesto tiene que estar siempre'); let n = 0;
+for (let r = 0; r < 10; r++) {
+  for (const i of '0123b') hay({ mob: r + '_' + i }, X.paquetesDe(r), 'región ' + r);
+  for (const c of X.CLASSES) { // con esa clase sola en el grupo, que es cuando menos paquetes hay
+    const l = X.paquetesDe(r, [{ cls: c.id }]), inv = Object.values(c.inv || {}), usa = [...c.sp, ...c.esp.flatMap(e => e.sp)].flatMap(s => s.fx).filter(f => f.k === 'sum').map(f => f.id); hay({ hero: { cls: c.id } }, l, c.n);
+    for (const s of inv) if (s.look !== 'copia') { assert(X.ALIADOS[s.look] || X.BICHOS[s.look], `${c.n}: ${s.n} no tiene figura`); hay({ look: s.look }, l, `región ${r}, ${c.n}, ${s.n}`); n++; }
+    for (const id of usa) assert(X.SUMMONS[id] && (c.inv || {})[id], `${c.n}: «${id}» se invoca y no está en su lista`);
+  }
+}
+console.log(`Figuras bien: ${Object.keys(X.BICHOS).length} monstruos, ${Object.keys(X.VECINOS).length} vecinos y ${n / 10} invocaciones en las 10 regiones`);

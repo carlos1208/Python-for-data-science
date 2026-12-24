@@ -4,6 +4,7 @@ const K = (x, y) => (x + 40) * 200 + (y + 40);
 const inGrid = (x, y) => { const u = x - y, v = x + y; return u >= -GU && u <= GU && v >= 0 && v <= GV; };
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+const CANSANCIO = 50;                        // ronda en la que un combate empieza a agotar a todos (lo normal es que acabe antes de la 20)
 const CELLS = [];
 for (let x = -10; x < 25; x++) for (let y = -10; y < 25; y++) if (inGrid(x, y)) CELLS.push({ x, y });
 function rng32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -156,6 +157,9 @@ class Fight {
     for (const z of this.zones) if (z.owner === u) z.t--;
     this.zones = this.zones.filter(z => z.t > 0);
     this.ev.push({ t: 'turn', u }); if (u.vida !== undefined && u.vida-- <= 0) { this.kill(u); return false; }
+    if (this.round >= CANSANCIO) { // ningún combate es eterno: a partir de aquí cada turno cuesta vida, cada vez más, sin escudos que valgan
+      if (this.cansados !== this.round) { if (!this.cansados) this.ev.push({ t: 'cansa' }); this.cansados = this.round; } const v = Math.min(u.hp, Math.ceil(u.mhp * .05 * (this.round - CANSANCIO + 1))); u.hp -= v; this.ev.push({ t: 'dmg', u, v, abs: 0, hp: u.hp, sec: 1, dot: 'cansancio' }); if (u.hp <= 0) { this.kill(u); return false; }
+    }
     for (const b of u.buffs.slice()) {
       const E = b.s === 'est' ? EST[b.id] : null;
       if (b.s === 'dot' || (E && E.dot)) { const d = this.hurt(u, b.v * (b.k || 1), b.e, b.src, 0, { sec: 1, dot: b.id || 'dot' }); if (b.src && !b.src.dead) this.run(b.src, 'tic', { w: u, d, id: b.id || 'dot', b }); }
@@ -506,7 +510,9 @@ class Fight {
     let goal;
     if (far && nearF(u) <= rmax) { const s = c => Math.min(nearF(c), rmax) * 3 - c.d * .1 - malaZona(c) * 2; goal = reach.reduce((a, b) => s(b) > s(a) ? b : a); }
     else {
-      const f = foes.reduce((a, b) => dist(u, b) < dist(u, a) ? b : a), back = bfs(f, (x, y) => this.solid(x, y) || (this.at(x, y) && this.at(x, y) !== u));
+      // va a por el enemigo más cercano; si no hay camino hasta él (algo tapa el paso), a por el más cercano de los que sí lo tienen
+      const desde = w => bfs(w, (x, y) => this.solid(x, y) || (this.at(x, y) && this.at(x, y) !== u)), cerca = [...foes].sort((a, b) => dist(u, a) - dist(u, b)), yo = K(u.x, u.y); let f = cerca[0], back = desde(f);
+      if (!back.has(yo)) for (const w of cerca.slice(1)) { const b = desde(w); if (b.has(yo)) { f = w; back = b; break; } }
       // si hay un tanque en pie y aún no ha podido atacar, espera a su lado en vez de adelantarse
       const dt = tq && !u.hechos.length ? Math.min(...foes.map(w => dist(tq, w))) + 1 : 0;
       const s = c => { const b = back.get(K(c.x, c.y)); return Math.max(dt, b ? b.d : 60 + dist(c, f)) + malaZona(c) * .5 + (dt ? c.d * .01 : 0); };
