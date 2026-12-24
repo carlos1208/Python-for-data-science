@@ -112,7 +112,6 @@ const contra = f => !!(MALOS[f.k] || f.foe || (f.k === 'est' && EST[f.id].malo))
 class Fight {
   constructor(map, heroes, foes, rnd = Math.random) {
     this.map = map; this.rnd = rnd; this.units = [...heroes, ...foes]; this.zones = []; this.round = 1; this.over = null; this.ev = []; this.i = -1; this.cola = []; this.extra = null;
-    this.desde = 20; this.final = CANSANCIO; this.duelo = 0; this.primero = 0; this.kd = 1; this.kc = 1; // en un duelo entre personas (vivo.js) el cansancio llega antes y se pega y se cura algo menos (kd, kc); primero dice quién empieza si empatan a iniciativa
     this.starts = [[], []];
     for (const c of CELLS) { const u = c.x - c.y, v = c.x + c.y; if (this.solid(c.x, c.y) || v < 5 || v > 23) continue; if (u >= -6 && u <= -3) this.starts[0].push(c); if (u >= 3 && u <= 6) this.starts[1].push(c); }
     const put = (l, s) => l.forEach(u => { const o = s.filter(c => !this.at(c.x, c.y)); const c = o[rnd() * o.length | 0]; u.x = c.x; u.y = c.y; });
@@ -530,6 +529,9 @@ class Fight {
     return e.length ? e : null;
   }
 }
+
+// Valores de un combate normal, a mano también para quien solo quiere las cuentas (las fichas de hechizos). En un duelo entre personas (vivo.js) el cansancio llega antes y se pega y se cura algo menos (kd, kc); primero dice quién empieza si empatan a iniciativa.
+Object.assign(Fight.prototype, { desde: 20, final: CANSANCIO, duelo: 0, primero: 0, kd: 1, kc: 1 });
 
 // ---- Recompensas ----
 function fightXp(foes, lvl, sab) {
