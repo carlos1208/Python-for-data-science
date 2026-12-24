@@ -54,7 +54,7 @@ if (!fallos.length && !op('formato')) {
   try {
     const refs = guarda('refs', () => ({ d1: LV.map(l => O.dano(mk('refD'), l, 1, 8)), d3: LV.map(l => O.dano(mk('refD'), l, 3, 8)), agD: LV.map(l => O.aguante(mk('refD'), l, 8)), agT: LV.map(l => O.aguante(mk('refT'), l, 8)), agS: LV.map(l => O.aguante(mk('refS'), l, 8)), cu: LV.map(l => O.cura(mk('refS'), l, 8)) }));
     C.esp.forEach((e, i) => {
-      if (op('esp') && +op('esp') !== i) return; quien = e.id; const m = mide(i), M = META[e.cerca ? 'cerca' : e.rol], agR = { tanque: refs.agT, sanador: refs.agS }[e.rol] || refs.agD;
+      if (op('esp') && +op('esp') !== i) return; quien = e.id; const m = mide(i), M = META[e.cerca && e.rol === 'dano' ? 'cerca' : e.rol], agR = { tanque: refs.agT, sanador: refs.agS }[e.rol] || refs.agD;
       console.log(`\n${e.n} · ${X.ROL[e.rol].n} · ${JSON.stringify(e.rep)}`.padEnd(33) + LV.map(l => ('nv ' + l).padStart(8)).join(''));
       const da = LV.map((_, k) => .6 * m.d1[k] / refs.d1[k] + .4 * m.d3[k] / refs.d3[k]), ag = LV.map((_, k) => m.ag[k] / agR[k]), cu = LV.map((_, k) => m.cu[k] / refs.cu[k]);
       const juzga = (n, v, r) => { fila(n + ` (meta ${r[0]}–${+r[1].toFixed(2)})`, v); const a = med(v); if (a < r[0] || a > r[1]) mal(e.id, n, `media ${a.toFixed(2)}, meta ${r[0]}–${r[1]}`); v.forEach((x, k) => { if (x < r[0] * .72 || x > r[1] * 1.35) mal(e.id, n, `nivel ${LV[k]}: ${x.toFixed(2)} se sale demasiado de ${r[0]}–${r[1]}`); }); };
