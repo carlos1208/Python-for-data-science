@@ -4,8 +4,8 @@ const PUESTOS = { portal: ['Portal', 'map'], tienda: ['Mercado', 'tienda'], forj
 const HUECO = [[0, 0], [.92, .12], [.1, .95], [-.8, .42]]; // sitio de cada monstruo dentro de su grupo
 
 const traePaquete = p => MODELOS.carga(p).catch(e => anota(e, 'la carga de modelos')), LENTOS = new Set();
-async function cargaRegion(r) { // si algo no llega a tiempo se juega con figuras de repuesto; sigue bajando, pero no se le vuelve a esperar
-  const faltan = new Set(paquetesDe(r, grupo()).filter(p => !LENTOS.has(p))); await Promise.race([Promise.all([...faltan].map(p => traePaquete(p).then(() => faltan.delete(p)))), pausa(30000)]);
+async function cargaRegion(r, hs = grupo()) { // si algo no llega a tiempo se juega con figuras de repuesto; sigue bajando, pero no se le vuelve a esperar
+  const faltan = new Set(paquetesDe(r, hs).filter(p => !LENTOS.has(p))); await Promise.race([Promise.all([...faltan].map(p => traePaquete(p).then(() => faltan.delete(p)))), pausa(30000)]);
   for (const p of faltan) { LENTOS.add(p); anota(Error(`El paquete ${p} tarda más de 30 segundos`), 'la carga de modelos'); }
 }
 function escenario(r, mx, my, sala = 0) { // terreno y decorado de un mapa o de una sala de mazmorra

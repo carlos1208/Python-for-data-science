@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Crónicas de Aldrún</title>
-<meta name="claude:search" content="Juego de rol táctico por turnos en 3D y en español, de estilo parecido a Dofus. Se crea un héroe entre diez clases con tres sendas cada una (daño, tanque, sanador o apoyo), se eligen talentos, se exploran diez regiones y se combate en una cuadrícula con puntos de acción y de movimiento. Tiene equipo, forja, misiones, mazmorras en tres dificultades, grupo de hasta tres héroes y progresión hasta el nivel 200.">
+<meta name="claude:search" content="Juego de rol táctico por turnos en 3D y en español, de estilo parecido a Dofus. Se crea un héroe entre diez clases con tres sendas cada una (daño, tanque, sanador o apoyo), se eligen talentos, se exploran diez regiones y se combate en una cuadrícula con puntos de acción y de movimiento. Tiene equipo, forja, misiones, mazmorras en tres dificultades, grupo de hasta tres héroes y progresión hasta el nivel 200. También se juega en directo con otras personas: mazmorras cooperativas de dos a cuatro y duelos uno contra uno.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600;800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -17,6 +17,7 @@
   <div id="turnos" aria-label="Orden de turnos"></div>
   <div id="mapita" aria-label="Mapa de la región"></div>
   <div id="tropa" aria-label="Grupo"></div>
+  <button id="corro" data-a="abre:sala" aria-label="Tu mesa" hidden></button>
   <div id="lado"><div id="reto"></div><div id="diario" aria-label="Registro del combate"></div></div>
   <footer id="muelle"></footer>
 </div>
@@ -26,6 +27,7 @@
 <section id="crear" hidden></section>
 
 <div id="velo" hidden><div id="ventana" role="dialog" aria-modal="true" aria-labelledby="ptitle"><div id="ptop"><h2 id="ptitle"></h2></div><nav id="pestanas"></nav><button id="pclose" aria-label="Cerrar">×</button><div id="pbody"></div></div></div>
+<div id="frases" class="frases" hidden></div>
 <div id="duda" hidden></div>
 <div id="fichilla" hidden></div>
 <div id="avisos" role="status"></div>
@@ -49,6 +51,7 @@
 <script src="iconos.js"></script>
 <script src="img/indice.js"></script>
 <script src="partida.js"></script>
+<script src="vivo.js"></script>
 <script src="modelos.js"></script>
 <script src="aspecto.js"></script>
 <script src="paletas.js"></script>
@@ -65,6 +68,7 @@
 <script src="lucha.js"></script>
 <script src="paneles.js"></script>
 <script src="portada.js"></script>
+<script src="sala.js"></script>
 <script src="juego.js"></script>
 </body>
 </html>

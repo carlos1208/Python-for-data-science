@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id), pausa = ms => new Promise(ok => setTimeout(ok, ms));
 let modo = 'carga';   // carga · titulo · crear · mundo · previa (colocación) · lucha · fin
 let ocupado = false;  // hay algo animándose: no se aceptan órdenes
-const TUMBADO = matchMedia('(max-height: 519px) and (min-aspect-ratio: 6/5)'), bajo = () => TUMBADO.matches, estrecho = () => innerWidth < 860 && !bajo(), ritmo = () => [1, 1.15, 1.8, 2.8][G ? G.opt.spd : 1];
+const TUMBADO = matchMedia('(max-height: 519px) and (min-aspect-ratio: 6/5)'), bajo = () => TUMBADO.matches, estrecho = () => innerWidth < 860 && !bajo(), ritmo = () => [1, 1.15, 1.8, 2.8][G ? G.opt.spd : 1] * (LU && LU.vivo ? LU.vivo.prisa : 1); // en compañía, quien va por detrás de los demás ve las animaciones más deprisa
 
 // ---- Fallos: si algo se rompe se apunta y el juego sigue. Los últimos se guardan con la partida, para poder arreglarlos ----
 const CLAVE_FALLOS = 'aldrun-fallos', FALLOS = (() => { try { const l = JSON.parse(localStorage.getItem(CLAVE_FALLOS)); return Array.isArray(l) ? l.slice(-12) : []; } catch { return []; } })();
@@ -32,7 +32,7 @@ const desencarna = u => { if (u.v && u.v.act) { EF.burbuja(u, false); M3.menos(u
 const mira_ = (u, x, y) => { const dx = x - u.v.x, dz = y - u.v.y; if (u.v.act && (Math.abs(dx) > .01 || Math.abs(dz) > .01)) u.v.act.rot = Math.atan2(dx, dz); };
 async function anda(u, camino, v = 5.2) { // recorre el camino casilla a casilla
   const a = u.v.act; if (!a || !camino.length) return; a.base(camino.length > 2 || v > 5 ? 'run' : 'walk', .1); let paso = 0;
-  for (const c of camino) { const x0 = u.v.x, y0 = u.v.y; if (LU) LU.quieto = 0; mira_(u, c.x, c.y); await tween(Math.hypot(c.x - x0, c.y - y0) / v, k => { u.v.x = x0 + (c.x - x0) * k; u.v.y = y0 + (c.y - y0) * k; }, k => k); if (paso++ % 2 === 0) protege('un efecto', () => { EF.polvo(u.v.x, u.v.y); suena('paso', .25); }); }
+  for (const c of camino) { const x0 = u.v.x, y0 = u.v.y; if (LU) LU.quieto = 0; mira_(u, c.x, c.y); await tween(Math.hypot(c.x - x0, c.y - y0) / v, k => { u.v.x = x0 + (c.x - x0) * k; u.v.y = y0 + (c.y - y0) * k; }, k => k); if (paso++ % 2 === 0 && !(F && oculto(u))) protege('un efecto', () => { EF.polvo(u.v.x, u.v.y); suena('paso', .25); }); }
   if (u.v.act === a) a.base(u.v.reposo || 'idle', .15);
 }
 
@@ -73,10 +73,10 @@ const OV = (() => {
   function barra(u, o = {}) { // vida, escudo, recurso y estados sobre la cabeza
     const [px, py] = copa(u); if (px < -60 || px > W + 60) return; const w = u.boss ? 86 : 54, h = u.boss ? 9 : 7, x0 = Math.round(px - w / 2), y0 = Math.round(py - h), k = Math.max(0, Math.min(1, u.v.hp / u.mhp)), sh = F ? F.sum(u, 'sh') : 0; u.v.eco = u.v.eco === undefined ? k : u.v.eco + (k - u.v.eco) * (u.v.eco > k ? .06 : 1);
     x.fillStyle = 'rgba(6,8,18,.9)'; x.beginPath(); x.roundRect(x0 - 2, y0 - 2, w + 4, h + 4, 4); x.fill(); if (u.v.eco > k + .004) { x.fillStyle = '#ffe9b0'; x.fillRect(x0, y0, w * u.v.eco, h); }
-    const g = x.createLinearGradient(0, y0, 0, y0 + h), c = u.side ? ['#ff8a72', '#c71f33'] : ['#a8f07a', '#2f9a45']; g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); x.fillStyle = g; x.fillRect(x0, y0, w * k, h); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(x0, y0, w * k, 1.5);
+    const g = x.createLinearGradient(0, y0, 0, y0 + h), c = ene(u) ? ['#ff8a72', '#c71f33'] : ['#a8f07a', '#2f9a45']; g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); x.fillStyle = g; x.fillRect(x0, y0, w * k, h); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(x0, y0, w * k, 1.5);
     if (sh > 0) { const s = Math.min(1, sh / u.mhp); x.fillStyle = 'rgba(150,215,255,.92)'; x.fillRect(x0, y0 + h - 3, Math.max(4, w * s), 3); } x.strokeStyle = o.fuerte ? '#ffd76a' : 'rgba(255,214,130,.38)'; x.lineWidth = o.fuerte ? 1.6 : 1; x.beginPath(); x.roundRect(x0 - 2, y0 - 2, w + 4, h + 4, 4); x.stroke();
     const l = mejorasVisibles(u).slice(0, 6), t = 15; let ix = px - (l.length * (t + 3) - 3) / 2; for (const b of l) { const E = b.s === 'est' ? EST[b.id] : null; ico('comun', E ? E.ico + '|' + E.c : INTERFAZ[b.s === 'dot' ? b.e : (MEJORAS[b.s] || [0, 'pow'])[1]].join('|'), ix, y0 - t - 5, t, mejoraMala(b) ? '#d1374a' : '#4f9e5a'); if (E && b.k > 1) texto(b.k, ix + t, y0 - 3, 11, '#fff', { al: 'right' }); ix += t + 3; }
-    const yn = y0 - (l.length ? t + 12 : 7); if (o.nombre) texto(o.nombre, px, yn, 14, u.side ? '#ffc2b0' : '#d8f5c0'); u.v.techo = o.nombre ? yn - 13 : l.length ? y0 - t - 8 : y0 - 3; // hasta dónde llega lo pintado: el daño previsto va justo encima
+    const yn = y0 - (l.length ? t + 12 : 7); if (o.nombre) texto(o.nombre, px, yn, 14, ene(u) ? '#ffc2b0' : '#d8f5c0'); u.v.techo = o.nombre ? yn - 13 : l.length ? y0 - t - 8 : y0 - 3; // hasta dónde llega lo pintado: el daño previsto va justo encima
   }
   return {
     inicia() { x = $('ov').getContext('2d'); lamina('comun'); }, tamano(w, h) { W = w; H = h; e = Math.min(2, devicePixelRatio || 1); const c = $('ov'); c.width = w * e; c.height = h * e; },

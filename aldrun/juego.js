@@ -35,7 +35,7 @@ function sigueLucha(dt) {
   if (CAM.libre || M3.cine.k > .01) return; const C = M3.C;
   if (!miTurno() || CAM.u !== F.cur) { // el encuadre no cambia mientras se piensa la jugada
     CAM.u = miTurno() ? F.cur : null; const pts = [], mete = (v, ...k) => pts.push([(v.x - v.y) * Math.SQRT1_2, (v.x + v.y - 14) * Math.SQRT1_2, ...k]), m = margenes(), [l, ar, ab, tope] = estrecho() ? [4, 18, 8, 2] : bajo() ? [16, 6, 2, 2.2] : [235, 30, 14, 1.5];
-    for (const u of F.units) if (!u.dead && u.v && u.v.act) mete(u.v, ...u === (F.cur || LU.u) ? [2.6, 3.2, 1.7] : [1.2, 2.5, .9]); for (const c of modo === 'previa' ? F.starts[0] : CAM.u ? F.reach(CAM.u).values() : []) mete(c, .9, .9, .8); if (!pts.length) return;
+    for (const u of F.units) if (!u.dead && u.v && u.v.act && !oculto(u)) mete(u.v, ...u === (F.cur || LU.u) ? [2.6, 3.2, 1.7] : [1.2, 2.5, .9]); for (const c of modo === 'previa' ? F.starts[bando()] : CAM.u ? F.reach(CAM.u).values() : []) mete(c, .9, .9, .8); if (!pts.length) return;
     Object.assign(CAM, M3.encaja(pts, [l, m[0] + ar, innerWidth - l, innerHeight - Math.max(m[1], estrecho() || bajo() || CAM.consejo ? CAM.barra : 0) - ab], tope));
   }
   const k = 1 - Math.exp(-dt * 2.4); C.zoom += (CAM.z - C.zoom) * k; C.pa += (CAM.a - C.pa) * k; C.pb += (CAM.b - (C.fb || 0) / C.zoom - C.pb) * k;
@@ -73,7 +73,7 @@ function cuadro(dt, pinta = 1) { // pinta = 0 avanza sin dibujar (lo usan las pr
 }
 function coloca(vivos) { // lleva cada figura a su sitio
   for (const u of presentes()) {
-    const w = u.v, a = w && w.act; if (!a) continue; a.g.position.set(w.x + w.ox, w.oy || 0, w.y + w.oz); if (!w.fin) vivos.push({ x: a.g.position.x, z: a.g.position.z, h: a.alto });
+    const w = u.v, a = w && w.act; if (!a) continue; const oc = !!(F && u.buffs) && oculto(u); a.g.visible = !oc; a.g.position.set(w.x + w.ox, w.oy || 0, w.y + w.oz); if (!w.fin && !oc) vivos.push({ x: a.g.position.x, z: a.g.position.z, h: a.alto });
     if (F && u.buffs && !w.fin) { const sh = F.sum(u, 'sh') > 0, inv = F.sum(u, 'inv') > 0; if (sh !== !!w.bur) EF.burbuja(u, sh); w.inv = inv; const al = inv ? .42 : LU && LU.paso && LU.paso.u === u ? .34 : 1; if (al !== (w.al ?? 1)) { w.al = al; a.u.uAlfa.value = al; } }
   }
 }
@@ -118,13 +118,13 @@ function ponEntrada() {
 
 // ---- Arranque ----
 async function empieza() { // entra en el mundo con la partida G
-  ocupado = true; await telon(1); $('portada').hidden = $('crear').hidden = true; vacia(); ESC = null; M3.cine.k = 0; nPlano++; modo = 'mundo'; quien = G.party[0]; talla(); ponGraficos(); ajustaSonido(); await llega(null, { sinTelon: 1 }); await telon(0); pideSenda();
+  ocupado = true; await telon(1); $('portada').hidden = $('crear').hidden = true; vacia(); ESC = null; M3.cine.k = 0; nPlano++; modo = 'mundo'; quien = G.party[0]; talla(); ponGraficos(); ajustaSonido(); await llega(null, { sinTelon: 1 }); await telon(0); pideSenda(); vuelveMesa();
 }
 async function arranca(d) {
   const L = leeLocal(), barra = $('carga').querySelector('i'), di = (k, t) => { barra.style.width = k * 100 + '%'; if (t) $('carga').querySelector('p').textContent = t; }; if (d && d.s) nube.otra = validaPartida(d.s); if (nube.otra && L && L.ts >= nube.otra.ts) nube.otra = null;
   try {
     di(.08); MED.auto = calInicial(); let n = 0; const va = p => p.then(() => di(.1 + .3 * ++n)); for (const w of [700, 800]) document.fonts.load(w + ' 20px "Texto Aldrun"').catch(() => { }); await Promise.all([va(MODELOS.carga('heroes')), va(MODELOS.carga('decorado'))]); di(.75, 'Levantando el campamento…'); await pausa(30);
-    M3.inicia($('cv'), L && L.opt.gfx ? L.opt.gfx - 1 : MED.auto); OV.inicia(); talla(); ponEntrada(); await portada(1); EF.inicia(); EF.en = (x, y) => F ? F.at(x, y) : null; di(1); cuadro(.016); await pausa(60); $('carga').classList.add('fuera'); setTimeout(() => $('carga').remove(), 700); antes = performance.now(); requestAnimationFrame(bucle); iniciaNube();
+    M3.inicia($('cv'), L && L.opt.gfx ? L.opt.gfx - 1 : MED.auto); OV.inicia(); talla(); ponEntrada(); await portada(1); EF.inicia(); EF.en = (x, y) => F ? F.at(x, y) : null; di(1); cuadro(.016); await pausa(60); $('carga').classList.add('fuera'); setTimeout(() => $('carga').remove(), 700); antes = performance.now(); requestAnimationFrame(bucle); iniciaNube(); iniciaSala();
   } catch (e) { console.error(e); di(1, /webgl/i.test(e.message) || !document.createElement('canvas').getContext('webgl2') ? 'Este juego necesita WebGL 2 y tu navegador no lo tiene activado. Prueba con otro navegador o activa la aceleración gráfica.' : 'No se ha podido cargar el juego. Vuelve a abrir la página.'); }
 }
 const cal = window.claude && window.claude.hot; // al actualizarse la página se conserva la partida

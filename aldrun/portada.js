@@ -23,7 +23,7 @@ function alFrente(s = .5) { // quien se elige da un paso al frente
 
 // ---- Portada ----
 async function portada(callada) {
-  if (!callada) await telon(1); modo = 'titulo'; NU = null; G = leeLocal(); M3.cine.k = 0; nPlano++; talla(); montaEscena(); encuadraEscena(0); $('hud').hidden = $('crear').hidden = true; $('portada').hidden = false; document.body.dataset.modo = 'titulo'; pintaPortada(); ajustaSonido(); ponMusica('titulo'); if (!callada) await telon(0);
+  if (EV.mesa || EV.va) dejaMesa(); if (!callada) await telon(1); modo = 'titulo'; NU = null; G = leeLocal(); M3.cine.k = 0; nPlano++; talla(); montaEscena(); encuadraEscena(0); $('hud').hidden = $('crear').hidden = true; $('portada').hidden = false; document.body.dataset.modo = 'titulo'; pintaPortada(); ajustaSonido(); ponMusica('titulo'); if (!callada) await telon(0);
 }
 const resumen = g => { const h = g.heroes[g.party[0]]; return `${retratoAro(h, '', `<em>${h.lvl}</em>`)}<span><b>${escapa(h.name)}</b><small>${CLS[h.cls].n} · ${REGIONS[g.r].n}</small></span>`; };
 function pintaPortada() {

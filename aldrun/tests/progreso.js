@@ -57,3 +57,19 @@ for (const c of X.CLASSES.filter(c => c.esp.some(e => e.rol === 'tanque') && c.e
   for (let g = 0; g < 4; g++) { for (let e, n = 0; n++ < 20 && (e = q.auto(w));); Object.assign(w, { pm: 3, pa: 6, aim: 0, uses: {}, hechos: [] }); } assert.equal(X.dist(w, b), 1, 'el monstruo tiene que llegar hasta quien tapa el paso');
 }
 console.log('Partida, botín, armados y final de los combates correctos');
+
+// ---- En compañía: quien va con gente de más nivel cobra según el suyo, y lo que se apunta sobrevive a guardar y cargar ----
+{
+  const g = X.G = X.partidaNueva(), h = carga.heroe(X, 'saeta', 9, { n: 'Kiro' }); g.heroes.push(h); g.party = [0]; const jefe = X.bossGroup(4, 0), tope = n => { let x = 0; for (let l = h.lvl, i = 0; i < n; i++) x += X.xpNeed(l + i); return x; }, t = tope(2), o = X.cobra(jefe, { dif: 0, junto: { n: 3, tope: 2 } });
+  assert(o.filas[0].x > 0 && o.filas[0].x <= Math.max(t, 2 * X.xpNeed(9)) && h.lvl <= 12, 'nadie sube más de dos o tres niveles de golpe'); assert(o.loot.length && o.loot.every(i => X.TIERS[i.t] <= 14), 'el botín es del nivel de quien cobra'); assert(!g.maz[4] && !Object.keys(g.kills).length, 'una región cerrada no se da por hecha'); assert(o.oro > 0 && o.oro < 400);
+  const h2 = X.G.heroes[0] = carga.heroe(X, 'saeta', 100), o2 = X.cobra(jefe, { dif: 1, junto: { n: 2, tope: 2 } }); assert(X.G.maz[4] === 2 && o2.filas[0].h === h2 && Object.keys(X.G.kills).length, 'en una región abierta la victoria cuenta igual que siempre');
+  Object.assign(X.G, { due: { g: 3, p: 1 }, co: [5, 6, 7] }); const v = X.validaPartida(JSON.parse(JSON.stringify(X.G))); assert.deepEqual([v.due, v.co], [{ g: 3, p: 1 }, [5, 6, 7]]); const rara = X.validaPartida({ heroes: [{ cls: 'filo', name: 'x' }], party: [0], due: { g: '<b>', p: -4 }, co: ['x', 1.5, null, ...Array(20).fill(9)] }); assert(!rara.due || Number.isInteger(rara.due.g) && Number.isInteger(rara.due.p) && rara.due.p >= 0); assert(!rara.co || rara.co.length <= 8 && rara.co.every(Number.isInteger));
+}
+// ---- Mirar no cuenta: enseñar lo que haría un hechizo no gasta azar ni cambia nada, o dos aparatos dejarían de ver el mismo combate ----
+{
+  let n = 0; for (let i = 0; i < 10; i++) { // cada senda de cada clase, repartida en diez combates de tres héroes
+    const cl = [0, 1, 2].map(k => X.CLASSES[(i + k * 3) % 10].id), h = cl.map((c, k) => k + ' 0|' + X.aCarta(carga.heroe(X, c, 200, { esp: (i + k) % 3, tal: Array.from({ length: 6 }, (_, t) => (i + t + k) % 3) }))), m = { e: 1, k: 'maz', r: i, d: i % 3, l: 60, f: 1, w: 1, o: 1, s: ['a', 'b', 'c'], t: ['', '', ''], x: null }, f = X.montaCombate(m, { i: 1, s: 77 + i, q: 3, b: 0, z: 0, h, p: null }); f.start(); f.take();
+    for (let t = 0; t < 40 && !f.over; t++) { const u = f.cur; if (t % 3 === 0) { const a = X.huella(f), d = f.tiradas, e = f.ev.length; for (const s of u.spells) { f.usable(u, s); f.range(u, s); f.ap(u, s); for (const c of X.CELLS) { f.inRange(u, s, c.x, c.y); if (f.canCast(u, s, c.x, c.y)) { f.preve(u, s, c.x, c.y); n++; } } } f.reach(u); assert(X.huella(f) === a && f.tiradas === d && f.ev.length === e, `mirar los hechizos de ${u.name} cambia el combate`); } for (let k = 0; k < 25 && !f.over && f.cur === u && !u.dead && f.auto(u); k++); f.take(); if (!f.over) { f.next(); f.take(); } }
+  }
+  console.log(`En compañía: premios correctos y ${n} vistas previas de hechizos sin tocar el combate`);
+}

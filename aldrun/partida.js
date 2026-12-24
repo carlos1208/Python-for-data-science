@@ -30,6 +30,7 @@ function validaPartida(o) {
   g.inv = (o.inv || []).map(okObjeto).filter(Boolean).slice(0, MAX_BOLSA);
   const cuenta = v => Math.max(0, aNum(v) | 0); copia(o.res, g.res, /^\d_[0-3b]$/, cuenta); copia(o.kills, g.kills, /^\d_[0-3b]$/, cuenta); copia(o.claimed, g.claimed, /^\d_\d$/, () => 1); copia(o.visto, g.visto, /^[a-z0-9_]{1,16}$/, () => 1); copia(o.maz, g.maz, /^\d$/, v => entre(cuenta(v), 0, 3));
   if (o.vit && Array.isArray(o.vit.c) && Array.isArray(o.vit.g)) { const v = o.vit.g.map(okObjeto); if (v.length === 4 && v.every(Boolean)) g.vit = { k: cuenta(o.vit.k), g: v, c: [0, 1, 2, 3].filter(i => o.vit.c.includes(i)) }; }
+  if (o.due) { const a = cuenta(o.due.g), b = cuenta(o.due.p); if (a + b) g.due = { g: a, p: b }; } if (Array.isArray(o.co)) { const l = o.co.filter(Number.isInteger).slice(-8); if (l.length) g.co = l; } // duelos ganados y perdidos, y últimos combates en compañía ya cobrados
   g.gold = cuenta(o.gold); g.ts = aNum(o.ts); g.wins = cuenta(o.wins); g.r = entre(aNum(o.r) | 0, 0, 9); g.mx = entre(aNum(o.mx, 1) | 0, 0, 2); g.my = entre(aNum(o.my, 1) | 0, 0, 2); g.x = aNum(o.x, 8) | 0; g.y = aNum(o.y, 10) | 0;
   g.opt = { snd: op.snd === 0 ? 0 : 1, mus: op.mus === 0 ? 0 : 1, spd: entre(aNum(op.spd, 1) | 0, 1, 3), gfx: entre(aNum(op.gfx) | 0, 0, 3), log: op.log === 0 ? 0 : 1 };
   return g;
@@ -92,17 +93,18 @@ const enemigosSala = (r, sala, dif, n = G.party.length, rnd = Math.random) => sa
 // ---- Recompensas de un combate ----
 const RETO_PREMIO = 1.25, REPARTO = .5; // REPARTO: cuánto se divide la experiencia por cada compañero
 function cumpleReto(id, f, hs) { const tot = hs.reduce((a, u) => a + u.hp, 0) / hs.reduce((a, u) => a + u.mhp, 0); return id === 'rapido' ? f.round <= 5 : id === 'sano' ? tot > .6 : f.round <= 8 && hs.every(u => !u.dead); }
-function cobra(foes, { reto = false, dif = 0 } = {}) { // apunta el botín en la partida y cuenta qué ha pasado
-  const D = DIFICULTAD[dif], k = (reto ? RETO_PREMIO : 1) * (dif ? D.x : 1), res = {}, loot = []; let oro = 0; G.wins++;
+function cobra(foes, { reto = false, dif = 0, hs = grupo(), junto = 0 } = {}) { // apunta el botín en la partida y cuenta qué ha pasado
+  // junto: combate en compañía, { n: héroes que han luchado entre todos, tope: niveles que puede subir de golpe cada uno }. Quien acompaña a gente de más nivel cobra según el suyo, y la victoria solo cuenta en regiones que ya puede pisar
+  const D = DIFICULTAD[dif], k = (reto ? RETO_PREMIO : 1) * (dif ? D.x : 1), res = {}, loot = [], techo = junto ? nivelMax() + 5 : MAXLV; let oro = 0; G.wins++;
   for (const m of foes) {
-    G.kills[m.mob] = (G.kills[m.mob] || 0) + 1; oro += (6 + m.lvl * 1.6) * (m.boss ? 6 : 1) * k;
+    const r = +m.mob.split('_')[0], l = Math.min(m.lvl, techo), cuenta = !junto || regionAbierta(r); if (cuenta) G.kills[m.mob] = (G.kills[m.mob] || 0) + 1; oro += (6 + l * 1.6) * (m.boss ? 6 : 1) * k;
     const n = m.boss ? 2 + dif : (Math.random() < .75) + (Math.random() < .2); if (n) res[m.mob] = (res[m.mob] || 0) + n;
-    if (m.boss) { for (const q of D.q) loot.push(rollItem(m.lvl, Math.random, q)); const r = +m.mob.split('_')[0]; G.maz[r] = Math.max(G.maz[r] || 0, dif + 1); } else if (Math.random() < .13 * k) loot.push(rollItem(m.lvl, Math.random));
+    if (m.boss) { for (const q of D.q) loot.push(rollItem(l, Math.random, q)); if (cuenta) G.maz[r] = Math.max(G.maz[r] || 0, dif + 1); } else if (Math.random() < .13 * k) loot.push(rollItem(l, Math.random));
   }
   oro = Math.round(oro); G.gold += oro; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i];
   for (const it of loot) if (G.inv.length < MAX_BOLSA) G.inv.push(it); else G.gold += Math.round(itemPrice(it) / 4);
-  const hs = grupo(), filas = hs.map(h => {
-    const l0 = h.lvl, x0 = h.xp / xpNeed(l0) || 0, x = Math.round(fightXp(foes, l0, heroStats(h).sab) * k / (1 + REPARTO * (hs.length - 1))), sube = gainXp(h, x), c = CLS[h.cls], e = sendaDe(h), entra = lv => lv > l0 && lv <= h.lvl;
+  const filas = hs.map(h => {
+    const l0 = h.lvl, x0 = h.xp / xpNeed(l0) || 0, x = Math.round(Math.min(fightXp(foes, l0, heroStats(h).sab) * k / (1 + REPARTO * ((junto ? junto.n : hs.length) - 1)), junto ? junto.tope * xpNeed(l0) : Infinity)), sube = gainXp(h, x), c = CLS[h.cls], e = sendaDe(h), entra = lv => lv > l0 && lv <= h.lvl;
     const nuevo = [...c.sp, ...(e ? e.sp : [])].filter(s => entra(s.lv)).map(s => ({ t: 'hechizo', s })); LV_TAL.forEach(lv => { if (entra(lv)) nuevo.push({ t: 'talento', lv }); }); if (entra(LV_SENDA)) nuevo.push({ t: 'senda' }); if (entra(LV_CUMBRE)) nuevo.push({ t: 'cumbre' });
     return { h, l0, x0, x, sube, nuevo };
   });
