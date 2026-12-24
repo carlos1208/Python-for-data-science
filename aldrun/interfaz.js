@@ -1,0 +1,76 @@
+// Interfaz: lo que comparten todas las pantallas. Avisos, fichas emergentes, telón, movimiento de personajes y lo que se dibuja encima del mundo.
+const $ = id => document.getElementById(id), pausa = ms => new Promise(ok => setTimeout(ok, ms));
+let modo = 'carga';   // carga · titulo · crear · mundo · previa (colocación) · lucha · fin
+let ocupado = false;  // hay algo animándose: no se aceptan órdenes
+const estrecho = () => innerWidth < 860, ritmo = () => [1, 1.15, 1.8, 2.8][G ? G.opt.spd : 1];
+
+// ---- Animaciones propias, al compás del bucle del juego ----
+const tareas = new Set(); // cada una recibe dt y devuelve true al acabar
+const suaviza = k => k * k * (3 - 2 * k), frena = k => 1 - (1 - k) ** 3;
+const tween = (d, f, e = suaviza) => new Promise(ok => { let t = 0; tareas.add(dt => { t += dt; const k = d > 0 ? Math.min(1, t / d) : 1; f(e(k), k); if (k >= 1) { ok(); return true; } }); });
+const dormir = s => tween(s, () => { }); // como pausa(), pero se para si el juego se para
+
+// ---- Personajes en el mundo ----
+const TOPE = Math.PI / 4;
+function encarna(u, rot = TOPE) { // le da cuerpo a una unidad en su casilla
+  const a = M3.mas(new Actor(lookDe(u))); if (u.owner && u.mob) a.g.scale.setScalar(.8); u.v = Object.assign(u.v || {}, { x: u.x, y: u.y, act: a, hp: u.hp, ox: 0, oz: 0 }); a.rot = a.ang = rot; a.g.position.set(u.x, 0, u.y); return a;
+}
+const desencarna = u => { if (u.v && u.v.act) { EF.burbuja(u, false); M3.menos(u.v.act); u.v.act = null; } };
+const mira_ = (u, x, y) => { const dx = x - u.v.x, dz = y - u.v.y; if (u.v.act && (Math.abs(dx) > .01 || Math.abs(dz) > .01)) u.v.act.rot = Math.atan2(dx, dz); };
+async function anda(u, camino, v = 5.2) { // recorre el camino casilla a casilla
+  const a = u.v.act; if (!a || !camino.length) return; a.base(camino.length > 2 || v > 5 ? 'run' : 'walk', .1); let paso = 0;
+  for (const c of camino) { const x0 = u.v.x, y0 = u.v.y; mira_(u, c.x, c.y); await tween(Math.hypot(c.x - x0, c.y - y0) / v, k => { u.v.x = x0 + (c.x - x0) * k; u.v.y = y0 + (c.y - y0) * k; }, k => k); if (paso++ % 2 === 0) { EF.polvo(u.v.x, u.v.y); suena('paso', .25); } }
+  if (u.v.act === a) a.base(u.v.reposo || 'idle', .15);
+}
+
+// ---- Avisos, preguntas y telón ----
+function aviso(h, cl = '') { const d = document.createElement('div'); d.className = cl; d.innerHTML = h; $('avisos').append(d); while ($('avisos').children.length > 4) $('avisos').firstChild.remove(); setTimeout(() => d.classList.add('fuera'), 2900); setTimeout(() => d.remove(), 3400); }
+let cartelT = 0; function cartel(h, cl = '', ms = 1300) { const c = $('cartel'); c.className = ''; void c.offsetWidth; c.innerHTML = h; c.className = 'sale ' + cl; clearTimeout(cartelT); cartelT = setTimeout(() => { c.className = ''; }, ms); }
+function pregunta(t, d, si = 'Aceptar', no = 'Cancelar') { return new Promise(ok => { const q = $('duda'); q.innerHTML = `<div class="marco"><h3>${t}</h3><p>${d}</p><div class="fila"><button class="bt" data-no>${no}</button><button class="bt oro" data-yes>${si}</button></div></div>`; q.hidden = false; q.onclick = e => { const y = e.target.closest('[data-yes]'); if (y || e.target.closest('[data-no]') || e.target === q) { q.hidden = true; suena('clic'); ok(!!y); } }; }); }
+async function telon(cierra_) { const t = $('telon'); if (cierra_) quitaFicha(); t.className = cierra_ ? 'cae' : ''; await pausa(cierra_ ? 430 : 260); }
+
+// ---- Fichas emergentes: cualquier elemento con data-tip="tipo:dato:dato" ----
+const TIP = {}; let anclaTip = null, tipT = 0;
+const fichaDe = e => { const [k, ...a] = e.dataset.tip.split(':'); try { return TIP[k] ? TIP[k](...a) : ''; } catch (err) { console.warn(err); return ''; } };
+function ponFicha(h, ancla) { // ancla: elemento o {x, y}
+  const f = $('fichilla'); if (!h) return quitaFicha(); if (f.dataset.h !== h) { f.innerHTML = h; f.dataset.h = h; } f.hidden = false;
+  const r = ancla.getBoundingClientRect ? ancla.getBoundingClientRect() : { left: ancla.x, right: ancla.x, top: ancla.y, bottom: ancla.y, width: 0 }, w = f.offsetWidth, a = f.offsetHeight, m = 8; let x = r.left + r.width / 2 - w / 2, y = r.top - a - 12;
+  if (y < m) { y = r.bottom + 12; if (y + a > innerHeight - m) { y = Math.max(m, Math.min(innerHeight - a - m, r.top + (r.bottom - r.top) / 2 - a / 2)); x = r.right + 12 + w < innerWidth ? r.right + 12 : r.left - w - 12; } } f.style.transform = `translate(${Math.round(Math.max(m, Math.min(innerWidth - w - m, x)))}px,${Math.round(y)}px)`;
+}
+function quitaFicha() { const f = $('fichilla'); if (!f.hidden) { f.hidden = true; f.dataset.h = ''; } anclaTip = null; }
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const t = e.target.closest && e.target.closest('[data-tip]'); if (t === anclaTip) return; anclaTip = t; if (t) ponFicha(fichaDe(t), t); else if (e.target.id !== 'cv') quitaFicha(); });
+document.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; clearTimeout(tipT); const t = e.target.closest && e.target.closest('[data-tip]'); quitaFicha(); if (t) { const x = e.clientX, y = e.clientY; tipT = setTimeout(() => { ponFicha(fichaDe(t), t); largo = 1; }, 360); t.addEventListener('pointermove', q => { if (Math.hypot(q.clientX - x, q.clientY - y) > 12) clearTimeout(tipT); }, { once: true }); } });
+let largo = 0; // una pulsación larga enseña la ficha y no cuenta como toque
+document.addEventListener('pointerup', () => clearTimeout(tipT)); document.addEventListener('click', e => { if (largo) { largo = 0; e.stopPropagation(); e.preventDefault(); } }, true); document.addEventListener('contextmenu', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); });
+TIP.txt = (...t) => `<div class="ficha"><p>${t.join(':')}</p></div>`;
+
+// ---- Lo que se dibuja encima del mundo: vidas, estados, nombres y números ----
+const OV = (() => {
+  let x, W = 1, H = 1, e = 1; const img = {}, num = [], FU = '"Alegreya Sans",sans-serif';
+  const lamina = g => { if (!img[g]) { img[g] = new Image(); img[g].src = LAMINAS[g].f; } return img[g]; };
+  function ico(g, k, px, py, t, borde = '#0b0e1a') { const q = casilla(g, k); if (!q) return; const [L, i] = q, im = lamina(g); x.fillStyle = borde; x.beginPath(); x.roundRect(px - 1.5, py - 1.5, t + 3, t + 3, 4); x.fill(); if (im.complete && im.naturalWidth) { const w = im.naturalWidth / L.c; x.drawImage(im, i % L.c * w + w * .06, (i / L.c | 0) * w + w * .06, w * .88, w * .88, px, py, t, t); } }
+  function texto(s, px, py, t, c, o = {}) { x.font = `${o.peso || 800} ${t}px ${FU}`; x.textAlign = o.al || 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.lineWidth = o.borde || Math.max(3, t * .2); x.strokeStyle = o.fondo || 'rgba(8,8,18,.92)'; x.strokeText(s, px, py); x.fillStyle = c; x.fillText(s, px, py); }
+  const alto = u => (u.v.act ? u.v.act.alto * u.v.act.g.scale.y : 1.5) + .22, pie = u => M3.pantalla(u.v.x + u.v.ox, 0, u.v.y + u.v.oz), copa = u => M3.pantalla(u.v.x + u.v.ox, alto(u), u.v.y + u.v.oz);
+  function barra(u, o = {}) { // vida, escudo, recurso y estados sobre la cabeza
+    const [px, py] = copa(u); if (px < -60 || px > W + 60) return; const w = u.boss ? 86 : 54, h = u.boss ? 9 : 7, x0 = Math.round(px - w / 2), y0 = Math.round(py - h), k = Math.max(0, Math.min(1, u.v.hp / u.mhp)), sh = F ? F.sum(u, 'sh') : 0; u.v.eco = u.v.eco === undefined ? k : u.v.eco + (k - u.v.eco) * (u.v.eco > k ? .06 : 1);
+    x.fillStyle = 'rgba(6,8,18,.9)'; x.beginPath(); x.roundRect(x0 - 2, y0 - 2, w + 4, h + 4, 4); x.fill(); if (u.v.eco > k + .004) { x.fillStyle = '#ffe9b0'; x.fillRect(x0, y0, w * u.v.eco, h); }
+    const g = x.createLinearGradient(0, y0, 0, y0 + h), c = u.side ? ['#ff8a72', '#c71f33'] : ['#a8f07a', '#2f9a45']; g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); x.fillStyle = g; x.fillRect(x0, y0, w * k, h); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(x0, y0, w * k, 1.5);
+    if (sh > 0) { const s = Math.min(1, sh / u.mhp); x.fillStyle = 'rgba(150,215,255,.92)'; x.fillRect(x0, y0 + h - 3, Math.max(4, w * s), 3); } x.strokeStyle = o.fuerte ? '#ffd76a' : 'rgba(255,214,130,.38)'; x.lineWidth = o.fuerte ? 1.6 : 1; x.beginPath(); x.roundRect(x0 - 2, y0 - 2, w + 4, h + 4, 4); x.stroke();
+    const l = mejorasVisibles(u).slice(0, 6), t = 15; let ix = px - (l.length * (t + 3) - 3) / 2; for (const b of l) { const E = b.s === 'est' ? EST[b.id] : null; ico('comun', E ? E.ico + '|' + E.c : INTERFAZ[b.s === 'dot' ? b.e : (MEJORAS[b.s] || [0, 'pow'])[1]].join('|'), ix, y0 - t - 5, t, mejoraMala(b) ? '#d1374a' : '#4f9e5a'); if (E && b.k > 1) texto(b.k, ix + t, y0 - 3, 11, '#fff', { al: 'right' }); ix += t + 3; }
+    if (o.nombre) texto(o.nombre, px, y0 - (l.length ? t + 12 : 7), 14, u.side ? '#ffc2b0' : '#d8f5c0');
+  }
+  return {
+    inicia() { x = $('ov').getContext('2d'); lamina('comun'); }, tamano(w, h) { W = w; H = h; e = Math.min(2, devicePixelRatio || 1); const c = $('ov'); c.width = w * e; c.height = h * e; },
+    limpia() { x.setTransform(e, 0, 0, e, 0, 0); x.clearRect(0, 0, W, H); }, barra, texto, ico, pie, copa, alto,
+    // Número o palabra que salta desde una unidad: o = { c color, t tamaño, g icono, crit, sub }
+    salta(u, s, o = {}) { const n = num.filter(q => q.u === u && q.t < .35).length; num.push({ u, s, o, t: -(o.w || 0) - n * .11, dx: o.palabra ? 0 : (Math.random() - .5) * 26, x: u.v.x, y: u.v.y, a: alto(u) }); },
+    numeros(dt) { for (let i = num.length - 1; i >= 0; i--) { const q = num[i], o = q.o, D = o.palabra ? 1.25 : 1.05; q.t += dt; if (q.t < 0) continue; if (q.t > D) { num.splice(i, 1); continue; } const k = q.t / D, [px, py] = M3.pantalla(q.u.v.act ? q.u.v.x : q.x, q.a, q.u.v.act ? q.u.v.y : q.y), t = o.t || 22, p = k < .12 ? .5 + k / .12 * .85 : k < .22 ? 1.35 - (k - .12) * 3.5 : 1, X = px + q.dx * frena(k), Y = py - 6 - frena(k) * (o.palabra ? 44 : 58); x.globalAlpha = k > .7 ? (1 - k) / .3 : 1; texto(q.s, X, Y, t * p, o.c || '#fff', { borde: t * .24 }); if (o.sub) texto(o.sub, X, Y - t * p * .82, t * .55, '#ffe08a'); } x.globalAlpha = 1; },
+    borra() { num.length = 0; }, get W() { return W; }, get H() { return H; },
+  };
+})();
+
+// ---- Piezas de HTML que se repiten ----
+const orbe = (v, m, cl = '') => `<div class="orbe ${cl}" style="--h:${Math.max(0, Math.min(100, v / m * 100)).toFixed(1)}%"><div class="liq"><i></i><i></i></div><b>${cifra(v)}</b><small>${cifra(m)}</small></div>`;
+const barraXp = h => h.lvl >= MAXLV ? 100 : h.xp / xpNeed(h.lvl) * 100;
+const boton = (t, atr, cl = '') => `<button class="bt ${cl}" ${atr}>${t}</button>`;
+const retratoAro = (u, cl = '', extra = '') => `<span class="aro ${cl}">${RETRATO.cara(u)}${extra}</span>`;

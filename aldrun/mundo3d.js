@@ -64,7 +64,7 @@ const M3 = (() => {
     sol = new T3.DirectionalLight(0xffffff, 3); hemi = new T3.HemisphereLight(0xffffff, 0x888888, 1); mundo.add(sol, sol.target, hemi); for (let i = 0; i < 2; i++) { const l = new T3.PointLight(0xffffff, 0, 9, 1.6); l.position.set(7, 2, 7); luces.push(l); mundo.add(l); }
     ponCalidad(calidad);
   }
-  function ponCalidad(c) { cal = c; const q = CAL[c]; sinPost = !q.post; DETALLE = c ? 2 : 1; ren.shadowMap.enabled = sol.castShadow = !!q.s; if (q.s) { sol.shadow.mapSize.set(q.s, q.s); sol.shadow.bias = -.0012; sol.shadow.normalBias = .03; sol.shadow.radius = 3; if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } } ren.toneMapping = sinPost ? T3.NeutralToneMapping : T3.NoToneMapping; ren.toneMappingExposure = 1; for (const k in RT) { RT[k].dispose(); delete RT[k]; } if (mapaAct) mapa(...mapaAct); if (W > 1) tamano(W, H, margen); }
+  function ponCalidad(c) { cal = c; const q = CAL[c]; sinPost = !q.post; DETALLE = c ? 2 : 1; ren.shadowMap.enabled = sol.castShadow = !!q.s; if (q.s) { sol.shadow.mapSize.set(q.s, q.s); sol.shadow.bias = -.0012; sol.shadow.normalBias = .03; sol.shadow.radius = 3; if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } } ren.toneMapping = T3.NeutralToneMapping; ren.toneMappingExposure = 1; for (const k in RT) { RT[k].dispose(); delete RT[k]; } if (mapaAct) mapa(...mapaAct); if (W > 1) tamano(W, H, margen); }
 
   // ---- Terreno ----
   // Función de altura del mapa: hoyos con orilla, lomas detrás, llano delante, lagos en las esquinas y caminos allanados
@@ -226,15 +226,19 @@ const M3 = (() => {
 
   // ---- Cámara ----
   const pd = new T3.Vector3(), mira = new T3.Vector3(), ESQ_ = [[-7.05, -10.6], [7.05, -10.6], [-7.05, 10.6], [7.05, 10.6]];
-  function coloca(d, foco) { const e = C.el, a = C.az; const [x, z] = aXZ(foco[0], foco[1]); mira.set(x, foco[2] || 0, z); const h = Math.cos(e) * d, [dx, dz] = [Math.sin(a) * h, Math.cos(a) * h]; const [ox, oz] = aXZ(foco[0] + dx, foco[1] + dz); cam.position.set(ox, (foco[2] || 0) + Math.sin(e) * d, oz); cam.lookAt(mira); cam.updateMatrixWorld(); }
+  function coloca(d, foco) { const e = C.el + ((cine.el ?? C.el) - C.el) * cine.k, a = C.az + (cine.az || 0) * cine.k; const [x, z] = aXZ(foco[0], foco[1]); mira.set(x, foco[2] || 0, z); const h = Math.cos(e) * d, [dx, dz] = [Math.sin(a) * h, Math.cos(a) * h]; const [ox, oz] = aXZ(foco[0] + dx, foco[1] + dz); cam.position.set(ox, (foco[2] || 0) + Math.sin(e) * d, oz); cam.lookAt(mira); cam.updateMatrixWorld(); }
   function tamano(w, h, m) { W = w; H = h; margen = m || margen; if (!ren) return; const q = CAL[cal]; dpr = Math.min(q.px, devicePixelRatio || 1); const tope = cal === 2 ? 3.4e6 : cal ? 1.5e6 : 9e5; if (w * h * dpr * dpr > tope) dpr = Math.sqrt(tope / w / h); ren.setPixelRatio(dpr); ren.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, 0, (margen[1] - margen[0]) / 2, w, h); cam.updateProjectionMatrix(); encuadra(); matAire.uniforms.esc.value = h * dpr * 1.9; }
   function encuadra() { // distancia mínima a la que cabe el tablero entre las barras
-    const av = H - margen[0] - margen[1], r = W / av; C.el = .6 + (1 - suave(.62, 1.45, r)) * .4; const az = C.az; C.az = 0; let lo = 8, hi = 90; for (let i = 0; i < 18; i++) { const d = (lo + hi) / 2; coloca(d, [0, 0]); const ok = ESQ_.every(([a, b]) => { const [x, z] = aXZ(a, b); pd.set(x, 0, z).project(cam); const px = (pd.x + 1) / 2 * W, py = (1 - pd.y) / 2 * H; return px > -W * .01 && px < W * 1.01 && py > margen[0] - 4 && py < H - margen[1] + 6; }); if (ok) hi = d; else lo = d; } C.d = hi; C.az = az; // centra en vertical
-    let f0 = -3, f1 = 3; for (let i = 0; i < 12; i++) { const f = (f0 + f1) / 2; coloca(C.d, [0, f]); const y = b => { const [x, z] = aXZ(0, b); return (1 - pd.set(x, 0, z).project(cam).y) / 2 * H; }; (y(-10.6) - margen[0] > H - margen[1] - y(10.6)) ? f0 = f : f1 = f; } C.fb = (f0 + f1) / 2; aplica(); }
-  const cine = { a: 0, b: 0, z: 1, y: 0, k: 0 }; // desvío de la cámara para planos cortos: k = peso
+    const ck = cine.k; cine.k = 0; const av = H - margen[0] - margen[1], r = W / av; C.el = .6 + (1 - suave(.62, 1.45, r)) * .4; const az = C.az; C.az = 0; let lo = 8, hi = 90; for (let i = 0; i < 18; i++) { const d = (lo + hi) / 2; coloca(d, [0, 0]); const ok = ESQ_.every(([a, b]) => { const [x, z] = aXZ(a, b); pd.set(x, 0, z).project(cam); const px = (pd.x + 1) / 2 * W, py = (1 - pd.y) / 2 * H; return px > -W * .01 && px < W * 1.01 && py > margen[0] - 4 && py < H - margen[1] + 6; }); if (ok) hi = d; else lo = d; } C.d = hi; C.az = az; // centra en vertical
+    let f0 = -3, f1 = 3; for (let i = 0; i < 12; i++) { const f = (f0 + f1) / 2; coloca(C.d, [0, f]); const y = b => { const [x, z] = aXZ(0, b); return (1 - pd.set(x, 0, z).project(cam).y) / 2 * H; }; (y(-10.6) - margen[0] > H - margen[1] - y(10.6)) ? f0 = f : f1 = f; } C.fb = (f0 + f1) / 2; cine.k = ck; aplica(); }
+  const cine = { a: 0, b: 0, z: 1, y: 0, el: null, az: 0, k: 0 }; // plano corto: centro (a, b), altura, acercamiento, elevación y giro; k = cuánto pesa
   function aplica() { const z = C.zoom * (1 + (cine.z - 1) * cine.k), t = C.sac ? C.sac * .09 : 0, la = 7 * (1 - 1 / z) * 1.1, lb = 10.6 * (1 - 1 / z) * 1.05; C.pa = lim(C.pa, -la, la); C.pb = lim(C.pb, -lb, lb); if (mundo.fog) { mundo.fog.near = C.d / z + P.niebla[1]; mundo.fog.far = C.d / z + P.niebla[2]; } coloca(C.d / z, [C.pa * (1 - cine.k) + cine.a * cine.k + (Math.random() - .5) * t, (C.fb || 0) * (1 / z) * (1 - cine.k) + C.pb * (1 - cine.k) + cine.b * cine.k + (Math.random() - .5) * t, cine.y * cine.k]); }
   const rayo = new T3.Raycaster(), pl0 = new T3.Plane(new T3.Vector3(0, 1, 0), 0), pun = new T3.Vector2(), hit = new T3.Vector3();
   const suelo3 = (px, py) => { pun.set(px / W * 2 - 1, 1 - py / H * 2); rayo.setFromCamera(pun, cam); return rayo.ray.intersectPlane(pl0, hit); };
+  // Zoom y arrastre con el ratón o los dedos: el punto señalado no se mueve de sitio
+  const ejes = (px, py) => { const h = suelo3(px, py); return h ? [(h.x - h.z) * Math.SQRT1_2, (h.x + h.z) * Math.SQRT1_2] : [0, 0]; };
+  function arrastra(px0, py0, px1, py1) { const [a0, b0] = ejes(px0, py0), [a1, b1] = ejes(px1, py1); C.pa += a0 - a1; C.pb += b0 - b1; aplica(); }
+  function acerca(f, px = W / 2, py = H / 2) { const [a0, b0] = ejes(px, py); C.zoom = lim(C.zoom * f, 1, 2.6); aplica(); const [a1, b1] = ejes(px, py); C.pa += a0 - a1; C.pb += b0 - b1; aplica(); }
   const pantalla = (x, y, z) => { pd.set(x, y, z).project(cam); return [(pd.x + 1) / 2 * W, (1 - pd.y) / 2 * H, pd.z]; };
 
   // ---- Acabado: brillo, profundidad de campo, viñeta y color ----
@@ -278,5 +282,5 @@ const M3 = (() => {
     if (cal === 1) { sol.shadow.autoUpdate = false; if (par++ % 2 === 0) sol.shadow.needsUpdate = true; } else sol.shadow.autoUpdate = true; final(mundo, cam); nm = 0;
   }
   const cadaCuadro = [];
-  return { inicia, ponCalidad, mapa, tamano, cuadro, marca, pantalla, suelo3, aplica, actores, mundo, cam, C, cine, estado, cadaCuadro, rejilla, luces, comp, final, get ren() { return ren; }, get calidad() { return cal; }, get sinPost() { return sinPost; }, get P() { return P; }, piezaDe: n => piezaDe(n, 0, P.est + '-'), v3, tRuido: () => tRuido, sacude: k => { C.sac = Math.max(C.sac, k); }, mas: a => { actores.add(a); mundo.add(a.g); return a; }, menos: a => { actores.delete(a); a.libera(); } };
+  return { inicia, ponCalidad, mapa, tamano, arrastra, acerca, cuadro, marca, pantalla, suelo3, aplica, actores, mundo, cam, C, cine, estado, cadaCuadro, rejilla, luces, comp, final, get ren() { return ren; }, get calidad() { return cal; }, get sinPost() { return sinPost; }, get P() { return P; }, piezaDe: n => piezaDe(n, 0, P.est + '-'), v3, tRuido: () => tRuido, sacude: k => { C.sac = Math.max(C.sac, k); }, mas: a => { actores.add(a); mundo.add(a.g); return a; }, menos: a => { actores.delete(a); a.libera(); } };
 })();

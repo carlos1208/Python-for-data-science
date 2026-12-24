@@ -17,7 +17,7 @@ function validaHeroe(h) {
   n.skin = aColor(h.skin, '#f2c39b'); n.lvl = entre(aNum(h.lvl, 1) | 0, 1, MAXLV); n.xp = Math.max(0, aNum(h.xp)); n.pts = Math.max(0, aNum(h.pts) | 0);
   for (const k in n.base) n.base[k] = Math.max(0, aNum(h.base && h.base[k]) | 0);
   for (const s in SLOTS) { const i = okObjeto(h.eq && h.eq[s]); if (i && i.s === s) n.eq[s] = i; }
-  n.esp = entre(aNum(h.esp) | 0, 0, 2);
+  n.esp = entre(aNum(h.esp) | 0, 0, 2); if (h.ele) n.ele = 1; // ele: ya eligió senda a conciencia
   // las partidas anteriores a los talentos reciben los recomendados de su senda
   n.tal = Array.isArray(h.tal) ? Array.from({ length: 6 }, (_, i) => [0, 1, 2].includes(h.tal[i]) ? h.tal[i] : null) : CLS[h.cls].esp[n.esp].tal.slice();
   return n;
@@ -58,7 +58,7 @@ function mejorEquipo(h) { // equipa lo mejor de la bolsa; devuelve cuántas piez
 }
 const hayMejor = h => { const w = pesos(h); return G.inv.some(x => TIERS[x.t] <= h.lvl && valorObjeto(x, w) > (h.eq[x.s] ? valorObjeto(h.eq[x.s], w) : 0) + .01); };
 const reiniciaPuntos = h => { for (const k in h.base) h.base[k] = 0; h.pts = (h.lvl - 1) * 5; };
-const eligeSenda = (h, i, talentos) => { h.esp = i; if (talentos) h.tal = CLS[h.cls].esp[i].tal.slice(); };
+const eligeSenda = (h, i, talentos) => { h.esp = i; h.ele = 1; if (talentos) h.tal = CLS[h.cls].esp[i].tal.slice(); };
 // De un toque: puntos, talentos y equipo según la senda elegida
 function armadoRecomendado(h) { reiniciaPuntos(h); autoStats(h); const e = sendaDe(h); if (e) h.tal = e.tal.slice(); return mejorEquipo(h); }
 const talentosPorElegir = h => talentosDe(h).filter(t => t.abierto && t.sel < 0).length;

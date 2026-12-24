@@ -1,0 +1,107 @@
+// Lucha: une el motor de combate con el mundo 3D. Colocación, turnos, apuntado, animación de los sucesos y recompensas.
+let F = null, LU = null; // F = combate del motor; LU = lo que añade la pantalla: { foes, reto, r, sala, dif, auto, hz, alc, casillas, u }
+const TECLAS = '1234567890qwe', miTurno = () => modo === 'lucha' && !ocupado && F && !F.over && F.cur && F.cur.hero && F.cur.side === 0;
+const PERFIL = [1.75, -.2]; // hacia dónde mira cada bando al empezar
+
+async function empiezaLucha(foes, o = {}) {
+  ocupado = true; cierra(1); suena('cuerno'); await telon(1); await cargaRegion(o.r ?? G.r); vacia(); if (o.sala) escenario(o.r, 0, 0, o.sala); M3.C.zoom = 1; M3.C.pa = M3.C.pb = 0;
+  F = new Fight(mapa, tropa(grupo()), foes); LU = { r: G.r, sala: 0, dif: 0, ...o, foes, reto: CHALLENGES[Math.random() * CHALLENGES.length | 0], auto: 0, hz: null, alc: null, u: F.units[0], jefe: foes.find(u => u.boss) };
+  for (const u of F.units) { encarna(u, PERFIL[u.side]); u.v.reposo = 'combat'; u.v.act.base('combat', 0); } $('diario').innerHTML = ''; modo = 'previa'; pintaHud(); ponMusica(LU.jefe ? 'jefe' : 'lucha', LU.r); await telon(0);
+  if (LU.jefe) { cartel(`<small>${o.dif ? 'Mazmorra ' + DIFICULTAD[o.dif].n.toLowerCase() : 'Jefe de mazmorra'}</small>${LU.jefe.name}`, 'jefe', 2600); suena('jefe'); const v = LU.jefe.v; await enfoca({ a: (v.x - v.y) * Math.SQRT1_2, b: (v.x + v.y) * Math.SQRT1_2 - .6, z: 2.3, y: 1, el: .3 }, 1, 1); v.act.una('cast'); M3.sacude(.7); await dormir(1.1); await enfoca(null, .8); } else cartel('Coloca a tu grupo');
+  ocupado = false; aConsejo('coloca');
+}
+async function comienza() { if (modo !== 'previa' || ocupado) return; ocupado = true; modo = 'lucha'; for (const u of F.units) { u.v.x = u.x; u.v.y = u.y; } suena('confirma'); const e = F.start(); pintaHud(); cartel('¡A luchar!', 'oro', 900); await dormir(.5); await juega(e); aConsejo('hechizo'); turno(); }
+
+// ---- Turnos ----
+async function turno() {
+  if (!F || modo !== 'lucha') return; if (F.over) return acaba(); const u = F.cur; LU.hz = null; LU.alc = LU.casillas = null; if (u.hero) LU.u = u;
+  if (u.hero && u.side === 0 && !LU.auto) { ocupado = false; calcula(); refresca(); return; }
+  ocupado = true; refresca(); const mio = F; await dormir(.12); for (let n = 0; n < 40 && !F.over && !u.dead; n++) { const e = F.auto(u); if (!e) break; await juega(e); if (F !== mio) return; if (u.hero && u.side === 0 && !LU.auto) return turno(); await dormir(.07); } if (F.over) return acaba(); await pasa();
+}
+async function pasa() { ocupado = true; LU.hz = LU.alc = LU.casillas = null; foco = null; F.next(); await juega(F.take()); await dormir(.1); turno(); }
+const finDeTurno = () => { if (miTurno()) { suena('clic'); pasa(); } };
+function calcula() { // casillas a las que puede ir o lanzar quien juega
+  const u = F.cur, sp = LU.hz; LU.alc = sp ? null : F.reach(u); LU.casillas = sp ? CELLS.filter(c => F.inRange(u, sp, c.x, c.y)).map(c => ({ ...c, ok: F.canCast(u, sp, c.x, c.y) })) : null; LU.vista = null;
+}
+function eligeHechizo(i) {
+  if (!miTurno()) return; const u = F.cur, sp = u.spells[i]; if (!sp) return; if (LU.hz === sp) { LU.hz = null; suena('clic'); } else { const no = porQueNo(u, sp); if (no) { aviso(no, 'mal'); suena('no'); return; } LU.hz = sp; suena('elige'); if (!F.range(u, sp)) aConsejo('propio'); } calcula(); refresca();
+}
+function porQueNo(u, sp) { // motivo por el que no se puede lanzar ahora, o ''
+  const r = CLS[u.cls].rec, n = sp.gasta || (sp.todo ? sp.min ?? 1 : 0); if (u.cds[sp.n] > 0) return `Recargando: ${turnos(u.cds[sp.n])}.`; if (u.pa < F.ap(u, sp)) return `Faltan PA: cuesta ${F.ap(u, sp)}.`; if (sp.pt && (u.uses[sp.n] || 0) >= sp.pt) return 'Ya no puedes repetirlo en este turno.'; if (u.rec < n) return `Necesitas ${n} de ${r.n}.`; if (!F.usable(u, sp)) return sp.fx.some(f => f.k === 'sum') ? 'No puedes tener más invocaciones a la vez.' : 'Todavía no se cumple su condición.'; return '';
+}
+async function trasActuar(u, sp) {
+  if (!F) return; if (F.over) return acaba(); if (u.dead || F.cur !== u) return pasa(); if (LU.auto) return turno(); ocupado = false; LU.hz = sp && F.usable(u, sp) ? sp : null; calcula(); refresca(); apunta();
+}
+async function mueveA(n) { const u = F.cur, c = pathTo(n); if (!c.length) return; ocupado = true; LU.alc = null; foco = null; const e = F.move(u, c); await juega(e); trasActuar(u); }
+async function lanza(sp, x, y) { const u = F.cur; ocupado = true; LU.hz = LU.casillas = null; foco = null; quitaFicha(); const e = F.cast(u, sp, x, y); refresca(); await juega(e); trasActuar(u, sp); }
+function ponAuto() { if (!LU) return; LU.auto = LU.auto ? 0 : 1; suena('clic'); aviso(LU.auto ? 'Combate automático' : 'Vuelves a tener el mando'); if (LU.auto && miTurno()) turno(); else refresca(); }
+async function huye() { if (!F || F.over || modo === 'fin') return; if (!await pregunta('¿Abandonar el combate?', 'Volverás al campamento sin recompensas.', 'Abandonar', 'Seguir luchando')) return; if (!F || F.over || modo === 'fin') return; F.over = { win: false, huida: 1 }; if (!ocupado) acaba(); }
+
+// ---- Animación de lo que cuenta el motor ----
+const nombreDe = u => `<b class="${u.side ? 'ene' : 'ali'}">${escapa(u.name)}</b>`;
+function diario(h) { const d = $('diario'), p = document.createElement('p'); p.innerHTML = h; d.append(p); while (d.children.length > 60) d.firstChild.remove(); d.scrollTop = 1e6; }
+const RITMO = { dmg: .07, heal: .07, shield: .06, buff: .09, est: .07, txt: .08, miss: .1, stun: .3 };
+async function juega(l) {
+  const f = F; for (let i = 0; i < l.length; i++) {
+    if (F !== f) return; const e = l[i], u = e.u, sig = l[i + 1];
+    if (e.t === 'move') { suena('paso', .3); await anda(u, e.path, 5.6); }
+    else if (e.t === 'cast') { u.v.x = u.x; u.v.y = u.y; if (e.x !== u.x || e.y !== u.y) mira_(u, e.x, e.y); if (!u.hero) OV.salta(u, e.sp.n, { palabra: 1, c: '#fff0c0', t: 17 }); diario(`${nombreDe(u)} lanza <i>${e.sp.n}</i>`); LU.ult = EF.receta(e.sp, u); suenaHechizo(e.sp, u); await EF.lanza(u, e.sp, e.x, e.y, e.cells); }
+    else if (e.t === 'dmg') { u.v.hp = e.hp; const c = ELS[e.e] ? claro(ELS[e.e].c, .25) : '#ffb0a0'; if (e.v || !e.abs) OV.salta(u, '−' + cifra(e.v), { c, t: e.crit ? 34 : e.sec ? 18 : 25, sub: e.crit ? '¡Crítico!' : '' }); if (e.abs) OV.salta(u, `(${cifra(e.abs)})`, { c: '#9fd8ff', t: 18 }); if (e.dot) EF.veneno(u); if (!e.propio) EF.golpeado(u, e.e, e.crit); suena(e.crit ? 'critico' : e.sec ? 'roce' : 'golpe', e.sec ? .4 : .8); diario(`${nombreDe(u)} pierde <b style="color:${c}">${cifra(e.v)}</b>${e.abs ? ` <span class="sh">(${cifra(e.abs)} al escudo)</span>` : ''}${e.crit ? ' ¡crítico!' : ''}`); }
+    else if (e.t === 'heal') { u.v.hp = e.hp; OV.salta(u, '+' + cifra(e.v), { c: '#9cf58a', t: e.crit ? 32 : 24 }); EF.curado(u); suena('cura', .6); diario(`${nombreDe(u)} recupera <b class="ali">${cifra(e.v)}</b>`); }
+    else if (e.t === 'shield') { OV.salta(u, '+' + cifra(e.v), { c: '#a8dcff', t: 21 }); suena('escudo', .6); diario(`${nombreDe(u)} gana ${cifra(e.v)} de escudo`); }
+    else if (e.t === 'buff') { if (!['temple', 'sh'].includes(e.b.s) && !(e.b.s === 'firme' && e.b.t > 90)) { const m = mejoraMala(e.b); OV.salta(u, e.b.s === 'dot' ? e.b.n : textoMejora(e.b.s, e.b.v), { palabra: 1, c: m ? '#ffab8c' : '#ffe08a', t: 16 }); if (e.b.t) EF.mejora(u, m); if (e.b.t) suena(m ? 'mal' : 'bien', .5); } else continue; }
+    else if (e.t === 'est') { const E = EST[e.id]; if (E.oculto || e.n <= 0) continue; OV.salta(u, E.n + (e.k > 1 ? ' ×' + e.k : ''), { palabra: 1, c: claro(E.c, .2), t: 16 }); if (l.filter(q => q.t === 'est' && q.u === u).length < 3) EF.mejora(u, E.malo); suena(E.malo ? 'mal' : 'bien', .4); }
+    else if (e.t === 'push') { const { x: x0, y: y0 } = e.from; suena('empuje', .7); EF.polvo(x0, y0); await tween(.09 + .06 * dist(e.from, u), k => { u.v.x = x0 + (u.x - x0) * k; u.v.y = y0 + (u.y - y0) * k; }, frena); EF.polvo(u.x, u.y); continue; }
+    else if (e.t === 'tp') { const { x: x0, y: y0 } = e.from, arco = LU.ult && LU.ult[0] === 'salto' && !/som|tie|luz/.test(LU.ult[1]), x1 = u.x, y1 = u.y; if (arco) { mira_(u, x1, y1); await tween(.42, k => { u.v.x = x0 + (x1 - x0) * k; u.v.y = y0 + (y1 - y0) * k; u.v.oy = Math.sin(k * Math.PI) * 1.9; }, k => k); u.v.oy = 0; EF.onda(x1, y1, LU.ult[1], 1.6, .4); EF.polvo(x1, y1); M3.sacude(.35); suena('caida', .8); } else { EF.desaparece(u); suena('parpadeo', .6); await dormir(.1); u.v.x = x1; u.v.y = y1; EF.aparece(u); await dormir(.1); } continue; }
+    else if (e.t === 'summon') { encarna(u, PERFIL[u.side]); u.v.reposo = 'combat'; u.v.act.base('combat', 0); EF.llega(u); suena('invoca', .8); const g = u.v.act.g, s = g.scale.y; pintaTurnos(); await tween(.3, k => g.scale.setScalar(s * Math.max(.01, k)), frena); diario(`Aparece ${nombreDe(u)}`); continue; }
+    else if (e.t === 'boom') { const x = e.x, y = e.y, el = e.e && EF.COL[e.e] ? e.e : 'luz'; EF.estallido(x, y, el, .8 + (e.n || 0) * .6, .9); M3.sacude(.35); suena('explosion', .7); await dormir(.12); continue; }
+    else if (e.t === 'die') muere(u);
+    else if (e.t === 'revive') { desencarna(u); encarna(u, PERFIL[u.side]); u.v.reposo = 'combat'; EF.llega(u); suena('revive'); OV.salta(u, '¡En pie!', { palabra: 1, c: '#fff3b0', t: 22 }); diario(`${nombreDe(u)} vuelve a levantarse`); await dormir(.3); continue; }
+    else if (e.t === 'turn') { if (u.hero && u.side === 0) { LU.u = u; if (F.units.filter(q => q.hero).length > 1 || F.round === 1) cartel(`<small>Turno de</small>${escapa(u.name)}`, '', 850); suena('turno', .5); } refresca(); if (sig && sig.t !== 'turn') await dormir(.1); continue; }
+    else if (e.t === 'miss') { OV.salta(u, 'Esquiva', { palabra: 1, c: '#e8f6ff', t: 19 }); suena('aire', .5); const a = u.v.act; if (a) tween(.3, k => { u.v.ox = Math.sin(k * Math.PI) * .3; u.v.oz = -u.v.ox; }, k => k); }
+    else if (e.t === 'stun') OV.salta(u, 'Aturdido', { palabra: 1, c: '#ffe36b', t: 20 }); else if (e.t === 'txt') OV.salta(u, e.s, { palabra: 1, c: e.c, t: 18 }); else if (e.t === 'rec') { if (u === LU.u) pintaRecurso(e.n > 0); continue; } else continue;
+    if (sig && RITMO[e.t]) await dormir(RITMO[e.t]);
+  }
+  for (const u of F.units) if (!u.dead && u.v.act) { u.v.hp = u.hp; u.v.x = u.x; u.v.y = u.y; } refresca(); await dormir(l.some(e => e.t === 'cast' || e.t === 'dmg') ? .24 : .04);
+}
+function muere(u) { const a = u.v.act; u.v.hp = 0; diario(`${nombreDe(u)} cae`); suena(u.boss ? 'cae_jefe' : 'muerte', .8); if (!a) return; EF.burbuja(u, false); u.v.bur = 0; a.una('death', { queda: 1, f: .06, v: 1.2 }); EF.muere(u); u.v.fin = 1; tween(u.boss ? 1.6 : .75, () => { }).then(() => tween(.45, k => { a.u.uAlfa.value = 1 - k; })).then(() => { if (u.v.act === a) u.v.act = null; if (M3.actores.has(a)) M3.menos(a); }); }
+
+// ---- Apuntar y pulsar ----
+let ultPX = 0, ultPY = 0, ultTactil = 0;
+function apunta(px = ultPX, py = ultPY) { // actualiza el foco: { x, y, u, n (nodo del camino) }
+  ultPX = px; ultPY = py; if (!F) return; const vivos = F.units.filter(u => !u.dead); let u = cuerpoEn(px, py, vivos), c = u ? { x: u.x, y: u.y } : casillaEn(px, py); if (!c || !inGrid(c.x, c.y)) { foco = null; return; }
+  if (u && LU.hz && !(LU.casillas || []).some(q => q.ok && q.x === u.x && q.y === u.y)) { const d = casillaEn(px, py); if (d && (LU.casillas || []).some(q => q.ok && q.x === d.x && q.y === d.y)) { c = d; u = null; } } // con un hechizo en la mano, manda la casilla válida
+  u = u || F.at(c.x, c.y); if (foco && foco.x === c.x && foco.y === c.y && foco.u === u) return; foco = { t: 'casilla', x: c.x, y: c.y, u, n: LU.alc && LU.alc.get(K(c.x, c.y)) }; LU.vista = null;
+  if (LU.hz && miTurno() && LU.casillas) { const q = LU.casillas.find(q => q.x === c.x && q.y === c.y); if (q && q.ok) LU.vista = { cells: areaCells(LU.hz.a, c.x, c.y, F.cur), pre: F.preve(F.cur, LU.hz, c.x, c.y) }; } if (u && !LU.hz && u !== F.cur) foco.anda = bfs(u, (x, y) => F.solid(x, y) || !!F.at(x, y), u.side || !u.v ? u.mpm : u.pm ?? u.mpm);
+}
+function clicLucha(px, py) {
+  foco = null; apunta(px, py); if (!foco) { if (LU.hz) { LU.hz = null; calcula(); refresca(); } return; } const { x, y, u } = foco;
+  if (modo === 'previa') { if (ocupado) return; const h = LU.u; if (u && u.side === 0) { LU.u = u; suena('clic'); refresca(); } else if (!u && F.starts[0].some(c => c.x === x && c.y === y)) { h.x = h.v.x = x; h.y = h.v.y = y; EF.polvo(x, y); suena('paso', .6); } return; }
+  if (!miTurno()) return; const h = F.cur, sp = LU.hz;
+  if (sp) { if (F.canCast(h, sp, x, y)) return void lanza(sp, x, y); if (u || F.inRange(h, sp, x, y)) { aviso(!F.inRange(h, sp, x, y) ? 'Fuera de alcance' : sp.free && F.at(x, y) ? 'Necesita una casilla libre' : 'Sin línea de visión', 'mal'); suena('no'); } else { LU.hz = null; calcula(); refresca(); } return; }
+  const n = LU.alc && LU.alc.get(K(x, y)); if (n && n.d) mueveA(n); else if (u && u !== h) ponFicha(fichaUnidad(u, F), { x: px, y: py - 30 });
+}
+function marcasLucha() {
+  if (modo === 'previa') { for (const c of F.starts[0]) M3.marca(0, c.x, c.y, '#46a6ff', .95); for (const c of F.starts[1]) M3.marca(0, c.x, c.y, '#ff5468', .5); }
+  for (const z of F.zones) { if (z.z === 'trap' && z.owner.side) continue; const c = z.e === 'vida' ? '#8df58a' : z.e && ELS[z.e] ? ELS[z.e].c : '#c9a8ff'; if (z.z === 'glyph') { M3.marca(5, z.x, z.y, c, .8, .62 + z.n * .86, 0, z.owner.side); for (const q of areaCells(['c', z.n], z.x, z.y)) if (!F.solid(q.x, q.y)) M3.marca(0, q.x, q.y, c, .26); } else { M3.marca(5, z.x, z.y, '#ffb84a', .85, .46); if (z.n) for (const q of areaCells(['c', z.n], z.x, z.y)) if (!F.solid(q.x, q.y)) M3.marca(0, q.x, q.y, '#ffb84a', .16); } }
+  const cur = modo === 'lucha' ? F.cur : LU.u; for (const u of F.units) if (!u.dead && u.v.act && !u.v.fin) { const yo = u === cur; M3.marca(2, u.v.x + u.v.ox, u.v.y + u.v.oz, u.side ? '#ff4a5e' : u.owner ? '#7fe0c0' : '#58b4ff', yo ? 1 : .75, u.boss ? .72 : .5, 0, yo ? 1 : 0); }
+  if (!miTurno()) return; if (LU.hz && LU.casillas) { for (const c of LU.casillas) M3.marca(0, c.x, c.y, c.ok ? '#3f9dff' : '#8fa4c8', c.ok ? 1 : .22); if (LU.vista) { const mal = LU.vista.pre.some(q => q.max) || LU.hz.fx.some(contra), c = mal ? '#ff5a3c' : '#7ff07a'; for (const q of LU.vista.cells) if (!F.solid(q.x, q.y)) M3.marca(1, q.x, q.y, c, 1); } else if (foco) M3.marca(0, foco.x, foco.y, '#ffffff', .35); }
+  else if (LU.alc) { for (const n of LU.alc.values()) if (n.d) M3.marca(0, n.x, n.y, '#5fe06a', foco && foco.anda ? .25 : .62); if (foco && foco.n && foco.n.d) { const p = pathTo(foco.n); p.forEach((c, i) => M3.marca(i === p.length - 1 ? 1 : 4, c.x, c.y, '#d6ffb0', 1, i === p.length - 1 ? .5 : .34)); } if (foco && foco.anda) for (const n of foco.anda.values()) if (n.d) M3.marca(0, n.x, n.y, '#ff9a4a', .6); }
+}
+function rotulosLucha() {
+  const cur = modo === 'lucha' ? F.cur : LU.u, l = F.units.filter(u => u.v && u.v.act && !u.v.fin).sort((a, b) => a.v.x + a.v.y - b.v.x - b.v.y); for (const u of l) OV.barra(u, { fuerte: u === cur, nombre: foco && foco.u === u || u.boss ? u.name : '' });
+  if (LU.vista) for (const q of LU.vista.pre) { const [x, y] = OV.copa(q.w), Y = y - 34; let k = 0; if (q.max) { OV.texto(`${cifra(q.min)}–${cifra(q.max)}`, x + (q.puede ? 12 : 0), Y, 21, q.mata ? '#ffdf5a' : '#ffb3a0'); if (q.puede) OV.ico('comun', 'skull-crossed-bones|san', x - 62, Y - 18, 22, q.mata ? '#ffdf5a' : '#6a2030'); k++; } if (q.cura) OV.texto('+' + cifra(q.cura), x, Y - 24 * k++, 20, '#a6ff94'); if (q.escudo) OV.texto(`+${cifra(q.escudo)} escudo`, x, Y - 24 * k++, 17, '#a8dcff'); }
+}
+
+// ---- Final ----
+async function acaba() {
+  if (modo === 'fin') return; modo = 'fin'; ocupado = true; LU.hz = LU.alc = LU.casillas = null; foco = null; quitaFicha(); refresca(); const win = F.over.win, hs = F.units.filter(u => u.hero); ponMusica(win ? 'victoria' : 'derrota');
+  cartel(win ? '¡Victoria!' : 'Derrota', win ? 'oro' : 'jefe', 1900); if (win) for (const u of hs) if (u.v.act && !u.dead) { u.v.act.base('idle'); u.v.act.una('cheer', { v: .9 }); u.v.act.rot = TOPE; }
+  const reto = win && cumpleReto(LU.reto.id, F, hs), premio = win ? cobra(LU.foes, { reto, dif: LU.dif }) : null; if (!win) { G.mx = G.my = 1; G.x = 8; G.y = 10; } guarda(); await dormir(win ? 1.5 : 1.2); if (premio) for (const f of premio.filas) if (f.sube) { const u = hs.find(u => u.hero === f.h); if (u && u.v.act) EF.subeNivel(u.v); } if (premio && premio.filas.some(f => f.sube)) { suena('nivel'); await dormir(.9); }
+  ocupado = false; abre('fin', { win, premio, reto, hs, lu: LU, rondas: F.round });
+}
+async function trasLucha() { // al cerrar la ventana de recompensas
+  const { sala, r, dif } = LU, win = F.over.win; cierra(1); if (win && sala && sala < 3) return empiezaLucha(enemigosSala(r, sala + 1, dif), { r, dif, sala: sala + 1 });
+  const id = 'f' + r, cuenta = win && sala === 3 && !G.visto[id]; if (cuenta) G.visto[id] = 1; await llega(); if (cuenta) relato(r, 1); else if (win) pideSenda();
+}
+const entraMazmorra = (r, dif) => empiezaLucha(enemigosSala(r, 1, dif), { r, dif, sala: 1 });

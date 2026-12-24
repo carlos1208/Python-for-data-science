@@ -126,7 +126,12 @@ const VECINOS = {
   portal: VECINO([...CUERPO('Mage'), 'Mage_Head', 'Mage_Hat', 'Mage_Cape'], pon(pon(pon({ 86: '#8fe8ff' }, TELA, '#4a5fc0'), ADORNO, '#c9a8ff'), PELO, '#e9e6ea'), { key: 'v-portal', extra: a => empuna(a, suelta(a, '2H_Staff'), giro(.1, 0, .2)) }),
   mazmorra: ESQ('Skeleton_Rogue', { 146: '#5a3f7a', 159: '#c8ff6a' }, ['Skeleton_Rogue_Hood', 'Skeleton_Rogue_Cape'], { alt: { idle: 'idle' } }),
 };
-function lookDe(u) { if (u.k && VECINOS[u.k]) return VECINOS[u.k]; if (u.sum) return ALIADOS[u.sum]; if (u.mob) return BICHOS[u.mob]; return lookHeroe(u.hero || u); }
+// Aspecto de cualquier unidad: vecino, invocación (un aliado, un monstruo o la copia de quien la llama), monstruo o héroe
+function lookDe(u) {
+  if (u.k && VECINOS[u.k]) return VECINOS[u.k]; const l = u.look || u.sum;
+  if (l) return l === 'copia' ? { ...lookHeroe(u.owner.hero), rim: 2.6 } : ALIADOS[l] || BICHOS[l] || ALIADOS.lobo;
+  return u.mob ? BICHOS[u.mob] : lookHeroe(u.hero || u);
+}
 // Paquetes de modelos que necesita cada región
 const PAQ = [0, 0, 1, 1, 1, 2, 2, 3, 3, 3], EXTRA = { 5: [2], 7: [2, 3], 8: [2, 3], 9: [1, 2, 3], 3: [1, 0], 2: [1, 0], 4: [1] };
 const paquetesDe = r => [...new Set([PAQ[r], ...(EXTRA[r] || [])])].map(n => 'bichos' + n);

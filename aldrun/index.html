@@ -3,38 +3,68 @@
 <head>
 <meta charset="utf-8">
 <title>Crónicas de Aldrún</title>
-<meta name="claude:search" content="Juego de rol táctico por turnos en español, de estilo parecido a Dofus. Se crea un héroe entre diez clases, se exploran diez regiones isométricas y se combate en una cuadrícula con puntos de acción y de movimiento. Tiene equipo, forja, misiones, mazmorras con jefe, grupo de hasta tres héroes y progresión hasta el nivel 200. Dibujos vectoriales coloridos.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="Juego de rol táctico por turnos en 3D y en español, de estilo parecido a Dofus. Se crea un héroe entre diez clases con tres sendas cada una (daño, tanque, sanador o apoyo), se eligen talentos, se exploran diez regiones y se combate en una cuadrícula con puntos de acción y de movimiento. Tiene equipo, forja, misiones, mazmorras en tres dificultades, grupo de hasta tres héroes y progresión hasta el nivel 200.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="cv" aria-label="Tablero de juego"></canvas>
-
-<section id="title">
-  <h1>Crónicas de Aldrún</h1>
-  <p>Diez clases, diez regiones y doscientos niveles de combate táctico por turnos.</p>
-  <div id="titlebtns"></div>
-  <small id="cloudmsg"></small>
-</section>
+<canvas id="cv" aria-label="Mundo de Aldrún"></canvas>
+<canvas id="ov" aria-hidden="true"></canvas>
 
 <div id="hud" hidden>
-  <header id="top">
-    <div id="place"><b id="pname"></b><span id="psub"></span></div>
-    <div id="line" aria-label="Orden de turnos"></div>
-    <div id="mini" aria-label="Mapa de la región"></div>
-  </header>
-  <div id="chal" hidden></div>
-  <footer id="bar"></footer>
+  <div id="lugar"><b id="pname"></b><span id="psub"></span></div>
+  <div id="turnos" aria-label="Orden de turnos"></div>
+  <div id="mapita" aria-label="Mapa de la región"></div>
+  <div id="tropa" aria-label="Grupo"></div>
+  <div id="lado"><div id="reto"></div><div id="diario" aria-label="Registro del combate"></div></div>
+  <footer id="muelle"></footer>
 </div>
+<div id="cartel" aria-live="polite"></div>
 
-<div id="tip" hidden></div>
-<div id="toasts" role="status"></div>
-<div id="veil" hidden><div id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle"><header><h2 id="ptitle"></h2><button id="pclose" aria-label="Cerrar">×</button></header><div id="pbody"></div></div></div>
+<section id="portada" hidden></section>
+<section id="crear" hidden></section>
 
+<div id="velo" hidden><div id="ventana" role="dialog" aria-modal="true" aria-labelledby="ptitle"><div id="ptop"><h2 id="ptitle"></h2></div><nav id="pestanas"></nav><button id="pclose" aria-label="Cerrar">×</button><div id="pbody"></div></div></div>
+<div id="duda" hidden></div>
+<div id="fichilla" hidden></div>
+<div id="avisos" role="status"></div>
+<div id="telon"><i></i><i></i><b></b></div>
+<div id="carga"><h1>Crónicas de Aldrún</h1><div><i></i></div><p>Despertando al mundo…</p></div>
+
+<script src="lib/three.js"></script>
+<script src="clases/comun.js"></script>
 <script src="data.js"></script>
 <script src="engine.js"></script>
-<script src="art.js"></script>
-<script src="ui.js"></script>
+<script src="clases/baluarte.js"></script>
+<script src="clases/saeta.js"></script>
+<script src="clases/filo.js"></script>
+<script src="clases/piromante.js"></script>
+<script src="clases/savia.js"></script>
+<script src="clases/domador.js"></script>
+<script src="clases/cronista.js"></script>
+<script src="clases/sanguino.js"></script>
+<script src="clases/tahur.js"></script>
+<script src="clases/runico.js"></script>
+<script src="iconos.js"></script>
+<script src="img/indice.js"></script>
+<script src="partida.js"></script>
+<script src="modelos.js"></script>
+<script src="aspecto.js"></script>
+<script src="paletas.js"></script>
+<script src="decorado.js"></script>
+<script src="mundo3d.js"></script>
+<script src="efectos.js"></script>
+<script src="textos.js"></script>
+<script src="retratos.js"></script>
+<script src="audio/muestras.js"></script>
+<script src="sonido.js"></script>
+<script src="interfaz.js"></script>
+<script src="tablero.js"></script>
+<script src="viaje.js"></script>
+<script src="lucha.js"></script>
+<script src="paneles.js"></script>
+<script src="portada.js"></script>
+<script src="juego.js"></script>
 </body>
 </html>
