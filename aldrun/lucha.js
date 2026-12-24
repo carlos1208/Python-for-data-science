@@ -24,10 +24,10 @@ async function turno() {
 async function pasa() { ocupado = true; LU.hz = LU.alc = LU.casillas = LU.vista = null; foco = null; F.next(); await juega(F.take()); await dormir(.1); turno(); }
 const finDeTurno = () => { if (miTurno()) { suena('clic'); pasa(); } };
 function calcula() { // casillas a las que puede ir o lanzar quien juega
-  const u = F.cur, sp = LU.hz; LU.alc = sp ? null : F.reach(u); LU.casillas = sp ? CELLS.filter(c => F.inRange(u, sp, c.x, c.y)).map(c => ({ ...c, ok: F.canCast(u, sp, c.x, c.y) })) : null; LU.vista = null;
+  const u = F.cur, sp = LU.hz; LU.paso = null; LU.alc = sp ? null : F.reach(u); LU.casillas = sp ? CELLS.filter(c => F.inRange(u, sp, c.x, c.y)).map(c => ({ ...c, ok: F.canCast(u, sp, c.x, c.y) })) : null; LU.vista = null;
 }
 function eligeHechizo(i) {
-  if (!miTurno()) return; const u = F.cur, sp = u.spells[i]; if (!sp) return; if (LU.hz === sp) { LU.hz = null; suena('clic'); } else { const no = porQueNo(u, sp); if (no) { aviso(no, 'mal'); suena('no'); return; } LU.hz = sp; suena('elige'); if (!F.range(u, sp)) aConsejo('propio'); } calcula(); refresca();
+  if (!miTurno()) return; const u = F.cur, sp = u.spells[i]; if (!sp) return; if (LU.hz === sp) { LU.hz = null; suena('clic'); } else { const no = porQueNo(u, sp); if (no) { aviso(no, 'mal'); suena('no'); return; } LU.hz = sp; suena('elige'); if (!F.range(u, sp)) aConsejo('propio'); else if (F.units.filter(q => q.hero).length > 1) aConsejo('retrato'); } calcula(); refresca();
 }
 function porQueNo(u, sp) { // motivo por el que no se puede lanzar ahora, o ''
   const r = CLS[u.cls].rec, n = sp.gasta || (sp.todo ? sp.min ?? 1 : 0); if (u.cds[sp.n] > 0) return `Recargando: ${turnos(u.cds[sp.n])}.`; if (u.pa < F.ap(u, sp)) return `Faltan PA: cuesta ${F.ap(u, sp)}.`; if (sp.pt && (u.uses[sp.n] || 0) >= sp.pt) return 'Ya no puedes repetirlo en este turno.'; if (u.rec < n) return `Necesitas ${n} de ${r.n}.`; if (!F.usable(u, sp)) return sp.fx.some(f => f.k === 'sum') ? 'No puedes tener más invocaciones a la vez.' : 'Todavía no se cumple su condición.'; return '';
@@ -70,32 +70,44 @@ async function juega(l) {
 function muere(u) { const a = u.v.act; u.v.hp = 0; diario(`${nombreDe(u)} cae`); suena(u.boss ? 'cae_jefe' : 'muerte', .8); if (!a) return; EF.burbuja(u, false); u.v.bur = 0; a.una('death', { queda: 1, f: .06, v: 1.2 }); EF.muere(u); u.v.fin = 1; tween(u.boss ? 1.6 : .75, () => { }).then(() => tween(.45, k => { a.u.uAlfa.value = 1 - k; })).then(() => { if (u.v.act === a) u.v.act = null; if (M3.actores.has(a)) M3.menos(a); }); }
 
 // ---- Apuntar y pulsar ----
-let ultPX = 0, ultPY = 0, ultTactil = 0;
-function apunta(px = ultPX, py = ultPY) { // actualiza el foco: { x, y, u, n (nodo del camino) }
-  ultPX = px; ultPY = py; if (!F) return; const vivos = F.units.filter(u => !u.dead); let u = cuerpoEn(px, py, vivos), c = u ? { x: u.x, y: u.y } : casillaEn(px, py); if (!c || !inGrid(c.x, c.y)) { foco = null; return; }
-  if (u && LU.hz && !(LU.casillas || []).some(q => q.ok && q.x === u.x && q.y === u.y)) { const d = casillaEn(px, py); if (d && (LU.casillas || []).some(q => q.ok && q.x === d.x && q.y === d.y)) { c = d; u = null; } } // con un hechizo en la mano, manda la casilla válida
-  u = u || F.at(c.x, c.y); if (foco && foco.x === c.x && foco.y === c.y && foco.u === u) return; foco = { t: 'casilla', x: c.x, y: c.y, u, n: LU.alc && LU.alc.get(K(c.x, c.y)) }; LU.vista = null;
+let ultPX = -1, ultPY = 0; const pisable = c => c && (modo === 'previa' ? F.starts[0].some(q => q.x === c.x && q.y === c.y) && !F.at(c.x, c.y) : !!(LU.alc && (LU.alc.get(K(c.x, c.y)) || {}).d));
+function ponFoco(c, u, detras) { // foco: { x, y, u, n (nodo del camino), detras (casilla pisable que tapa el cuerpo de u) }
+  const d = detras || c, e = foco && (foco.detras || foco); if (foco && foco.x === c.x && foco.y === c.y && foco.u === u && e.x === d.x && e.y === d.y) return; foco = { t: 'casilla', x: c.x, y: c.y, u, detras, n: LU.alc && LU.alc.get(K(c.x, c.y)) }; LU.vista = null;
   if (LU.hz && miTurno() && LU.casillas) { const q = LU.casillas.find(q => q.x === c.x && q.y === c.y); if (q && q.ok) LU.vista = { cells: areaCells(LU.hz.a, c.x, c.y, F.cur), pre: F.preve(F.cur, LU.hz, c.x, c.y) }; } if (u && !LU.hz && u !== F.cur) foco.anda = bfs(u, (x, y) => F.solid(x, y) || !!F.at(x, y), u.side || !u.v ? u.mpm : u.pm ?? u.mpm);
 }
-function clicLucha(px, py) {
-  foco = null; apunta(px, py); if (!foco) { if (LU.hz) { LU.hz = null; calcula(); refresca(); } return; } const { x, y, u } = foco;
-  if (modo === 'previa') { if (ocupado) return; const h = LU.u; if (u && u.side === 0) { LU.u = u; suena('clic'); refresca(); } else if (!u && F.starts[0].some(c => c.x === x && c.y === y)) { h.x = h.v.x = x; h.y = h.v.y = y; EF.polvo(x, y); suena('paso', .6); } return; }
-  if (!miTurno()) return; const h = F.cur, sp = LU.hz;
-  if (sp) { if (F.canCast(h, sp, x, y)) return void lanza(sp, x, y); if (u || F.inRange(h, sp, x, y)) { aviso(!F.inRange(h, sp, x, y) ? 'Fuera de alcance' : sp.free && F.at(x, y) ? 'Necesita una casilla libre' : 'Sin línea de visión', 'mal'); suena('no'); } else { LU.hz = null; calcula(); refresca(); } return; }
-  const n = LU.alc && LU.alc.get(K(x, y)); if (n && n.d) mueveA(n); else if (u && u !== h) ponFicha(fichaUnidad(u, F), { x: px, y: py - 30 });
+function apunta(px = ultPX, py = ultPY) { // lo que hay bajo el puntero; un cuerpo manda sobre la casilla que tapa, salvo que esa casilla sea lo que se busca
+  ultPX = px; ultPY = py; if (!F) return; const vivos = F.units.filter(u => !u.dead); let u = px < 0 ? null : cuerpoEn(px, py, vivos), c = px < 0 ? null : u ? { x: u.x, y: u.y } : casillaEn(px, py), detras = null; if (!c || !inGrid(c.x, c.y)) { foco = null; return; }
+  if (u && LU.hz && !(LU.casillas || []).some(q => q.ok && q.x === u.x && q.y === u.y)) { const d = casillaEn(px, py); if (d && (LU.casillas || []).some(q => q.ok && q.x === d.x && q.y === d.y)) { c = d; u = null; } } // con un hechizo en la mano, manda la casilla válida
+  else if (u && !LU.hz) { const d = casillaEn(px, py); if (pisable(d)) { if (u === (modo === 'previa' ? LU.u : F.cur) || modo === 'previa' && u.side) { c = d; u = null; } else if (modo === 'lucha') detras = d; } } // el cuerpo de quien se mueve no estorba; detrás del de otro se va pulsando dos veces
+  ponFoco(c, u || F.at(c.x, c.y), detras);
 }
+const fichaFoco = (f, t) => fichaUnidad(f.u, F, f.detras ? `<p class="oro">Pulsa ${t} para ir a la casilla que tapa.</p>` : '');
+function intenta(sp, x, y, u) { // lanza el hechizo elegido o dice por qué no se puede
+  const h = F.cur; if (F.canCast(h, sp, x, y)) return void lanza(sp, x, y); if (u || F.inRange(h, sp, x, y)) { aviso(!F.inRange(h, sp, x, y) ? 'Fuera de alcance' : sp.free && F.at(x, y) ? 'Necesita una casilla libre' : 'Sin línea de visión', 'mal'); suena('no'); } else { LU.hz = null; calcula(); refresca(); }
+}
+function clicLucha(px, py) {
+  foco = null; apunta(px, py); if (!foco) { if (LU.hz) { LU.hz = null; calcula(); refresca(); } return; } const { x, y, u, detras: d } = foco;
+  if (modo === 'previa') { if (ocupado) return; const h = LU.u; if (u && u.side === 0) { LU.u = u; suena('clic'); refresca(); } else if (!u && F.starts[0].some(c => c.x === x && c.y === y)) { h.x = h.v.x = x; h.y = h.v.y = y; EF.polvo(x, y); suena('paso', .6); } return; }
+  if (!miTurno()) return; if (LU.hz) return intenta(LU.hz, x, y, u); const n = LU.alc && LU.alc.get(K(x, y)), paso = LU.paso; LU.paso = null; if (n && n.d) return void mueveA(n); if (!u || u === F.cur) return;
+  if (d && paso && paso.x === d.x && paso.y === d.y) { quitaFicha(); return void mueveA(LU.alc.get(K(d.x, d.y))); } LU.paso = d && { x: d.x, y: d.y, u }; ponFicha(fichaFoco(foco, 'otra vez'), OV.caja(u));
+}
+// Los retratos de la barra de turnos y del grupo valen como blanco: al pasar por encima señalan a su dueño y al pulsarlos le lanzan el hechizo elegido
+const deRetrato = e => { const b = F && LU && /previa|lucha/.test(modo) && e.target.closest && e.target.closest('[data-u]'); return b ? F.units.find(u => u.id == b.dataset.u && !u.dead) : null; }; let enRetrato = 0;
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const u = deRetrato(e); if (u) { ultPX = -1; ponFoco({ x: u.x, y: u.y }, u); enRetrato = 1; } else if (enRetrato) { enRetrato = 0; foco = null; if (LU) LU.vista = null; } });
+function pulsaRetrato(id) { const u = F && enJuego() && F.units.find(u => u.id == id); if (!u || u.dead) return; if (modo === 'previa' && !u.side) { if (!ocupado) { LU.u = u; suena('clic'); refresca(); } } else if (LU.hz && miTurno()) intenta(LU.hz, u.x, u.y, u); else if ($('fichilla').hidden) { const b = document.querySelector(`#turnos [data-u="${u.id}"]`); if (b) { ponFicha(fichaUnidad(u, F), b); anclaTip = b; } } }
+const blanco = u => !LU.hz || !miTurno() ? '' : F.canCast(F.cur, LU.hz, u.x, u.y) ? 'si' : 'lejos';
 function marcasLucha() {
   if (LU.cine) return;
   if (modo === 'previa') { for (const c of F.starts[0]) M3.marca(0, c.x, c.y, '#46a6ff', .95); for (const c of F.starts[1]) M3.marca(0, c.x, c.y, '#ff5468', .5); }
   for (const z of F.zones) { if (z.z === 'trap' && z.owner.side) continue; const c = z.e === 'vida' ? '#8df58a' : z.e && ELS[z.e] ? ELS[z.e].c : '#c9a8ff'; if (z.z === 'glyph') { M3.marca(5, z.x, z.y, c, .8, .62 + z.n * .86, 0, z.owner.side); for (const q of areaCells(['c', z.n], z.x, z.y)) if (!F.solid(q.x, q.y)) M3.marca(0, q.x, q.y, c, .26); } else { M3.marca(5, z.x, z.y, '#ffb84a', .85, .46); if (z.n) for (const q of areaCells(['c', z.n], z.x, z.y)) if (!F.solid(q.x, q.y)) M3.marca(0, q.x, q.y, '#ffb84a', .16); } }
   const cur = modo === 'lucha' ? F.cur : LU.u; for (const u of F.units) if (!u.dead && u.v.act && !u.v.fin) { const yo = u === cur; M3.marca(2, u.v.x + u.v.ox, u.v.y + u.v.oz, u.side ? '#ff4a5e' : u.owner ? '#7fe0c0' : '#58b4ff', yo ? 1 : .75, u.boss ? .72 : .5, 0, yo ? 1 : 0); }
   if (!miTurno()) return; if (LU.hz && LU.casillas) { for (const c of LU.casillas) M3.marca(0, c.x, c.y, c.ok ? '#3f9dff' : '#8fa4c8', c.ok ? 1 : .22); if (LU.vista) { const mal = LU.vista.pre.some(q => q.max) || LU.hz.fx.some(contra), c = mal ? '#ff5a3c' : '#7ff07a'; for (const q of LU.vista.cells) if (!F.solid(q.x, q.y)) M3.marca(1, q.x, q.y, c, 1); } else if (foco) M3.marca(0, foco.x, foco.y, '#ffffff', .35); }
-  else if (LU.alc) { for (const n of LU.alc.values()) if (n.d) M3.marca(0, n.x, n.y, '#5fe06a', foco && foco.anda ? .25 : .62); if (foco && foco.n && foco.n.d) { const p = pathTo(foco.n); p.forEach((c, i) => M3.marca(i === p.length - 1 ? 1 : 4, c.x, c.y, '#d6ffb0', 1, i === p.length - 1 ? .5 : .34)); } if (foco && foco.anda) for (const n of foco.anda.values()) if (n.d) M3.marca(0, n.x, n.y, '#ff9a4a', .6); }
+  else if (LU.alc) { for (const n of LU.alc.values()) if (n.d) M3.marca(0, n.x, n.y, '#5fe06a', foco && foco.anda && !LU.paso ? .25 : .62); const m = foco && foco.n && foco.n.d ? foco.n : LU.paso && LU.alc.get(K(LU.paso.x, LU.paso.y)); if (m) { const p = pathTo(m); p.forEach((c, i) => M3.marca(i === p.length - 1 ? 1 : 4, c.x, c.y, '#d6ffb0', 1, i === p.length - 1 ? .5 : .34)); } if (foco && foco.anda && !LU.paso) for (const n of foco.anda.values()) if (n.d) M3.marca(0, n.x, n.y, '#ff9a4a', .6); }
 }
 function rotulosLucha() {
   if (LU.cine) return;
-  const cur = modo === 'lucha' ? F.cur : LU.u, l = F.units.filter(u => u.v && u.v.act && !u.v.fin).sort((a, b) => a.v.x + a.v.y - b.v.x - b.v.y); for (const u of l) OV.barra(u, { fuerte: u === cur, nombre: foco && foco.u === u || u.boss ? u.name : '' });
-  if (LU.vista) for (const q of LU.vista.pre) { const [x, y] = OV.copa(q.w), Y = y - 34; let k = 0; if (q.max) { OV.texto(`${cifra(q.min)}–${cifra(q.max)}`, x + (q.puede ? 12 : 0), Y, 21, q.mata ? '#ffdf5a' : '#ffb3a0'); if (q.puede) OV.ico('comun', 'skull-crossed-bones|san', x - 62, Y - 18, 22, q.mata ? '#ffdf5a' : '#6a2030'); k++; } if (q.cura) OV.texto('+' + cifra(q.cura), x, Y - 24 * k++, 20, '#a6ff94'); if (q.escudo) OV.texto(`+${cifra(q.escudo)} escudo`, x, Y - 24 * k++, 17, '#a8dcff'); }
+  const f = foco && foco.u, cur = modo === 'lucha' ? F.cur : LU.u, l = F.units.filter(u => u.v && u.v.act && !u.v.fin).sort((a, b) => (a === f) - (b === f) || a.v.x + a.v.y - b.v.x - b.v.y); for (const u of l) OV.barra(u, { fuerte: u === cur, nombre: f ? (f === u ? u.name : '') : u.boss ? u.name : '' }); // el señalado, encima y con el único nombre
+  if (LU.vista) for (const q of LU.vista.pre) { const [x, y] = OV.copa(q.w), Y = Math.min(y - 28, (q.w.v.techo ?? y) - 7); let k = 0; if (q.max) { OV.texto(`${cifra(q.min)}–${cifra(q.max)}`, x + (q.puede ? 12 : 0), Y, 21, q.mata ? '#ffdf5a' : '#ffb3a0'); if (q.puede) OV.ico('comun', 'skull-crossed-bones|san', x - 62, Y - 18, 22, q.mata ? '#ffdf5a' : '#6a2030'); k++; } if (q.cura) OV.texto('+' + cifra(q.cura), x, Y - 24 * k++, 20, '#a6ff94'); if (q.escudo) OV.texto(`+${cifra(q.escudo)} escudo`, x, Y - 24 * k++, 17, '#a8dcff'); }
 }
 
 // ---- Final ----

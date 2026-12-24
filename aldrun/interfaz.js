@@ -34,14 +34,20 @@ const TIP = {}; let anclaTip = null, tipT = 0;
 const fichaDe = e => { const [k, ...a] = e.dataset.tip.split(':'); try { return TIP[k] ? TIP[k](...a) : ''; } catch (err) { console.warn(err); return ''; } };
 function ponFicha(h, ancla) { // ancla: elemento o {x, y}
   const f = $('fichilla'); if (!h) return quitaFicha(); if (f.dataset.h !== h) { f.innerHTML = h; f.dataset.h = h; } f.hidden = false;
-  const r = ancla.getBoundingClientRect ? ancla.getBoundingClientRect() : { left: ancla.x, right: ancla.x, top: ancla.y, bottom: ancla.y, width: 0 }, w = f.offsetWidth, a = f.offsetHeight, m = 8; let x = r.left + r.width / 2 - w / 2, y = r.top - a - 12;
-  if (y < m) { y = r.bottom + 12; if (y + a > innerHeight - m) { y = Math.max(m, Math.min(innerHeight - a - m, r.top + (r.bottom - r.top) / 2 - a / 2)); x = r.right + 12 + w < innerWidth ? r.right + 12 : r.left - w - 12; } } f.style.transform = `translate(${Math.round(Math.max(m, Math.min(innerWidth - w - m, x)))}px,${Math.round(y)}px)`;
+  const r = ancla.getBoundingClientRect ? ancla.getBoundingClientRect() : ancla, w = f.offsetWidth, a = f.offsetHeight, m = 8, W = innerWidth, H = innerHeight, cabe = r.right + 12 + w < W || r.left - 12 - w > 0; let x = (r.left + r.right) / 2 - w / 2, y = r.top - a - 12; // encima; si no cabe, debajo o a un lado
+  if (y < m) { y = r.bottom + 12; if (y + a > H - m || ancla.figura && cabe) { y = Math.max(m, Math.min(H - a - m, (r.top + r.bottom) / 2 - a / 2)); x = r.right + 12 + w < W ? r.right + 12 : r.left - w - 12; } } f.style.transform = `translate(${Math.round(Math.max(m, Math.min(W - w - m, x)))}px,${Math.round(y)}px)`;
 }
 function quitaFicha() { const f = $('fichilla'); if (!f.hidden) { f.hidden = true; f.dataset.h = ''; } anclaTip = null; }
-document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const t = e.target.closest && e.target.closest('[data-tip]'); if (t === anclaTip) return; anclaTip = t; if (t) ponFicha(fichaDe(t), t); else if (e.target.id !== 'cv') quitaFicha(); });
-document.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; clearTimeout(tipT); const t = e.target.closest && e.target.closest('[data-tip]'); quitaFicha(); if (t) { const x = e.clientX, y = e.clientY; tipT = setTimeout(() => { ponFicha(fichaDe(t), t); largo = 1; }, 360); t.addEventListener('pointermove', q => { if (Math.hypot(q.clientX - x, q.clientY - y) > 12) clearTimeout(tipT); }, { once: true }); } });
-let largo = 0; // una pulsación larga enseña la ficha y no cuenta como toque
-document.addEventListener('pointerup', () => clearTimeout(tipT)); document.addEventListener('click', e => { if (largo) { largo = 0; e.stopPropagation(); e.preventDefault(); } }, true); document.addEventListener('contextmenu', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); });
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const t = e.target.closest && e.target.closest('[data-tip]'); if (t === anclaTip) return; anclaTip = t; if (t && !(t.dataset.u && LU && LU.hz)) ponFicha(fichaDe(t), t); else if (e.target.id !== 'cv') quitaFicha(); });
+// Con el dedo la ficha sale al tocar algo que no sea un botón, o al mantener pulsado cualquier cosa. Desplazar una lista no cuenta como ninguna de las dos
+let largo = 0, dedoTip = null; const sueltaTip = () => { clearTimeout(tipT); dedoTip = null; };
+document.addEventListener('pointerdown', e => {
+  largo = 0; sueltaTip(); if (e.pointerType === 'mouse') return; const t = e.target.closest && e.target.closest('[data-tip]'), ya = t && t === anclaTip; quitaFicha(); if (!t) return;
+  dedoTip = { t, x: e.clientX, y: e.clientY, no: ya || e.target.closest('[data-a],button,a,input,textarea') }; tipT = setTimeout(() => { dedoTip = null; largo = 1; ponFicha(fichaDe(t), t); anclaTip = t; }, 360);
+});
+document.addEventListener('pointermove', e => { if (dedoTip && Math.hypot(e.clientX - dedoTip.x, e.clientY - dedoTip.y) > 12) sueltaTip(); }); document.addEventListener('pointercancel', sueltaTip);
+document.addEventListener('pointerup', () => { const q = dedoTip; sueltaTip(); if (q && !q.no) { ponFicha(fichaDe(q.t), q.t); anclaTip = q.t; } });
+document.addEventListener('click', e => { if (largo) { largo = 0; e.stopPropagation(); e.preventDefault(); } }, true); document.addEventListener('contextmenu', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); });
 TIP.txt = (...t) => `<div class="ficha"><p>${t.join(':')}</p></div>`;
 
 // ---- Lo que se dibuja encima del mundo: vidas, estados, nombres y números ----
@@ -57,7 +63,7 @@ const OV = (() => {
     const g = x.createLinearGradient(0, y0, 0, y0 + h), c = u.side ? ['#ff8a72', '#c71f33'] : ['#a8f07a', '#2f9a45']; g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); x.fillStyle = g; x.fillRect(x0, y0, w * k, h); x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(x0, y0, w * k, 1.5);
     if (sh > 0) { const s = Math.min(1, sh / u.mhp); x.fillStyle = 'rgba(150,215,255,.92)'; x.fillRect(x0, y0 + h - 3, Math.max(4, w * s), 3); } x.strokeStyle = o.fuerte ? '#ffd76a' : 'rgba(255,214,130,.38)'; x.lineWidth = o.fuerte ? 1.6 : 1; x.beginPath(); x.roundRect(x0 - 2, y0 - 2, w + 4, h + 4, 4); x.stroke();
     const l = mejorasVisibles(u).slice(0, 6), t = 15; let ix = px - (l.length * (t + 3) - 3) / 2; for (const b of l) { const E = b.s === 'est' ? EST[b.id] : null; ico('comun', E ? E.ico + '|' + E.c : INTERFAZ[b.s === 'dot' ? b.e : (MEJORAS[b.s] || [0, 'pow'])[1]].join('|'), ix, y0 - t - 5, t, mejoraMala(b) ? '#d1374a' : '#4f9e5a'); if (E && b.k > 1) texto(b.k, ix + t, y0 - 3, 11, '#fff', { al: 'right' }); ix += t + 3; }
-    if (o.nombre) texto(o.nombre, px, y0 - (l.length ? t + 12 : 7), 14, u.side ? '#ffc2b0' : '#d8f5c0');
+    const yn = y0 - (l.length ? t + 12 : 7); if (o.nombre) texto(o.nombre, px, yn, 14, u.side ? '#ffc2b0' : '#d8f5c0'); u.v.techo = o.nombre ? yn - 13 : l.length ? y0 - t - 8 : y0 - 3; // hasta dónde llega lo pintado: el daño previsto va justo encima
   }
   return {
     inicia() { x = $('ov').getContext('2d'); lamina('comun'); }, tamano(w, h) { W = w; H = h; e = Math.min(2, devicePixelRatio || 1); const c = $('ov'); c.width = w * e; c.height = h * e; },
@@ -65,6 +71,7 @@ const OV = (() => {
     // Número o palabra que salta desde una unidad: o = { c color, t tamaño, g icono, crit, sub }
     salta(u, s, o = {}) { const n = num.filter(q => q.u === u && q.t < .35).length; num.push({ u, s, o, t: -(o.w || 0) - n * .11, dx: o.palabra ? 0 : (Math.random() - .5) * 26, x: u.v.x, y: u.v.y, a: alto(u) }); },
     numeros(dt) { for (let i = num.length - 1; i >= 0; i--) { const q = num[i], o = q.o, D = o.palabra ? 1.25 : 1.05; q.t += dt; if (q.t < 0) continue; if (q.t > D) { num.splice(i, 1); continue; } const k = q.t / D, [px, py] = M3.pantalla(q.u.v.act ? q.u.v.x : q.x, q.a, q.u.v.act ? q.u.v.y : q.y), t = o.t || 22, p = k < .12 ? .5 + k / .12 * .85 : k < .22 ? 1.35 - (k - .12) * 3.5 : 1, X = px + q.dx * frena(k), Y = py - 6 - frena(k) * (o.palabra ? 44 : 58); x.globalAlpha = k > .7 ? (1 - k) / .3 : 1; texto(q.s, X, Y, t * p, o.c || '#fff', { borde: t * .24 }); if (o.sub) texto(o.sub, X, Y - t * p * .82, t * .55, '#ffe08a'); } x.globalAlpha = 1; },
+    caja(u) { const [bx, by] = pie(u), [, ty] = copa(u), w = Math.max(16, (by - ty) * .4); return { left: bx - w, right: bx + w, top: Math.min(ty - 14, u.v.techo ?? ty), bottom: by + 10, figura: 1 }; }, // hueco que ocupa una figura con sus rótulos, para no ponerle la ficha encima
     borra() { num.length = 0; }, get W() { return W; }, get H() { return H; },
   };
 })();

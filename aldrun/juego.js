@@ -59,7 +59,7 @@ function cuadro(dt, pinta = 1) { // pinta = 0 avanza sin dibujar (lo usan las pr
   if (modo === 'mundo' && MUN) cuadroMundo(dt); if (modo === 'mundo' && MUN) marcasMundo(dt); else if (F && LU && /previa|lucha|fin/.test(modo)) { sigueLucha(dt); marcasLucha(); }
   const vivos = []; for (const u of presentes()) {
     const w = u.v, a = w && w.act; if (!a) continue; a.g.position.set(w.x + w.ox, w.oy || 0, w.y + w.oz); if (!w.fin) vivos.push({ x: a.g.position.x, z: a.g.position.z, h: a.alto });
-    if (F && u.buffs && !w.fin) { const sh = F.sum(u, 'sh') > 0, inv = F.sum(u, 'inv') > 0; if (sh !== !!w.bur) EF.burbuja(u, sh); if (inv !== !!w.inv) { w.inv = inv; a.u.uAlfa.value = inv ? .42 : 1; } }
+    if (F && u.buffs && !w.fin) { const sh = F.sum(u, 'sh') > 0, inv = F.sum(u, 'inv') > 0; if (sh !== !!w.bur) EF.burbuja(u, sh); w.inv = inv; const al = inv ? .42 : LU && LU.paso && LU.paso.u === u ? .34 : 1; if (al !== (w.al ?? 1)) { w.al = al; a.u.uAlfa.value = al; } }
   }
   if (pinta) RETRATO.cuadro(dt); M3.cuadro(dt, vivos, v, pinta); OV.limpia(); if ($('velo').hidden) { if (modo === 'mundo' && MUN) rotulosMundo(); else if (F && LU && /previa|lucha/.test(modo)) rotulosLucha(); } OV.numeros(dt * v);
 }
@@ -70,7 +70,7 @@ const dedos = new Map(); let toque = null, pinza = 0, fichaT = 0;
 const enJuego = () => /mundo|previa|lucha/.test(modo) && $('velo').hidden;
 function senala(px, py) { // actualiza lo que hay bajo el puntero
   if (modo === 'mundo') { if (MUN) foco = apuntaMundo(px, py); $('cv').style.cursor = foco && foco.t !== 'suelo' ? 'pointer' : ''; return; }
-  const u0 = foco && foco.u; apunta(px, py); const u = foco && foco.u; $('cv').style.cursor = LU && LU.hz ? 'crosshair' : u ? 'pointer' : ''; if (u !== u0) { clearTimeout(fichaT); if (!anclaTip) quitaFicha(); if (u && !(LU && LU.hz)) fichaT = setTimeout(() => { if (foco && foco.u === u && !u.dead && enJuego()) { const [x, y] = OV.copa(u); ponFicha(fichaUnidad(u, F), { x, y: y - 26 }); } }, 420); }
+  const u0 = foco && foco.u; apunta(px, py); if (LU && LU.paso && (!foco || foco.u !== LU.paso.u)) LU.paso = null; const u = foco && foco.u; $('cv').style.cursor = LU && LU.hz ? 'crosshair' : u ? 'pointer' : ''; if (u !== u0) { clearTimeout(fichaT); if (!anclaTip) quitaFicha(); if (u && !(LU && LU.hz)) fichaT = setTimeout(() => { if (foco && foco.u === u && !u.dead && enJuego()) { ponFicha(fichaFoco(foco, 'dos veces'), OV.caja(u)); } }, 420); }
 }
 function ponEntrada() {
   const cv = $('cv'), pos = e => [e.clientX, e.clientY];
@@ -87,7 +87,7 @@ function ponEntrada() {
     const habia = dedos.delete(e.pointerId); if (pinza) { if (!dedos.size) pinza = 0; toque = null; return; } if (!habia || !toque) return; const t = toque; toque = null; if (t.arrastra || e.type === 'pointercancel' || t.b === 2 || !enJuego()) { if (t.b === 2 && !t.arrastra && LU && LU.hz) { LU.hz = null; calcula(); refresca(); } return; }
     const [x, y] = pos(e); clearTimeout(fichaT); quitaFicha(); if (modo === 'mundo') { if (MUN && !ocupado) clicMundo(x, y); } else clicLucha(x, y); if (!t.raton) { if (modo === 'mundo' || !(LU && LU.hz)) foco = null; }
   };
-  cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta); cv.addEventListener('pointerleave', () => { if (!dedos.size) { foco = null; clearTimeout(fichaT); } });
+  cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta); cv.addEventListener('pointerleave', () => { if (!dedos.size) { ultPX = -1; foco = null; clearTimeout(fichaT); } });
   cv.addEventListener('wheel', e => { if (!enJuego()) return; e.preventDefault(); M3.acerca(Math.exp(-e.deltaY * .0012), e.clientX, e.clientY); mueveCamara(); }, { passive: false });
   $('pclose').onclick = () => cierra(); $('velo').addEventListener('pointerdown', e => { if (e.target === $('velo') && PN && !P[PN.id].fijo) cierra(); }); document.addEventListener('pointerdown', despiertaSonido, true);
   document.addEventListener('keydown', e => {

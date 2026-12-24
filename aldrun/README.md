@@ -9,6 +9,14 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Combate en cuadrícula**: PA y PM, línea de visión, empujes, trampas, glifos, invocaciones, escudos, venenos y estados que se combinan entre clases.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
 
+## Controles
+
+- **Moverse y lanzar**: pulsa una casilla verde para moverte; elige un hechizo y pulsa una casilla azul para lanzarlo. Los retratos de la barra de turnos y del grupo también valen como blanco.
+- **Casillas tapadas**: si un enemigo tapa la casilla a la que quieres ir, pulsa dos veces sobre él.
+- **Cámara**: rueda o dos dedos para acercar, y arrastrar para moverla.
+- **Fichas**: pasa el ratón por encima de cualquier cosa. En pantalla táctil, tócala o mantenla pulsada.
+- **Teclado en combate**: `1`–`0`, `Q`, `W` y `E` eligen hechizo, `Espacio` pasa el turno, `Esc` suelta el hechizo y `A` activa el combate automático.
+
 ## Archivos
 
 | Archivo | Contenido |

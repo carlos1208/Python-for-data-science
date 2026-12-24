@@ -157,4 +157,4 @@ P.fin = {
   },
 };
 TIP.lot = i => { const it = PN && PN.arg.premio.loot[i]; return it ? fichaObjeto(it, lider()) : ''; }; AC.sigue = () => { suena('clic'); trasLucha(); };
-AC.luchar = () => comienza(); AC.fin = finDeTurno; AC.auto = ponAuto; AC.ritmo = () => { G.opt.spd = G.opt.spd % 3 + 1; EF.vel = ritmo(); suena('clic'); guarda(); refresca(); }; AC.huir = huye; AC.hz = i => eligeHechizo(+i);
+AC.luchar = () => comienza(); AC.fin = finDeTurno; AC.auto = ponAuto; AC.ritmo = () => { G.opt.spd = G.opt.spd % 3 + 1; EF.vel = ritmo(); suena('clic'); guarda(); refresca(); }; AC.huir = huye; AC.hz = i => eligeHechizo(+i); AC.uni = pulsaRetrato;
