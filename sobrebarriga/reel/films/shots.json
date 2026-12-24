@@ -1,0 +1,7 @@
+{
+  "A": ["a1_sazonar", "a2_sellar", "a3_sofrito"],
+  "B": ["b1_cerveza", "b2_carne", "b3_tapa"],
+  "C": ["c1_tenedor", "c2_panela", "c3_reducir"],
+  "D": ["d1_mantequilla", "d2_glasear", "d3_plato"],
+  "E": ["e1_papa", "e2_pure", "e3_plato"]
+}

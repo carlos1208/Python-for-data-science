@@ -1,0 +1,11 @@
+frames/
+stills/
+clips/
+clips_raw/
+films/*.mp4
+soundtrack*.wav
+img/ph.jpg
+*.mp4
+!*_web.mp4
+web/clips/
+__pycache__/
