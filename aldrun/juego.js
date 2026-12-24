@@ -77,7 +77,7 @@ function coloca(vivos) { // lleva cada figura a su sitio
     if (F && u.buffs && !w.fin) { const sh = F.sum(u, 'sh') > 0, inv = F.sum(u, 'inv') > 0; if (sh !== !!w.bur) EF.burbuja(u, sh); w.inv = inv; const al = inv ? .42 : LU && LU.paso && LU.paso.u === u ? .34 : 1; if (al !== (w.al ?? 1)) { w.al = al; a.u.uAlfa.value = al; } }
   }
 }
-function bucle(t) { requestAnimationFrame(bucle); const ms = t - antes; antes = t; if (modo === 'carga' || __aldrun.quieto) return; cuadro(Math.min(.3, Math.max(0, ms / 1000))); mide(ms); }
+function bucle(t) { requestAnimationFrame(bucle); const ms = t - antes; antes = t; if (modo === 'carga' || __aldrun.quieto) return; protege('la medida', () => mide(ms)); cuadro(Math.min(.3, Math.max(0, ms / 1000))); } // primero se mide: cambiar de calidad borra el lienzo y, al revés, ese cuadro saldría en negro
 
 // ---- Ratón y dedos sobre el mundo ----
 const dedos = new Map(); let toque = null, pinza = 0, fichaT = 0;
