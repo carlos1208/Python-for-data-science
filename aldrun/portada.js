@@ -7,6 +7,7 @@ const alAzar = l => l[Math.random() * l.length | 0], FILA = ['baluarte', 'saeta'
 function montaEscena() {
   vacia(); F = null; const e = campamento(0), sobra = c => c[1] > 1 && !/lantern/.test(c[3]); e.objs = e.objs.filter(o => o.k !== 'misiones'); e.casas = e.casas.filter(c => !sobra(c)); M3.mapa(new Map(), { region: 0, semilla: 5, ...e, salidas: {} }); M3.rejilla.value = 0;
   ESC = FILA.map((cls, i) => { const u = { hero: { cls }, cls }; forma(u, i); encarna(u, Math.PI / 4 + u.a * .05); return u; });
+  for (const cls of FILA) RETRATO.cara({ cls }); // las caras se van pintando ya, para que el elenco salga completo
 }
 function forma(u, i) { // en pantallas anchas, un arco; en vertical, dos filas para que quepan los diez
   const t = (i - 4.5) / 4.5, k = (i >> 1) - 2, atras = i % 2; [u.a, u.b, u.paso] = innerWidth / innerHeight > .8 ? [t * 6, 5.4 - t * t * 2.7, 1.5] : [k * 1.85 + (atras ? .46 : -.46), (atras ? 4 : 5.7) - k * k * .16, atras ? 3.2 : 1.5]; u.x = 7 + (u.a + u.b) * Math.SQRT1_2; u.y = 7 + (u.b - u.a) * Math.SQRT1_2;
