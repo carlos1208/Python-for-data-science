@@ -414,17 +414,17 @@ class Fight {
     const k = new Set(areaCells(sp.a, x, y, from).map(c => K(c.x, c.y))), hit = this.units.filter(w => !w.dead && k.has(K(w.x, w.y))), pw = u.du * this.best(u), R = u.hero && CLS[u.cls].rec, rv = R ? (R.val ?? .4) * pw : 0;
     const foes = this.units.filter(w => !w.dead && w.side !== u.side), near = Math.min(...foes.map(w => dist(u, w))), gastado = this.gasto(u, sp), c = { u, sp, x, y, from, hit, gastado, n: sp.a ? sp.a[1] : 0, ia: 1 };
     let v = Math.min(sp.gana || 0, u.recMax - u.rec) * rv - gastado * rv; if (sp.val) v += (typeof sp.val === 'function' ? sp.val(this, u, c) : sp.val) * pw;
-    const imp = w => (w.owner ? .7 : 1) * (u.hero ? 1 : w.ame * (1 + this.sum(w, 'ame') / 100));  // los monstruos van a por quien más amenaza
+    const sn = u.rol === 'sanador' ? 1.35 : 1, imp = w => (w.owner ? .7 : 1) * (u.hero ? 1 : w.ame * (1 + this.sum(w, 'ame') / 100));  // los monstruos van a por quien más amenaza
     const uno = (f, w, n) => {
       if (f.k === 'dmg') { const d = this.calc(u, f, w, c), q = d >= w.hp; let r = Math.min(d, w.hp) * (1 + .6 * (1 - w.hp / w.mhp)) * imp(w) + (q ? u.du * 3 * (w.owner ? .5 : 1) * this.best(u) : 0); if (f.ls) r += Math.min(d * f.ls, u.mhp - u.hp) * .7; return r; }
       if (f.k === 'dot') return w.buffs.some(b => b.s === 'dot' && b.src === u) ? 0 : Math.min(w.hp, this.calc(u, f, w, c) * f.t) * .75;
       if (f.k === 'est') {
         const E = EST[f.id], h = this.est(w, f.id), m = Math.min(f.n, (f.max || E.max) - h); if (f.id === 'provocado') return h || dist(u, w) > 6 ? 0 : (E.val * pw) * (u.rol === 'tanque' ? 1.3 : .5);
         if (E.dot) return Math.min(w.hp, this.calc(u, { k: 'dot', e: E.dot === '*' ? u.el : E.dot, p: f.p || E.p }, w) * Math.max(m, .3) * (f.t || E.t)) * .7;
-        if (E.hot) return near > 9 && w.hp === w.mhp ? 0 : (f.p || E.p) * m * (f.t || E.t) * pw * (w.hp < w.mhp * .85 ? .75 : .3) * (w.owner ? .4 : 1);
+        if (E.hot) return near > 9 && w.hp === w.mhp ? 0 : (f.p || E.p) * m * (f.t || E.t) * pw * u.cur * sn * (w.hp < w.mhp * .6 ? 1 : w.hp < w.mhp * .85 ? .75 : .25) * (w.owner ? .4 : 1);
         return (E.malo || near < 9 ? 1 : 0) * Math.max(0, m) * (E.val ?? .35) * pw * (w.owner ? .5 : 1);
       }
-      if (f.k === 'heal') { const m = w.mhp - w.hp, q = w.hp / w.mhp; if (m < w.mhp * .15) return 0; return Math.min(m, this.bruto(u, f, gastado) * u.cur) * (w.owner ? .4 : q < .35 ? 2 : q < .6 ? 1.4 : 1); }
+      if (f.k === 'heal') { const m = w.mhp - w.hp, q = w.hp / w.mhp; if (m < w.mhp * .15) return 0; return Math.min(m, this.bruto(u, f, gastado) * u.cur) * sn * (w.owner ? .4 : q < .35 ? 2 : q < .6 ? 1.4 : 1); }
       if (f.k === 'shield') return near < 9 && !w.buffs.some(b => b.s === 'sh' && b.v > w.mhp * .06) ? this.bruto(u, f, gastado) * u.esc * .7 * (w.owner ? .3 : w.rol === 'tanque' ? 1.25 : 1) : 0;
       if (f.k === 'buff') return near < 9 && !w.buffs.some(b => b.s === f.s && b.v === f.v && b.src === u) ? pw * ({ dp: Math.abs(f.v) * .07, pa: 3 * f.v, pm: f.v, res: f.v * .06, crit: f.v * .06, ran: .5, inv: 1.5, eva: f.v * .06, esp: f.v * .04, cur: f.v * .04, robo: f.v * .05, vul: f.v * .08, firme: .5 }[f.s] || 1) * (w.owner ? .4 : 1) * (f.t > 1 ? 1 : .7) : 0;
       if (f.k === 'rpa') return Math.max(0, f.n + Math.min(0, this.sum(w, 'pa') + 3)) * w.du * .35 * this.best(w);

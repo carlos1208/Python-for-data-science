@@ -1,4 +1,5 @@
-// Mediciones comunes para equilibrar clases. Todo se compara con lo que se espera de un héroe normal de ese nivel:
+// Mediciones comunes para equilibrar clases. Los muñecos tienen PA de sobra: quitarles PA no cuenta aquí, sino en los combates contra jefes.
+// Todo se compara con lo que se espera de un héroe normal de ese nivel:
 //   daño 1,00 = expDmg(nivel) por ronda; aguante 1,00 = expHp(nivel) de golpes brutos; curas 1,00 = un 10 % de expHp(nivel) por ronda.
 const carga = require('./carga');
 module.exports = X => {
@@ -11,7 +12,7 @@ module.exports = X => {
   ref('refS', 'sanador', 'f', { int: 3, vit: 1 }, [S('c1', 3, [1, 6], [D('*', 2.8)]), S('c2', 3, [0, 6], [H(3.4)], { pt: 2 }), S('c3', 4, [0, 5], [H(3)], { a: ['c', 2], cd: 2 }), S('c4', 3, [0, 6], [SH(6, 2)], { cd: 2 }), S('c5', 2, [0, 6], [B('dp', 20, 2)], { cd: 3 }), S('c6', 5, [0, 6], [H(8)], { cd: 3 })]);
 
   const libre = new Map(), poner = (f, u, x, y) => { u.x = x; u.y = y; };
-  const muneco = (l, pega, r = 20, o = {}) => mkUnit({ name: 'muñeco', side: 1, lvl: l, hp: 1e9, mhp: 1e9, mpa: 3, mpm: 0, du: pega, ini: 1, ame: 1, buffs: [{ s: 'firme', v: 1, t: 1e9 }], spells: [S('golpe', 3, [1, r], [D('t', 1, { w: .1 })], { nl: 1 })], ...o });
+  const muneco = (l, pega, r = 20, o = {}) => mkUnit({ name: 'muñeco', side: 1, lvl: l, hp: 1e9, mhp: 1e9, mpa: 12, mpm: 0, du: pega, ini: 1, ame: 1, buffs: [{ s: 'firme', v: 1, t: 1e9 }], spells: [S('golpe', 3, [1, r], [D('t', 1, { w: .1 })], { nl: 1, pt: 1 })], ...o });
   const rondas = (f, n, vivo) => { f.start(); let g = 0; while (!f.over && f.round <= n && !(vivo && vivo()) && g++ < 6000) { const u = f.cur; let k = 0; while (!f.over && f.cur === u && !u.dead && k++ < 25 && f.auto(u)); if (!f.over) f.next(); f.take(); } };
   const media = (n, fn) => { let s = 0; for (let i = 0; i < n; i++) s += fn(i); return s / n; };
   const O = {
