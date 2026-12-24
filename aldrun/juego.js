@@ -24,6 +24,19 @@ function enfoca(p, s = 1) { // lleva la cámara a un plano corto { a, b, z, y, e
   const c = M3.cine, id = ++nPlano, de = { ...c }, hasta = p && { a: 0, b: 0, z: 1, y: 0, el: M3.C.el, az: 0, ...p }; if (hasta && de.k < .01) Object.assign(c, hasta);
   return tween(s, e => { if (id !== nPlano) return; if (!hasta) { c.k = de.k * (1 - e); return; } if (de.k >= .01) for (const q in hasta) c[q] = (de[q] ?? M3.C.el) + (hasta[q] - (de[q] ?? M3.C.el)) * e; c.k = de.k + (1 - de.k) * e; });
 }
+// En combate la cámara encuadra sola a quienes luchan; si alguien la mueve a mano, se queda quieta hasta que pulse el botón de centrar
+const CAM = { libre: 0, z: 1, a: 0, b: 0 };
+function sigueLucha(dt) {
+  if (CAM.libre || M3.cine.k > .01) return; const C = M3.C;
+  if (!miTurno() || CAM.u !== F.cur) { // el encuadre no cambia mientras se piensa la jugada
+    CAM.u = miTurno() ? F.cur : null; let a0 = 99, a1 = -99, b0 = 99, b1 = -99; const mete = (u, k) => { const a = (u.v.x - u.v.y) * Math.SQRT1_2, b = (u.v.x + u.v.y - 14) * Math.SQRT1_2; a0 = Math.min(a0, a - k); a1 = Math.max(a1, a + k); b0 = Math.min(b0, b - k - .8); b1 = Math.max(b1, b + k); }; for (const u of F.units) if (!u.dead && u.v && u.v.act) mete(u, u === (F.cur || LU.u) ? 2.9 : 1.5); if (a0 > a1) return;
+    const [x0, y0] = M3.pantalla(7, 0, 7), [x1] = M3.pantalla(7.707, 0, 6.293), [, y1] = M3.pantalla(7.707, 0, 7.707), m = margenes(), sw = Math.abs(x1 - x0) / C.zoom, sh = Math.abs(y1 - y0) / C.zoom, W = innerWidth - (estrecho() ? 8 : 470), H = innerHeight - m[0] - m[1] - 26;
+    CAM.z = Math.max(1, Math.min(estrecho() ? 2 : 1.5, W / sw / (a1 - a0), H / sh / (b1 - b0))); CAM.a = (a0 + a1) / 2; CAM.b = (b0 + b1) / 2;
+  }
+  const k = 1 - Math.exp(-dt * 2.4); C.zoom += (CAM.z - C.zoom) * k; C.pa += (CAM.a - C.pa) * k; C.pb += (CAM.b - (C.fb || 0) / C.zoom - C.pb) * k;
+}
+const mueveCamara = () => { if (F && modo !== 'mundo' && !CAM.libre) { CAM.libre = 1; const b = $('bcam'); if (b) b.hidden = false; } };
+AC.camara = () => { CAM.libre = 0; CAM.u = null; $('bcam').hidden = true; suena('clic'); };
 const margenes = () => modo === 'titulo' || modo === 'carga' ? [0, 0] : modo === 'crear' ? [0, estrecho() ? innerHeight * .6 : 0] : estrecho() ? [92, 196] : [56, 126];
 function talla() { M3.tamano(innerWidth, innerHeight, margenes()); OV.tamano(innerWidth, innerHeight); }
 
@@ -43,14 +56,14 @@ let antes = 0;
 const presentes = () => modo === 'titulo' || modo === 'crear' ? ESC || [] : F && modo !== 'mundo' ? F.units : MUN && MUN.lider ? [MUN.lider, ...MUN.siguen, ...MUN.vecinos, ...MUN.grupos.flatMap(g => g.cuerpos)] : [];
 function cuadro(dt, pinta = 1) { // pinta = 0 avanza sin dibujar (lo usan las pruebas)
   const v = /previa|lucha|fin/.test(modo) ? ritmo() : 1; EF.vel = v; for (const f of [...tareas]) if (f(dt * v)) tareas.delete(f);
-  if (modo === 'mundo' && MUN) cuadroMundo(dt); if (modo === 'mundo' && MUN) marcasMundo(dt); else if (F && LU && /previa|lucha|fin/.test(modo)) marcasLucha();
+  if (modo === 'mundo' && MUN) cuadroMundo(dt); if (modo === 'mundo' && MUN) marcasMundo(dt); else if (F && LU && /previa|lucha|fin/.test(modo)) { sigueLucha(dt); marcasLucha(); }
   const vivos = []; for (const u of presentes()) {
     const w = u.v, a = w && w.act; if (!a) continue; a.g.position.set(w.x + w.ox, w.oy || 0, w.y + w.oz); if (!w.fin) vivos.push({ x: a.g.position.x, z: a.g.position.z, h: a.alto });
     if (F && u.buffs && !w.fin) { const sh = F.sum(u, 'sh') > 0, inv = F.sum(u, 'inv') > 0; if (sh !== !!w.bur) EF.burbuja(u, sh); if (inv !== !!w.inv) { w.inv = inv; a.u.uAlfa.value = inv ? .42 : 1; } }
   }
   if (pinta) RETRATO.cuadro(dt); M3.cuadro(dt, vivos, v, pinta); OV.limpia(); if ($('velo').hidden) { if (modo === 'mundo' && MUN) rotulosMundo(); else if (F && LU && /previa|lucha/.test(modo)) rotulosLucha(); } OV.numeros(dt * v);
 }
-function bucle(t) { requestAnimationFrame(bucle); const ms = t - antes; antes = t; if (modo === 'carga') return; cuadro(Math.min(.05, Math.max(0, ms / 1000))); mide(ms); }
+function bucle(t) { requestAnimationFrame(bucle); const ms = t - antes; antes = t; if (modo === 'carga' || __aldrun.quieto) return; cuadro(Math.min(.05, Math.max(0, ms / 1000))); mide(ms); }
 
 // ---- Ratón y dedos sobre el mundo ----
 const dedos = new Map(); let toque = null, pinza = 0, fichaT = 0;
@@ -66,8 +79,8 @@ function ponEntrada() {
     toque = { x, y, px: x, py: y, raton: e.pointerType === 'mouse', b: e.button, mueve: 0, t: performance.now() }; if (!toque.raton) senala(x, y);
   });
   cv.addEventListener('pointermove', e => {
-    if (!enJuego()) return; const [x, y] = pos(e); if (dedos.has(e.pointerId) && dedos.size > 1) { const l0 = [...dedos.values()], d0 = Math.hypot(l0[0][0] - l0[1][0], l0[0][1] - l0[1][1]), m0 = [(l0[0][0] + l0[1][0]) / 2, (l0[0][1] + l0[1][1]) / 2]; dedos.set(e.pointerId, [x, y]); const l = [...dedos.values()], d = Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1]), m = [(l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2]; M3.arrastra(...m0, ...m); if (d0 > 20) M3.acerca(d / d0, ...m); return; }
-    if (dedos.has(e.pointerId)) dedos.set(e.pointerId, [x, y]); if (toque) { if (Math.hypot(x - toque.x, y - toque.y) > (toque.raton ? 6 : 12)) toque.mueve = 1; const apuntando = !toque.raton && LU && LU.hz && modo === 'lucha'; if (toque.mueve && !apuntando && (toque.raton || M3.C.zoom > 1.02)) { M3.arrastra(toque.px, toque.py, x, y); toque.arrastra = 1; foco = null; } toque.px = x; toque.py = y; if (toque.arrastra) return; }
+    if (!enJuego()) return; const [x, y] = pos(e); if (dedos.has(e.pointerId) && dedos.size > 1) { const l0 = [...dedos.values()], d0 = Math.hypot(l0[0][0] - l0[1][0], l0[0][1] - l0[1][1]), m0 = [(l0[0][0] + l0[1][0]) / 2, (l0[0][1] + l0[1][1]) / 2]; dedos.set(e.pointerId, [x, y]); const l = [...dedos.values()], d = Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1]), m = [(l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2]; M3.arrastra(...m0, ...m); if (d0 > 20) M3.acerca(d / d0, ...m); mueveCamara(); return; }
+    if (dedos.has(e.pointerId)) dedos.set(e.pointerId, [x, y]); if (toque) { if (Math.hypot(x - toque.x, y - toque.y) > (toque.raton ? 6 : 12)) toque.mueve = 1; const apuntando = !toque.raton && LU && LU.hz && modo === 'lucha'; if (toque.mueve && !apuntando && (toque.raton || M3.C.zoom > 1.02)) { M3.arrastra(toque.px, toque.py, x, y); toque.arrastra = 1; foco = null; mueveCamara(); } toque.px = x; toque.py = y; if (toque.arrastra) return; }
     if (e.pointerType === 'mouse' || toque) senala(x, y);
   });
   const suelta = e => {
@@ -75,7 +88,7 @@ function ponEntrada() {
     const [x, y] = pos(e); clearTimeout(fichaT); quitaFicha(); if (modo === 'mundo') { if (MUN && !ocupado) clicMundo(x, y); } else clicLucha(x, y); if (!t.raton) { if (modo === 'mundo' || !(LU && LU.hz)) foco = null; }
   };
   cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta); cv.addEventListener('pointerleave', () => { if (!dedos.size) { foco = null; clearTimeout(fichaT); } });
-  cv.addEventListener('wheel', e => { if (!enJuego()) return; e.preventDefault(); M3.acerca(Math.exp(-e.deltaY * .0012), e.clientX, e.clientY); }, { passive: false });
+  cv.addEventListener('wheel', e => { if (!enJuego()) return; e.preventDefault(); M3.acerca(Math.exp(-e.deltaY * .0012), e.clientX, e.clientY); mueveCamara(); }, { passive: false });
   $('pclose').onclick = () => cierra(); $('velo').addEventListener('pointerdown', e => { if (e.target === $('velo') && PN && !P[PN.id].fijo) cierra(); }); document.addEventListener('pointerdown', despiertaSonido, true);
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(), q = !$('duda').hidden; despiertaSonido();

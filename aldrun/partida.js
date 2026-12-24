@@ -111,9 +111,10 @@ function forja(t, s, e) { const c = recipe(t, s); G.gold -= c.gold; for (const [
 const puedeForjar = (t, s) => { const c = recipe(t, s); return G.gold >= c.gold && c.res.every(([k, n]) => (G.res[k] || 0) >= n); };
 
 // ---- Misiones de la región ----
+const ARTICULO = ['el', '', 'el', 'el', 'la', 'el', 'el', '', '', ''], jefeEl = r => (ARTICULO[r] ? ARTICULO[r] + ' ' : '') + REGIONS[r].b[0], jefeDe = r => ('de ' + jefeEl(r)).replace('de el ', 'del '); // «el Rey Jalatín», «del Rey Jalatín»
 function misiones(r = G.r) {
   const R = REGIONS[r], L = [[0, 6], [1, 8], [2, 10], [3, 12]].map(([i, g]) => { const l = regLo(r) + i * 5; return { n: `Caza: ${R.m[i][0]}`, d: `Derrota a ${g}.`, mob: r + '_' + i, c: G.kills[r + '_' + i] || 0, g, xp: Math.round(mobXp(l) * 6), gold: 40 + l * 14 }; });
-  L.push({ n: `La caída de ${R.b[0]}`, d: 'Vence al jefe de la mazmorra y recupera la página perdida.', mob: r + '_b', c: G.kills[r + '_b'] || 0, g: 1, xp: Math.round(mobXp(regHi(r)) * 12), gold: 200 + regHi(r) * 30, item: { t: Math.min(20, (r + 1) * 2), s: 'reliquia', e: 'x', q: 3 } });
+  L.push({ n: `La caída ${jefeDe(r)}`, d: 'Vence al jefe de la mazmorra y recupera la página perdida.', mob: r + '_b', c: G.kills[r + '_b'] || 0, g: 1, xp: Math.round(mobXp(regHi(r)) * 12), gold: 200 + regHi(r) * 30, item: { t: Math.min(20, (r + 1) * 2), s: 'reliquia', e: 'x', q: 3 } });
   return L.map((q, i) => ({ ...q, i, id: r + '_' + i, done: q.c >= q.g, got: !!G.claimed[r + '_' + i] }));
 }
 function cobraMision(q) { // devuelve los héroes que suben de nivel
