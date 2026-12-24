@@ -1,114 +1,911 @@
 {
-  "title": "SOBREBARRIGA",
-  "subtitle": "braseada en cerveza negra y panela",
-  "tag": "CURSO DE COCINA  ·  GOURMET CRIOLLA",
-  "closing": "¡Buen provecho!",
-  "stats": "3½–4½ HORAS  ·  4–5 PERSONAS",
-  "cta": "Guarda la receta",
-  "servings": "4–5 personas",
-  "bpm": 108,
-  "music": "cumbia",
-  "ingredientsNote": "+ ACEITE, SAL, CILANTRO Y LIMÓN",
-  "videoIngredients": [
-    ["1,5 kg", "sobrebarriga"],
-    ["500 ml", "cerveza negra"],
-    ["2", "cebollas cabezonas"],
-    ["5 dientes", "ajo"],
-    ["1 y 2", "pimentón y tomates"],
-    ["300–500 ml", "caldo de res o agua"],
-    ["2 y 3", "laurel y tomillo"],
-    ["1 · 1 · ½ cdta", "comino, paprika, pimienta"],
-    ["1 cda + 1 cdta", "mostaza"],
-    ["50 g", "panela rallada"],
-    ["1 cda", "vinagre de manzana"],
-    ["1 cda", "mantequilla fría"]
+ "title": "SOBREBARRIGA",
+ "subtitle": "braseada en cerveza negra y panela",
+ "tag": "CURSO DE COCINA  ·  GOURMET CRIOLLA",
+ "closing": "¡Buen provecho!",
+ "stats": "3½–4½ HORAS  ·  4–5 PERSONAS",
+ "cta": "Guarda la receta",
+ "servings": "4–5 personas",
+ "bpm": 108,
+ "music": "cumbia",
+ "ingredientsNote": "+ ACEITE, SAL, CILANTRO Y LIMÓN",
+ "videoIngredients": [
+  [
+   "1,5 kg",
+   "sobrebarriga"
   ],
-  "scenes": [
-    { "kind": "intro", "bars": 1,
-      "shots": [{ "clip": "d3_plato", "img": "img/ph.jpg", "in": 1.2 }],
-      "sfx": ["ding"] },
-
-    { "kind": "ingredients", "bars": 2,
-      "shots": [{ "img": "img/ph.jpg", "mv": { "z": [1.0, 1.07], "f": [[0.5, 0.0], [0.5, 0.0]] } }] },
-
-    { "kind": "step", "n": 1, "title": "Sazonar y reposar", "bars": 2,
-      "lines": ["Quita el exceso de grasa y seca bien", "Sal, pimienta, comino, paprika y mostaza"],
-      "timer": 30,
-      "shots": [{ "clip": "a1_sazonar", "img": "img/ph.jpg", "in": 0.4 }],
-      "sfx": ["rustle"] },
-
-    { "kind": "step", "n": 2, "title": "Sellar", "bars": 1.5,
-      "lines": ["Olla pesada, aceite caliente", "Por ambos lados, sin cocinarla"],
-      "gauge": { "label": "DORADO INTENSO", "colors": ["#B5454A", "#A8673F", "#7A3A14", "#4A200B"] },
-      "shots": [{ "clip": "a2_sellar", "img": "img/ph.jpg", "in": 0.4 }],
-      "sfx": ["sizzle_strong"] },
-
-    { "kind": "step", "n": 3, "title": "Sofrito", "bars": 2,
-      "chips": ["2 cebollas en julianas", "5 ajos picados", "1 pimentón en tiras", "2 tomates"],
-      "lines": ["Raspa el fondo: ahí está el sabor"],
-      "timer": 10, "timerUnit": "5 + 5 MIN",
-      "shots": [{ "clip": "a3_sofrito", "img": "img/ph.jpg", "in": 0.2 }],
-      "sfx": ["sizzle"] },
-
-    { "kind": "step", "n": 4, "title": "Cerveza negra", "bars": 1.5,
-      "lines": ["500 ml, con tomillo, laurel y mostaza", "Hervor suave por 5 minutos"],
-      "timer": 5,
-      "shots": [{ "clip": "b1_cerveza", "img": "img/ph.jpg", "in": 0.2 }],
-      "sfx": ["pour", "bubbles_soft"] },
-
-    { "kind": "step", "n": 5, "title": "Braseado lento", "bars": 2, "groove": "break",
-      "lines": ["Vuelve la carne, con caldo hasta ½ o 2⁄3", "Tapa y cocina a fuego bajo"],
-      "timer": 180, "timerText": "2½–3½",
-      "shots": [{ "clip": "b2_carne", "img": "img/ph.jpg", "in": 0.5, "bars": 1 }, { "clip": "b3_tapa", "img": "img/ph.jpg", "in": 1.0, "bars": 1 }],
-      "sfx": ["simmer"] },
-
-    { "kind": "step", "n": 5, "title": "3 horas después", "bars": 1.5, "transition": "flash", "groove": "drop",
-      "lines": ["El tenedor entra fácil y la carne", "cede sin deshacerse"],
-      "pill": "Olla a presión: 50–65 min", "pillAt": 1.15,
-      "shots": [{ "clip": "c1_tenedor", "img": "img/ph.jpg", "in": 0.8 }],
-      "sfx": ["bubbles_soft"] },
-
-    { "kind": "step", "n": 6, "title": "La salsa", "bars": 2.5,
-      "lines": ["Cuela, quita la grasa y añade panela,", "vinagre y mostaza. Reduce a fuego medio-bajo"],
-      "timer": 20, "timerText": "15–20",
-      "gauge": { "label": "ESPESA Y BRILLANTE", "at": 2.3, "colors": ["#9A6A3A", "#6A3A1C", "#45200E", "#220A04"] },
-      "shots": [{ "clip": "c2_panela", "img": "img/ph.jpg", "in": 0.6, "bars": 1 }, { "clip": "c3_reducir", "img": "img/ph.jpg", "in": 0.6, "bars": 1.5 }],
-      "sfx": ["bubbles"] },
-
-    { "kind": "step", "n": 7, "title": "Mantequilla fría", "bars": 1.5,
-      "lines": ["Apaga el fuego y mezcla 1 cucharada", "Ajusta sal, acidez y dulzor"],
-      "shots": [{ "clip": "d1_mantequilla", "img": "img/ph.jpg", "in": 0.6 }],
-      "sfx": ["clink"] },
-
-    { "kind": "step", "n": 8, "title": "Glasear", "bars": 1.5,
-      "lines": ["Corta en porciones, contra la fibra", "Báñala en salsa, sin que hierva"],
-      "timer": 3, "timerText": "2–3",
-      "shots": [{ "clip": "d2_glasear", "img": "img/ph.jpg", "in": 0.8 }],
-      "sfx": ["sizzle"] },
-
-    { "kind": "step", "mark": "Puré", "hud": "ACOMPAÑAMIENTO", "title": "Rústico de papa criolla", "bars": 2, "groove": "light",
-      "chips": ["700 g papa criolla", "40 g mantequilla", "60–80 ml leche caliente", "nuez moscada"],
-      "lines": ["Tritura sin alisar: que tenga textura"],
-      "shots": [{ "clip": "e1_papa", "img": "img/ph.jpg", "in": 0.6, "bars": 1 }, { "clip": "e2_pure", "img": "img/ph.jpg", "in": 0.6, "bars": 1 }],
-      "sfx": ["bubbles_soft"] },
-
-    { "kind": "step", "mark": "Montaje", "hud": "MONTAJE", "title": "Arma el plato", "bars": 1.5, "groove": "light",
-      "lines": ["Puré, dos porciones de carne y salsa", "Cebolla encurtida, cilantro y limón"],
-      "shots": [{ "clip": "d3_plato", "img": "img/ph.jpg", "in": 0.0 }],
-      "sfx": ["clink"] },
-
-    { "kind": "secrets", "mark": "3 secretos", "hud": "3 SECRETOS", "title": "Para que quede de restaurante", "bars": 2.5, "groove": "light",
-      "every": 0.95,
-      "rows": [
-        ["¿Cerveza muy intensa?", "Usa 350 ml y completa con caldo"],
-        ["No cortes la carne antes", "Entera conserva mejor sus jugos"],
-        ["La salsa es la protagonista", "Redúcela y ajusta su acidez"]
-      ],
-      "pill": "Mejor aún: hazla el día anterior",
-      "shots": [{ "clip": "c3_reducir", "img": "img/ph.jpg", "in": 0.0, "speed": 0.7 }] },
-
-    { "kind": "final", "bars": 2,
-      "shots": [{ "clip": "e3_plato", "img": "img/ph.jpg", "in": 0.2 }],
-      "sfx": ["ding"] }
+  [
+   "500 ml",
+   "cerveza negra"
+  ],
+  [
+   "2",
+   "cebollas cabezonas"
+  ],
+  [
+   "5 dientes",
+   "ajo"
+  ],
+  [
+   "1 + 2",
+   "pimentón rojo + tomates"
+  ],
+  [
+   "300–500 ml",
+   "caldo de res o agua"
+  ],
+  [
+   "2 hojas + 3 ramitas",
+   "laurel + tomillo"
+  ],
+  [
+   "1 · 1 · ½ cdta",
+   "comino, paprika, pimienta"
+  ],
+  [
+   "1 cda + 1 cdta",
+   "mostaza"
+  ],
+  [
+   "50 g",
+   "panela rallada"
+  ],
+  [
+   "1 cda",
+   "vinagre de manzana"
+  ],
+  [
+   "1 cda",
+   "mantequilla fría"
   ]
+ ],
+ "fps": 24,
+ "scenes": [
+  {
+   "kind": "intro",
+   "bars": 1,
+   "shots": [
+    {
+     "clip": "d3_plato",
+     "img": "img/e3_plato.jpg",
+     "fit": "top",
+     "cy": 770,
+     "in": 1.7,
+     "mv": {
+      "z": [
+       1.0,
+       1.06
+      ],
+      "f": [
+       [
+        0.5,
+        0.62
+       ],
+       [
+        0.5,
+        0.62
+       ]
+      ]
+     },
+     "audio": false
+    }
+   ],
+   "sfx": [
+    "ding",
+    "pour:0.35"
+   ]
+  },
+  {
+   "kind": "ingredients",
+   "bars": 2,
+   "shots": [
+    {
+     "img": "img/n01.jpg",
+     "fit": "top",
+     "cy": 370,
+     "mv": {
+      "z": [
+       1.0,
+       1.06
+      ],
+      "f": [
+       [
+        0.5,
+        0.42
+       ],
+       [
+        0.5,
+        0.42
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "kind": "step",
+   "n": 1,
+   "title": "Sazonar y reposar",
+   "bars": 2,
+   "lines": [
+    "Quita el exceso de grasa y seca bien",
+    "Sal, pimienta, comino, paprika y mostaza"
+   ],
+   "timer": 30,
+   "shots": [
+    {
+     "clip": "a1_sazonar",
+     "img": "img/a1_sazonar.jpg",
+     "fit": "top",
+     "cy": 640,
+     "mv": {
+      "z": [
+       1.0,
+       1.08
+      ],
+      "f": [
+       [
+        0.5,
+        0.4
+       ],
+       [
+        0.5,
+        0.4
+       ]
+      ]
+     },
+     "in": 0
+    }
+   ],
+   "sfx": [
+    "rustle"
+   ]
+  },
+  {
+   "kind": "step",
+   "n": 2,
+   "title": "Sellar",
+   "bars": 1.5,
+   "lines": [
+    "Olla pesada, aceite caliente",
+    "Por ambos lados, sin cocinarla"
+   ],
+   "gauge": {
+    "label": "DORADO INTENSO",
+    "colors": [
+     "#B5454A",
+     "#A8673F",
+     "#7A3A14",
+     "#4A200B"
+    ]
+   },
+   "shots": [
+    {
+     "clip": "a2_sellar",
+     "img": "img/a2_sellar.jpg",
+     "fit": "top",
+     "cy": 660,
+     "mv": {
+      "z": [
+       1.0,
+       1.08
+      ],
+      "f": [
+       [
+        0.53,
+        0.55
+       ],
+       [
+        0.53,
+        0.55
+       ]
+      ]
+     },
+     "in": 0,
+     "steam": [
+      {
+       "x0": 0.25,
+       "x1": 0.8,
+       "y": 0.44,
+       "n": 7,
+       "rise": 150,
+       "size": 420,
+       "alpha": 0.2
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    "sizzle_strong"
+   ]
+  },
+  {
+   "kind": "step",
+   "n": 3,
+   "title": "Sofrito",
+   "bars": 2,
+   "chips": [
+    "2 cebollas en julianas",
+    "5 ajos picados",
+    "1 pimentón en tiras",
+    "2 tomates"
+   ],
+   "lines": [
+    "Raspa el fondo: ahí está el sabor"
+   ],
+   "timer": 10,
+   "timerUnit": "5+5 MIN",
+   "shots": [
+    {
+     "clip": "a3_sofrito",
+     "img": "img/a3_sofrito.jpg",
+     "fit": "top",
+     "cy": 640,
+     "mv": {
+      "z": [
+       1.04,
+       1.12
+      ],
+      "f": [
+       [
+        0.5,
+        0.5
+       ],
+       [
+        0.5,
+        0.5
+       ]
+      ]
+     },
+     "in": 0,
+     "steam": [
+      {
+       "x0": 0.2,
+       "x1": 0.7,
+       "y": 0.4,
+       "n": 6,
+       "rise": 140,
+       "size": 420,
+       "alpha": 0.18
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    "sizzle"
+   ]
+  },
+  {
+   "kind": "step",
+   "n": 4,
+   "title": "Cerveza negra",
+   "bars": 1.5,
+   "lines": [
+    "500 ml, con tomillo, laurel y mostaza",
+    "Hervor suave por 5 minutos"
+   ],
+   "timer": 5,
+   "shots": [
+    {
+     "clip": "b1_cerveza",
+     "img": "img/b1_cerveza.jpg",
+     "fit": "top",
+     "cy": 660,
+     "mv": {
+      "z": [
+       1.0,
+       1.07
+      ],
+      "f": [
+       [
+        0.5,
+        0.55
+       ],
+       [
+        0.5,
+        0.55
+       ]
+      ]
+     },
+     "in": 0,
+     "steam": [
+      {
+       "x0": 0.2,
+       "x1": 0.8,
+       "y": 0.45,
+       "n": 5,
+       "rise": 130,
+       "size": 380,
+       "alpha": 0.14
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    "pour",
+    "bubbles_soft"
+   ]
+  },
+  {
+   "kind": "step",
+   "n": 5,
+   "title": "Braseado lento",
+   "bars": 2,
+   "groove": "break",
+   "lines": [
+    "Vuelve la carne, con caldo hasta ½ o 2⁄3",
+    "Tapa y cocina a fuego bajo"
+   ],
+   "timer": 180,
+   "timerText": "2½–3½",
+   "shots": [
+    {
+     "clip": "b2_carne",
+     "img": "img/b2_carne.jpg",
+     "fit": "top",
+     "cy": 650,
+     "mv": {
+      "z": [
+       1.0,
+       1.05
+      ],
+      "f": [
+       [
+        0.5,
+        0.55
+       ],
+       [
+        0.5,
+        0.55
+       ]
+      ]
+     },
+     "in": 0,
+     "bars": 1,
+     "steam": [
+      {
+       "x0": 0.25,
+       "x1": 0.75,
+       "y": 0.42,
+       "n": 5,
+       "rise": 120,
+       "size": 400,
+       "alpha": 0.16
+      }
+     ],
+     "sfx": [
+      "bubbles_soft"
+     ]
+    },
+    {
+     "clip": "b3_tapa",
+     "img": "img/b3_tapa.jpg",
+     "fit": "top",
+     "cy": 620,
+     "mv": {
+      "z": [
+       1.04,
+       1.0
+      ],
+      "f": [
+       [
+        0.5,
+        0.5
+       ],
+       [
+        0.5,
+        0.5
+       ]
+      ]
+     },
+     "in": 0,
+     "bars": 1,
+     "steam": [
+      {
+       "x0": 0.2,
+       "x1": 0.3,
+       "y": 0.42,
+       "n": 5,
+       "rise": 170,
+       "size": 300,
+       "alpha": 0.22
+      }
+     ],
+     "sfx": [
+      "simmer"
+     ]
+    }
+   ],
+   "sfx": [
+    "simmer"
+   ]
+  },
+  {
+   "kind": "step",
+   "n": 5,
+   "title": "3 horas después",
+   "bars": 1.5,
+   "transition": "flash",
+   "groove": "drop",
+   "lines": [
+    "El tenedor entra fácil y la carne",
+    "cede sin deshacerse"
+   ],
+   "pill": "Olla a presión: 50–65 min",
+   "pillAt": 1.15,
+   "shots": [
+    {
+     "clip": "c1_tenedor",
+     "img": "img/c1_tenedor.jpg",
+     "fit": "top",
+     "cy": 650,
+     "mv": {
+      "z": [
+       1.03,
+       1.12
+      ],
+      "f": [
+       [
+        0.5,
+        0.53
+       ],
+       [
+        0.5,
+        0.53
+       ]
+      ]
+     },
+     "in": 0,
+     "steam": [
+      {
+       "x0": 0.3,
+       "x1": 0.7,
+       "y": 0.4,
+       "n": 6,
+       "rise": 130,
+       "size": 420,
+       "alpha": 0.2
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    "bubbles_soft"
+   ]
+  },
+  {
+   "kind": "step",
+   "n": 6,
+   "title": "La salsa",
+   "bars": 2.5,
+   "lines": [
+    "Cuela, quita la grasa y añade panela,",
+    "vinagre y mostaza. Reduce a fuego medio-bajo"
+   ],
+   "timer": 20,
+   "timerText": "15–20",
+   "gauge": {
+    "label": "ESPESA Y BRILLANTE",
+    "at": 2.3,
+    "colors": [
+     "#9A6A3A",
+     "#6A3A1C",
+     "#45200E",
+     "#220A04"
+    ]
+   },
+   "shots": [
+    {
+     "clip": "c0_colar",
+     "img": "img/c0_colar.jpg",
+     "fit": "top",
+     "cy": 640,
+     "mv": {
+      "z": [
+       1.0,
+       1.05
+      ],
+      "f": [
+       [
+        0.5,
+        0.5
+       ],
+       [
+        0.5,
+        0.5
+       ]
+      ]
+     },
+     "in": 0,
+     "bars": 1,
+     "sfx": [
+      "pour:0.8"
+     ]
+    },
+    {
+     "clip": "c2_panela",
+     "img": "img/c2_panela.jpg",
+     "fit": "top",
+     "cy": 640,
+     "mv": {
+      "z": [
+       1.0,
+       1.06
+      ],
+      "f": [
+       [
+        0.5,
+        0.52
+       ],
+       [
+        0.5,
+        0.52
+       ]
+      ]
+     },
+     "in": 0,
+     "bars": 0.5,
+     "sfx": [
+      "rustle:0.8",
+      "bubbles_soft:0.8"
+     ]
+    },
+    {
+     "clip": "c3_reducir",
+     "img": "img/c3_reducir.jpg",
+     "fit": "top",
+     "cy": 640,
+     "mv": {
+      "z": [
+       1.02,
+       1.12
+      ],
+      "f": [
+       [
+        0.5,
+        0.52
+       ],
+       [
+        0.5,
+        0.52
+       ]
+      ]
+     },
+     "in": 0,
+     "bars": 1,
+     "steam": [
+      {
+       "x0": 0.3,
+       "x1": 0.7,
+       "y": 0.4,
+       "n": 5,
+       "rise": 130,
+       "size": 380,
+       "alpha": 0.16
+      }
+     ],
+     "sfx": [
+      "bubbles"
+     ]
+    }
+   ],
+   "sfx": [
+    "bubbles"
+   ]
+  },
+  {
+   "kind": "step",
+   "n": 7,
+   "title": "Mantequilla fría",
+   "bars": 1.5,
+   "lines": [
+    "Apaga el fuego y mezcla 1 cucharada",
+    "Ajusta sal, acidez y dulzor"
+   ],
+   "shots": [
+    {
+     "clip": "d1_mantequilla",
+     "img": "img/c3_reducir.jpg",
+     "fit": "top",
+     "cy": 640,
+     "in": 0.35,
+     "mv": {
+      "z": [
+       1.18,
+       1.24
+      ],
+      "f": [
+       [
+        0.38,
+        0.5
+       ],
+       [
+        0.38,
+        0.5
+       ]
+      ]
+     },
+     "gain": 0.8
+    }
+   ],
+   "sfx": [
+    "clink"
+   ]
+  },
+  {
+   "kind": "step",
+   "n": 8,
+   "title": "Glasear",
+   "bars": 1.5,
+   "lines": [
+    "Corta en porciones, contra la fibra",
+    "Báñala en salsa, sin que hierva"
+   ],
+   "timer": 3,
+   "timerText": "2–3",
+   "shots": [
+    {
+     "clip": "d2_glasear",
+     "img": "img/d2_glasear.jpg",
+     "fit": "top",
+     "cy": 640,
+     "in": 0.75,
+     "mv": {
+      "z": [
+       1.12,
+       1.18
+      ],
+      "f": [
+       [
+        0.42,
+        0.56
+       ],
+       [
+        0.42,
+        0.56
+       ]
+      ]
+     },
+     "audio": false
+    }
+   ],
+   "sfx": [
+    "sizzle:0.6",
+    "pour:0.35"
+   ]
+  },
+  {
+   "kind": "step",
+   "mark": "Puré",
+   "hud": "ACOMPAÑAMIENTO",
+   "title": "Rústico de papa criolla",
+   "bars": 2,
+   "groove": "light",
+   "chips": [
+    "700 g papa criolla",
+    "40 g mantequilla",
+    "60–80 ml leche caliente",
+    "nuez moscada"
+   ],
+   "lines": [
+    "Tritura sin alisar: que tenga textura"
+   ],
+   "shots": [
+    {
+     "clip": "e1_papa",
+     "img": "img/e1_papa.jpg",
+     "fit": "top",
+     "cy": 620,
+     "mv": {
+      "z": [
+       1.0,
+       1.06
+      ],
+      "f": [
+       [
+        0.5,
+        0.53
+       ],
+       [
+        0.5,
+        0.53
+       ]
+      ]
+     },
+     "in": 0,
+     "bars": 1,
+     "steam": [
+      {
+       "x0": 0.3,
+       "x1": 0.7,
+       "y": 0.35,
+       "n": 5,
+       "rise": 130,
+       "size": 360,
+       "alpha": 0.16
+      }
+     ],
+     "sfx": [
+      "rustle:0.7"
+     ]
+    },
+    {
+     "clip": "e2_pure",
+     "img": "img/e2_pure.jpg",
+     "fit": "top",
+     "cy": 620,
+     "mv": {
+      "z": [
+       1.0,
+       1.06
+      ],
+      "f": [
+       [
+        0.5,
+        0.55
+       ],
+       [
+        0.5,
+        0.55
+       ]
+      ]
+     },
+     "in": 0,
+     "bars": 1,
+     "steam": [
+      {
+       "x0": 0.3,
+       "x1": 0.7,
+       "y": 0.42,
+       "n": 5,
+       "rise": 130,
+       "size": 360,
+       "alpha": 0.16
+      }
+     ],
+     "sfx": [
+      "pour:0.6"
+     ]
+    }
+   ],
+   "sfx": [
+    "bubbles_soft"
+   ]
+  },
+  {
+   "kind": "step",
+   "mark": "Montaje",
+   "hud": "MONTAJE",
+   "title": "Arma el plato",
+   "bars": 1.5,
+   "groove": "light",
+   "lines": [
+    "Puré, dos porciones de carne y salsa",
+    "Cebolla encurtida, cilantro y limón"
+   ],
+   "shots": [
+    {
+     "clip": "d3_plato",
+     "img": "img/e3_plato.jpg",
+     "fit": "top",
+     "cy": 640,
+     "in": 0.5,
+     "mv": {
+      "z": [
+       1.0,
+       1.06
+      ],
+      "f": [
+       [
+        0.5,
+        0.64
+       ],
+       [
+        0.5,
+        0.64
+       ]
+      ]
+     },
+     "audio": false
+    }
+   ],
+   "sfx": [
+    "clink",
+    "pour:0.35"
+   ]
+  },
+  {
+   "kind": "secrets",
+   "mark": "3 secretos",
+   "hud": "3 SECRETOS",
+   "title": "Para que quede de restaurante",
+   "bars": 2.5,
+   "groove": "light",
+   "every": 0.95,
+   "rows": [
+    [
+     "¿Cerveza muy intensa?",
+     "Usa 350 ml y completa con caldo"
+    ],
+    [
+     "No cortes la carne antes",
+     "Entera conserva mejor sus jugos"
+    ],
+    [
+     "La salsa es la protagonista",
+     "Redúcela y ajusta su acidez"
+    ]
+   ],
+   "pill": "Mejor aún: hazla el día anterior",
+   "shots": [
+    {
+     "clip": "c3_reducir",
+     "img": "img/c3_reducir.jpg",
+     "fit": "top",
+     "cy": 700,
+     "mv": {
+      "z": [
+       1.05,
+       1.2
+      ],
+      "f": [
+       [
+        0.5,
+        0.45
+       ],
+       [
+        0.5,
+        0.45
+       ]
+      ]
+     },
+     "in": 0,
+     "speed": 0.45
+    }
+   ]
+  },
+  {
+   "kind": "final",
+   "bars": 2,
+   "shots": [
+    {
+     "clip": "e3_plato",
+     "img": "img/e3_plato.jpg",
+     "fit": "top",
+     "cy": 640,
+     "mv": {
+      "z": [
+       1.0,
+       1.08
+      ],
+      "f": [
+       [
+        0.5,
+        0.55
+       ],
+       [
+        0.5,
+        0.55
+       ]
+      ]
+     },
+     "in": 0,
+     "steam": [
+      {
+       "x0": 0.3,
+       "x1": 0.7,
+       "y": 0.4,
+       "n": 6,
+       "rise": 120,
+       "size": 420,
+       "alpha": 0.18
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    "ding"
+   ]
+  }
+ ]
 }

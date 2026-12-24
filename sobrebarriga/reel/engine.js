@@ -172,9 +172,10 @@ function footage(c, s, t, i) {
   const z = lerp(mv.z[0], mv.z[1], u) * punch;
   const fx = lerp(mv.f[0][0], mv.f[1][0], u), fy = lerp(mv.f[0][1], mv.f[1][1], u);
   const rot = mv.r ? lerp(mv.r[0], mv.r[1], u) * Math.PI / 180 : 0;
-  const sc = Math.max(W / img.width, H / img.height) * z;
+  const top = h.fit === 'top';                           // squarer media: full width, its focus point at y = h.cy, melting into the dark text area
+  const sc = (top ? W / img.width : Math.max(W / img.width, H / img.height)) * z;
   const tx = clamp(W / 2 - fx * img.width * sc, W - img.width * sc, 0);
-  const ty = clamp(H / 2 - fy * img.height * sc, H - img.height * sc, 0);
+  const ty = top ? Math.min(0, (h.cy || 640) - fy * img.height * sc) : clamp(H / 2 - fy * img.height * sc, H - img.height * sc, 0);
   c.save();
   c.translate(W / 2, H / 2); c.rotate(rot); c.translate(-W / 2, -H / 2);
   const tr = TR[i];                                     // rack focus after soft cuts
@@ -183,6 +184,12 @@ function footage(c, s, t, i) {
   c.imageSmoothingQuality = 'high';
   c.drawImage(img, tx, ty, img.width * sc, img.height * sc);
   c.filter = 'none';
+  const by = ty + img.height * sc;
+  if (top && by < H + 60) {
+    const g = c.createLinearGradient(0, by - 460, 0, by - 6);
+    g.addColorStop(0, rgba(COL.dark, 0)); g.addColorStop(.55, rgba(COL.dark, .62)); g.addColorStop(1, COL.dark);
+    c.fillStyle = g; c.fillRect(-60, by - 460, W + 120, H - by + 520);
+  }
   if (h.steam) for (const em of h.steam) steam(c, t, em, (nx, ny) => [tx + nx * img.width * sc, ty + ny * img.height * sc], sc * img.width / 1200);
   c.restore();
 }

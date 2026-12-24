@@ -203,11 +203,13 @@ for i, s in enumerate(SCENES):
         d = h.get('bars', free) * BAR; ca = clip_audio(h, t, t + d)
         if ca is not None:
             KT.add(ca[0], t - ca[1], h.get('gain', 1.0)); real = True
+        for name in h.get('sfx', []):                     # sound of one shot: "name" or "name:gain"
+            name, _, g = name.partition(':'); KT.add(SFX[name](d), t + .04, float(g or 1), send=.1); real = True
         t += d
     if not real:
         for name in s.get('sfx', []):
-            KT.add(SFX[name](START[i + 1] - START[i]), START[i] + .05, 1.0, send=.1)
-    used[i] = 'clip' if real else ','.join(s.get('sfx', [])) or '-'
+            name, _, g = name.partition(':'); KT.add(SFX[name](START[i + 1] - START[i]), START[i] + .05, float(g or 1), send=.1)
+    used[i] = 'por toma' if real else ','.join(s.get('sfx', [])) or '-'
 
 # ───────── graphics foley (same timings as engine.js) ─────────
 DEFAULT_TR = ['zoom', 'whipUp', 'whipL', 'zoom', 'whipL', 'whipUp', 'whipL', 'zoom']
@@ -261,7 +263,7 @@ def master(x, target=-14.0):
     x = filt(x.T, 'high', 32).T
     fo = int(.35 * SR); x[-fo:] *= np.linspace(1, 0, fo)[:, None]
     fi = int(.01 * SR); x[:fi] *= np.linspace(0, 1, fi)[:, None]
-    ceil = 10 ** (-1.3 / 20)
+    ceil = 10 ** (-2.8 / 20)                              # AAC adds up to 2 dB of overshoot
     for _ in range(3):                                    # loudness and soft limiter settle together
         x = x * 10 ** ((target - meter.integrated_loudness(x)) / 20)
         a = np.abs(x); k = ceil * .75
