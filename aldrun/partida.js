@@ -1,0 +1,137 @@
+// Partida: estado guardado, grupo, mundo, botín, misiones, crónica y mazmorras.
+// No toca la pantalla: se puede probar en Node (tests/progreso.js).
+const CLAVE = 'aldrun-save-1', MAX_BOLSA = 200, MAX_HEROES = 12;
+let G = null; // la partida en curso
+
+const partidaNueva = () => ({
+  v: 2, ts: 0, heroes: [], party: [], inv: [], res: {}, gold: 80, r: 0, mx: 1, my: 1, x: 8, y: 10,
+  kills: {}, claimed: {}, wins: 0, visto: {}, maz: {}, opt: { snd: 1, mus: 1, spd: 1, gfx: 0, log: 1 },
+});
+
+// ---- Validación: todo lo que venga de fuera (otra versión, la nube, un código pegado) pasa por aquí ----
+const aNum = (v, d = 0) => Number.isFinite(+v) ? +v : d, entre = (v, a, b) => Math.max(a, Math.min(b, v));
+const aColor = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? v : d;
+const okObjeto = i => i && TIERS[i.t] && SLOTS[i.s] && (i.e === 'x' || ELS[i.e]) && QUAL[i.q] ? { t: +i.t, s: i.s, e: i.e, q: +i.q } : null;
+function validaHeroe(h) {
+  const n = newHero(String(h.name || 'Héroe').slice(0, 16), h.cls, aColor(h.col, CLS[h.cls].col), aColor(h.hair, '#5a3825'));
+  n.skin = aColor(h.skin, '#f2c39b'); n.lvl = entre(aNum(h.lvl, 1) | 0, 1, MAXLV); n.xp = Math.max(0, aNum(h.xp)); n.pts = Math.max(0, aNum(h.pts) | 0);
+  for (const k in n.base) n.base[k] = Math.max(0, aNum(h.base && h.base[k]) | 0);
+  for (const s in SLOTS) { const i = okObjeto(h.eq && h.eq[s]); if (i && i.s === s) n.eq[s] = i; }
+  n.esp = entre(aNum(h.esp) | 0, 0, 2);
+  // las partidas anteriores a los talentos reciben los recomendados de su senda
+  n.tal = Array.isArray(h.tal) ? Array.from({ length: 6 }, (_, i) => [0, 1, 2].includes(h.tal[i]) ? h.tal[i] : null) : CLS[h.cls].esp[n.esp].tal.slice();
+  return n;
+}
+function validaPartida(o) {
+  if (!o || !Array.isArray(o.heroes)) return null;
+  const g = partidaNueva(), copia = (de, a, re, f) => { for (const k in de || {}) if (re.test(k)) { const v = f(de[k]); if (v) a[k] = v; } }, op = o.opt || {};
+  g.heroes = o.heroes.filter(h => h && CLS[h.cls]).slice(0, MAX_HEROES).map(validaHeroe); if (!g.heroes.length) return null;
+  g.party = [...new Set((o.party || []).filter(i => g.heroes[i]))].slice(0, 3); if (!g.party.length) g.party = [0];
+  g.inv = (o.inv || []).map(okObjeto).filter(Boolean).slice(0, MAX_BOLSA);
+  const cuenta = v => Math.max(0, aNum(v) | 0); copia(o.res, g.res, /^\d_[0-3b]$/, cuenta); copia(o.kills, g.kills, /^\d_[0-3b]$/, cuenta); copia(o.claimed, g.claimed, /^\d_\d$/, () => 1); copia(o.visto, g.visto, /^[a-z0-9_]{1,16}$/, () => 1); copia(o.maz, g.maz, /^\d$/, v => entre(cuenta(v), 0, 3));
+  g.gold = cuenta(o.gold); g.ts = aNum(o.ts); g.wins = cuenta(o.wins); g.r = entre(aNum(o.r) | 0, 0, 9); g.mx = entre(aNum(o.mx, 1) | 0, 0, 2); g.my = entre(aNum(o.my, 1) | 0, 0, 2); g.x = aNum(o.x, 8) | 0; g.y = aNum(o.y, 10) | 0;
+  g.opt = { snd: op.snd === 0 ? 0 : 1, mus: op.mus === 0 ? 0 : 1, spd: entre(aNum(op.spd, 1) | 0, 1, 3), gfx: entre(aNum(op.gfx) | 0, 0, 3), log: op.log === 0 ? 0 : 1 };
+  return g;
+}
+const leeLocal = () => { try { return validaPartida(JSON.parse(localStorage.getItem(CLAVE))); } catch { return null; } };
+const aCodigo = g => btoa(unescape(encodeURIComponent(JSON.stringify(g)))), deCodigo = s => { try { return validaPartida(JSON.parse(decodeURIComponent(escape(atob(s.trim()))))); } catch { return null; } };
+
+// ---- Grupo ----
+const grupo = () => G.party.map(i => G.heroes[i]), lider = () => G.heroes[G.party[0]];
+// Cuánto vale cada característica para un héroe según su senda: sirve para elegir equipo
+function pesos(h) {
+  const e = sendaDe(h), rol = e ? e.rol : 'dano', w = { vit: .35, sab: .1, pow: 1, fl: 6, crit: 3, res: 5, pa: 120, pm: 70, ran: 25, ini: .02, fue: 0, int: 0, sue: 0, agi: .05 };
+  if (rol === 'tanque') Object.assign(w, { vit: .9, res: 12, crit: 1.5, fl: 3, ran: 8, pow: .7 });
+  if (rol === 'sanador') Object.assign(w, { vit: .45, crit: 2, fl: 1, res: 6 });
+  w[ELS[e ? e.el : CLS[h.cls].els[0]].st] = rol === 'tanque' ? .7 : 1; if (rol === 'sanador') w[ELS[e.elc || 'f'].st] = 1;
+  return w;
+}
+const valorObjeto = (it, w) => Object.entries(itemStats(it)).reduce((a, [k, v]) => a + v * (w[k] || 0), 0);
+function mejorEquipo(h) { // equipa lo mejor de la bolsa; devuelve cuántas piezas cambió
+  const w = pesos(h); let n = 0;
+  for (const s in SLOTS) {
+    let mi = -1, mv = h.eq[s] ? valorObjeto(h.eq[s], w) : 0;
+    G.inv.forEach((x, i) => { if (x.s === s && TIERS[x.t] <= h.lvl && valorObjeto(x, w) > mv) { mv = valorObjeto(x, w); mi = i; } });
+    if (mi >= 0) { const x = G.inv.splice(mi, 1)[0]; if (h.eq[s]) G.inv.push(h.eq[s]); h.eq[s] = x; n++; }
+  }
+  return n;
+}
+const hayMejor = h => { const w = pesos(h); return G.inv.some(x => TIERS[x.t] <= h.lvl && valorObjeto(x, w) > (h.eq[x.s] ? valorObjeto(h.eq[x.s], w) : 0) + .01); };
+const reiniciaPuntos = h => { for (const k in h.base) h.base[k] = 0; h.pts = (h.lvl - 1) * 5; };
+const eligeSenda = (h, i, talentos) => { h.esp = i; if (talentos) h.tal = CLS[h.cls].esp[i].tal.slice(); };
+// De un toque: puntos, talentos y equipo según la senda elegida
+function armadoRecomendado(h) { reiniciaPuntos(h); autoStats(h); const e = sendaDe(h); if (e) h.tal = e.tal.slice(); return mejorEquipo(h); }
+const talentosPorElegir = h => talentosDe(h).filter(t => t.abierto && t.sel < 0).length;
+// Aguante, daño y curas de un héroe con lo que lleva puesto; 1 = lo normal a su nivel
+const SIN_COMBATE = Object.assign(Object.create(Fight.prototype), { units: [], zones: [], map: new Map(), round: 1, cola: [], ev: [] });
+function perfil(h) {
+  const u = heroUnit(h), f = SIN_COMBATE, l = u.lvl, cr = 1 + Math.min(75, u.crit) / 100 * (u.mcrit - 1), base = expDmg(l), c = { src: mkUnit({ side: 1, lvl: l, x: 1 }), e: 't' };
+  const esquiva = Math.min(65, f.sum(u, 'eva') + f.num(u, 'esquiva', c)), alivio = Math.min(60, u.res.t + f.num(u, 'recibe', c));
+  return { aguante: u.mhp / (1 - alivio / 100) / (1 - esquiva / 100) / expHp(l), dano: u.mpa * (u.du * f.power(u, u.el) + u.fl / 3) * u.dan * cr / base, cura: u.mpa * u.du * f.sana(u) * u.cur * cr / base };
+}
+
+// ---- Mundo: cada región son nueve mapas; el del centro es el campamento y el de la esquina, la mazmorra ----
+const ORDEN = [[0, 1], [1, 2], [1, 0], [0, 2], [0, 0], [2, 1], [2, 2], [2, 0]];
+const LADOS = { oeste: [-1, 0, 'este'], este: [1, 0, 'oeste'], norte: [0, -1, 'sur'], sur: [0, 1, 'norte'] };
+const esCampamento = () => G.mx === 1 && G.my === 1, esMazmorra = () => G.mx === 2 && G.my === 0;
+const haySalida = d => ({ oeste: G.mx > 0, este: G.mx < 2, norte: G.my > 0, sur: G.my < 2 })[d];
+const semillaDe = (r, x, y) => 1000 + r * 97 + x * 13 + y * 31;
+function nivelZona(r, mx, my) { const k = ORDEN.findIndex(o => o[0] === mx && o[1] === my); if (k < 0) return null; const c = regLo(r) + k * 2.5; return [Math.max(regLo(r), Math.floor(c)), Math.min(regHi(r), Math.ceil(c + 2))]; }
+const nivelMax = () => Math.max(...grupo().map(h => h.lvl)), regionAbierta = r => nivelMax() >= needLv(r);
+
+// ---- Mazmorras: normal, heroica y mítica; cada una se abre al vencer la anterior ----
+const DIFICULTAD = [
+  { n: 'Normal', k: 1, q: [2, 1], x: 1, d: 'Un objeto épico y otro raro, como mínimo.' },
+  { n: 'Heroica', k: 1.3, q: [2, 2], x: 1.5, d: 'Dos objetos épicos y un 50 % más de recompensas.' },
+  { n: 'Mítica', k: 1.6, q: [3, 2], x: 2.2, d: 'Un legendario, un épico y más del doble de recompensas.' },
+];
+const enemigosSala = (r, sala, dif) => sala < 3 ? genGroup(r, regHi(r) - 4, regHi(r) - 1, G.party.length, Math.random).map(q => mobUnit(r, q.i, q.l, dureza(q.l) * (1 + (DIFICULTAD[dif].k - 1) * .7))) : bossGroup(r, G.party.length, DIFICULTAD[dif].k);
+
+// ---- Recompensas de un combate ----
+const RETO_PREMIO = 1.25;
+function cumpleReto(id, f, hs) { const tot = hs.reduce((a, u) => a + u.hp, 0) / hs.reduce((a, u) => a + u.mhp, 0); return id === 'rapido' ? f.round <= 5 : id === 'sano' ? tot > .6 : f.round <= 8 && hs.every(u => !u.dead); }
+function cobra(foes, { reto = false, dif = 0 } = {}) { // apunta el botín en la partida y cuenta qué ha pasado
+  const D = DIFICULTAD[dif], k = (reto ? RETO_PREMIO : 1) * (dif ? D.x : 1), res = {}, loot = []; let oro = 0; G.wins++;
+  for (const m of foes) {
+    G.kills[m.mob] = (G.kills[m.mob] || 0) + 1; oro += (6 + m.lvl * 1.6) * (m.boss ? 6 : 1) * k;
+    const n = m.boss ? 2 + dif : (Math.random() < .75) + (Math.random() < .2); if (n) res[m.mob] = (res[m.mob] || 0) + n;
+    if (m.boss) { for (const q of D.q) loot.push(rollItem(m.lvl, Math.random, q)); const r = +m.mob.split('_')[0]; G.maz[r] = Math.max(G.maz[r] || 0, dif + 1); } else if (Math.random() < .13 * k) loot.push(rollItem(m.lvl, Math.random));
+  }
+  oro = Math.round(oro); G.gold += oro; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i];
+  for (const it of loot) if (G.inv.length < MAX_BOLSA) G.inv.push(it); else G.gold += Math.round(itemPrice(it) / 4);
+  const hs = grupo(), filas = hs.map(h => {
+    const l0 = h.lvl, x0 = h.xp / xpNeed(l0) || 0, x = Math.round(fightXp(foes, l0, heroStats(h).sab) * k / (1 + .35 * (hs.length - 1))), sube = gainXp(h, x), c = CLS[h.cls], e = sendaDe(h), entra = lv => lv > l0 && lv <= h.lvl;
+    const nuevo = [...c.sp, ...(e ? e.sp : [])].filter(s => entra(s.lv)).map(s => ({ t: 'hechizo', s })); LV_TAL.forEach(lv => { if (entra(lv)) nuevo.push({ t: 'talento', lv }); }); if (entra(LV_SENDA)) nuevo.push({ t: 'senda' }); if (entra(LV_CUMBRE)) nuevo.push({ t: 'cumbre' });
+    return { h, l0, x0, x, sube, nuevo };
+  });
+  return { oro, res, loot, filas };
+}
+const vendeObjeto = i => { const v = Math.round(itemPrice(G.inv.splice(i, 1)[0]) / 4); G.gold += v; return v; };
+function forja(t, s, e) { const c = recipe(t, s); G.gold -= c.gold; for (const [k, n] of c.res) G.res[k] -= n; const r = Math.random(), it = { t, s, e, q: r < .08 ? 3 : r < .35 ? 2 : 1 }; G.inv.push(it); return it; }
+const puedeForjar = (t, s) => { const c = recipe(t, s); return G.gold >= c.gold && c.res.every(([k, n]) => (G.res[k] || 0) >= n); };
+
+// ---- Misiones de la región ----
+function misiones(r = G.r) {
+  const R = REGIONS[r], L = [[0, 6], [1, 8], [2, 10], [3, 12]].map(([i, g]) => { const l = regLo(r) + i * 5; return { n: `Caza: ${R.m[i][0]}`, d: `Derrota a ${g}.`, mob: r + '_' + i, c: G.kills[r + '_' + i] || 0, g, xp: Math.round(mobXp(l) * 6), gold: 40 + l * 14 }; });
+  L.push({ n: `La caída de ${R.b[0]}`, d: 'Vence al jefe de la mazmorra y recupera la página perdida.', mob: r + '_b', c: G.kills[r + '_b'] || 0, g: 1, xp: Math.round(mobXp(regHi(r)) * 12), gold: 200 + regHi(r) * 30, item: { t: Math.min(20, (r + 1) * 2), s: 'reliquia', e: 'x', q: 3 } });
+  return L.map((q, i) => ({ ...q, i, id: r + '_' + i, done: q.c >= q.g, got: !!G.claimed[r + '_' + i] }));
+}
+function cobraMision(q) { // devuelve los héroes que suben de nivel
+  if (!q.done || q.got) return null; G.claimed[q.id] = 1; G.gold += q.gold; if (q.item && G.inv.length < MAX_BOLSA) G.inv.push(q.item);
+  return grupo().filter(h => gainXp(h, Math.min(q.xp, xpNeed(Math.min(MAXLV - 1, h.lvl)) * 2)));
+}
+
+// ---- La Crónica: lo que se cuenta al llegar a cada región y al recuperar su página ----
+const CRONICA = [
+  ['La Crónica de Aldrún guardaba la memoria del mundo entero, hasta que una noche amaneció con diez páginas arrancadas. En la aldea nadie recuerda ya la canción de la cosecha, y las jalatinas han coronado a un rey.', 'Dentro del Rey Jalatín flotaba la primera página. Al leerla en voz alta, todo el pueblo volvió a cantar. Alguien había escrito al margen: «El resto se lo llevó el Silencio».'],
+  ['Los árboles del Tejo contaban cuentos a quien se sentara a escuchar. Ahora repiten una sola palabra, y siempre es la misma: hambre.', 'Madre Zarza había enterrado la página entre sus raíces para que nadie se la llevara. No era malvada: tenía miedo de olvidar a sus hijos.'],
+  ['Los barcos de Puerto Salobre salen a pescar y no vuelven, porque nadie recuerda hacia dónde queda el puerto. El Capitán Percebe cobra por decirlo, y miente.', 'La página era un mapa, y el Percebe la usaba de mantel. Esa misma noche volvieron diecisiete barcos, uno de ellos perdido desde hacía cuarenta años.'],
+  ['Los cristales de la mina cantaban para avisar de los derrumbes. Se han callado. Abajo, algo enorme y caliente sigue cavando sin saber qué buscaba.', 'El Gran Hollín fue un día la fragua de los enanos, y solo quería que alguien le dijera que ya podía parar. La página ardía sin quemarse.'],
+  ['En el palafito aseguran que la niebla es una anciana que cocina recuerdos. Cada mañana falta un nombre en el censo y sobra una cucharada de sopa.', 'En el fondo del caldero, doblada en cuatro, estaba la página. Quienes probaron la sopa recuperaron su nombre; dos prefirieron quedarse con el nuevo.'],
+  ['Hubo un faraón que mandó borrar su nombre de todas las piedras para que la muerte no supiera a quién llamar. Funcionó demasiado bien.', 'Al caer la máscara no había nadie debajo. La página decía quién fue, y por fin pudo descansar. El desierto dejó de moverse durante una noche entera.'],
+  ['El frío baja de la montaña con andares de rey. En el Refugio del Oso, las palabras se congelan en el aire y hay que acercarlas al fuego para oírlas.', 'El Rey Escarcha guardaba la página en el pecho, donde no le latía nada. Cuando se deshizo, en el valle se oyeron de golpe las conversaciones de todo un invierno.'],
+  ['La selva sueña, y lo que sueña crece. Últimamente tiene pesadillas con dientes.', 'El Rex Micelio era el recuerdo que el bosque guardaba de un monstruo antiguo, y nadie le había dicho que su tiempo terminó. La página brillaba en la oscuridad.'],
+  ['Vharok el Viejo vio escribir la primera página de la Crónica. No piensa permitir que nadie escriba la última.', '«Si la lees, él vendrá», dijo el dragón antes de cerrar los ojos. La página estaba en blanco, salvo una línea: «El Silencio también fue una voz».'],
+  ['Aquí no hay eco. Falta una página, y la lleva puesta quien se ha comido todas las demás historias. Lo que pase ahora lo escribes tú.', 'El Silencio se rompió con un ruido muy pequeño, como cuando alguien coge aire para empezar a hablar. La Crónica está completa, y la última página lleva tu nombre.'],
+];
+const paginas = () => REGIONS.filter((_, r) => G.kills[r + '_b']).length;
