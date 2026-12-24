@@ -28,13 +28,24 @@ function geoDe(m, partes, tinta = {}, cod = () => 0, clave) {
     for (let i = 0; i < g.v; i++) {
       const v = v0 + i, q = i * 4; for (let z = 0; z < 3; z++) { pos[v * 3 + z] = g.l[z] + p[i * 3 + z] * k; nor[v * 4 + z] = n[i * 3 + z]; }
       const cl = c[q], inf = m.c[cl] || [128], nom = inf[1] ?? cl, t = tinta[k0 + ':' + nom] || tinta[nom]; let r = [c[q + 1], c[q + 2], c[q + 3]];
-      if (t) { let b = memo.get(t); if (!b) memo.set(t, b = rgbDe(t)); r = repinta(b, .3 * r[0] + .59 * r[1] + .11 * r[2], inf[0]); } col.set(r, v * 4); col[v * 4 + 3] = cod(nom);
+      if (t) { let b = memo.get(t); if (!b) memo.set(t, b = rgbDe(t)); r = repinta(b, .3 * r[0] + .59 * r[1] + .11 * r[2], inf[0]); } col.set(r, v * 4); col[v * 4 + 3] = cod(nom, k0);
     }
     ix.set(new Uint16Array(B, g.o[3], g.i).map(x => x + v0), i0); if (sk) { ji.set(new Uint8Array(B, g.o[4], g.v * 4), v0 * 4); jw.set(new Uint8Array(B, g.o[5], g.v * 4), v0 * 4); } v0 += g.v; i0 += g.i;
   }
   const o = new THREE.BufferGeometry(), at = (k, a, n, z) => o.setAttribute(k, new THREE.BufferAttribute(a, n, z)); at('position', pos, 3); at('normal', nor, 4, true); at('aCol', col, 4, true); if (sk) { at('skinIndex', ji, 4); at('skinWeight', jw, 4, true); } o.setIndex(new THREE.BufferAttribute(ix, 1));
   if (clave) GEO.set(clave, o); return o;
 }
+
+const codDe = look => (n, p) => { const k = look.k && (look.k[p + ':' + n] ?? look.k[n]); return k ?? (typeof n === 'string' ? /Eye|^Black$/.test(n) ? 3 : /Horn|Teeth|Beak/.test(n) ? 3 : 0 : CODKK[n] || 0); };
+// Cose piezas hechas por código a la geometría de una figura: L = [[articulación, geometría]…]. Así una armadura entera se dibuja de una vez y se mueve, destella y se deshace con el cuerpo
+function cose(o, L, pelo) { // geometría: { p posiciones, n normales, c colores, i índices }. pelo: [altura, radio] a los que se recoge lo que sobresale de la cabeza
+  const A = o.attributes, n0 = A.position.count, N = L.reduce((a, [, g]) => a + g.p.length / 3, n0), I = L.reduce((a, [, g]) => a + g.i.length, 0), hz = (T, k, z) => { const a = new T(N * z); a.set(A[k].array); return a; }, pos = hz(Float32Array, 'position', 3), nor = hz(Int8Array, 'normal', 4), col = hz(Uint8Array, 'aCol', 4), ji = hz(Uint8Array, 'skinIndex', 4), jw = hz(Uint8Array, 'skinWeight', 4), i0 = o.index.count, ix = new (N > 65535 ? Uint32Array : Uint16Array)(i0 + I); ix.set(o.index.array);
+  if (pelo) { const [Y, R] = pelo; for (let i = 0; i < n0; i++) { if (ji[i * 4] !== 11 || jw[i * 4] < 200) continue; let x = pos[i * 3], y = pos[i * 3 + 1] - 1.24, z = pos[i * 3 + 2]; if (y < .56) continue; const d = Math.hypot(x, y - .5, z); if (d > R) { const k = R / d; x *= k; z *= k; y = .5 + (y - .5) * k; } if (y > Y) y = Y; pos[i * 3] = x; pos[i * 3 + 1] = y + 1.24; pos[i * 3 + 2] = z; } }
+  let v = n0, w = i0; for (const [j, g] of L) { const q = g.n, n = g.p.length / 3; pos.set(g.p, v * 3); col.set(g.c, v * 4); for (let i = 0; i < g.i.length; i++) ix[w++] = g.i[i] + v; for (let i = 0; i < n; i++) { const k = (v + i) * 4; for (let z = 0; z < 3; z++) nor[k + z] = Math.round(Math.max(-1, Math.min(1, q[i * 3 + z])) * 127); ji[k] = j; jw[k] = 255; } v += n; }
+  const r = new THREE.BufferGeometry(), at = (k, a, n, z) => r.setAttribute(k, new THREE.BufferAttribute(a, n, z)); at('position', pos, 3); at('normal', nor, 4, true); at('aCol', col, 4, true); at('skinIndex', ji, 4); at('skinWeight', jw, 4, true); r.setIndex(new THREE.BufferAttribute(ix, 1)); return r;
+}
+const VESTIDAS = new Map(); // figuras vestidas, las últimas primero: probarse ropa no puede llenar la memoria. Si se tira una que aún se ve, la gráfica la vuelve a recibir sola
+function vestida(m, look) { let o = VESTIDAS.get(look.key); if (o) VESTIDAS.delete(look.key); else o = cose(geoDe(m, look.p, look.t, codDe(look)), look.cose(), look.pelo); VESTIDAS.set(look.key, o); if (VESTIDAS.size > 24) { const [k, g] = VESTIDAS.entries().next().value; VESTIDAS.delete(k); g.dispose(); } return o; }
 
 // ---- Material único del juego: luz física + color por vértice, contraluz, destello de golpe, disolución y capa de nieve, musgo o ceniza ----
 // En los sombreadores, nunca pow() de algo que pueda ser negativo: en muchos móviles no da un número y acaba en manchas negras (en los bordes, el suavizado saca un color por debajo de cero). Lo vigila tests/imposibles.js
@@ -91,9 +102,8 @@ class Actor { // look: {m modelo, p piezas, t tinta, k códigos, h alto, y vuelo
     this.B = {}; const B = m.b.map(([n, p, ...v]) => { const b = new THREE.Bone(); b.name = n.replace(/[.[\]:/\s]/g, '_'); b.position.set(v[0], v[1], v[2]); b.quaternion.set(v[3], v[4], v[5], v[6]); b.scale.set(v[7], v[8], v[9]); this.B[n] = b; return b; });
     m.b.forEach(([, p], i) => (p < 0 ? this.c : B[p]).add(B[i])); const ib = m.ibm ||= new Float32Array(m.buf.slice(m.ib, m.ib + m.j.length * 64));
     const sk = new THREE.Skeleton(m.j.map(i => B[i]), m.j.map((_, i) => new THREE.Matrix4().fromArray(ib, i * 16)));
-    const cod = n => { const k = look.k && look.k[n]; return k ?? (typeof n === 'string' ? /Eye|^Black$/.test(n) ? 3 : /Horn|Teeth|Beak/.test(n) ? 3 : 0 : CODKK[n] || 0); };
     this.mat = material({ rim: look.rim ?? .55, std: look.std }); if (look.luz) this.mat.userData.u.uLuz.value = look.luz; this.u = this.mat.userData.u;
-    this.mesh = new THREE.SkinnedMesh(geoDe(m, look.p || Object.keys(m.g || {}), look.t, cod, look.key || JSON.stringify([look.m, look.p, look.t, look.k])), this.mat); this.mesh.bind(sk, new THREE.Matrix4()); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = !look.std; this.c.add(this.mesh);
+    this.mesh = new THREE.SkinnedMesh(look.cose ? vestida(m, look) : geoDe(m, look.p || Object.keys(m.g || {}), look.t, codDe(look), look.key || JSON.stringify([look.m, look.p, look.t, look.k])), this.mat); this.mesh.bind(sk, new THREE.Matrix4()); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = !look.std; this.c.add(this.mesh);
     const b0 = look.b0 ?? m.h[0], h0 = look.h0 || m.h[1] - b0; this.s = (look.h || 1.5) * ESCALA / h0; this.alto = (look.h || 1.5) * ESCALA + (look.y || 0); this.c.scale.setScalar(this.s); this.y0 = (look.y || 0) - b0 * this.s; this.c.position.y = this.y0;
     this.hs = Object.entries(look.hs || {}).filter(([n]) => this.B[n]).map(([n, v]) => [this.B[n], ...(Array.isArray(v) ? v : [v, v, v])]);
     this.mx = new THREE.AnimationMixer(this.c); this.cl = clipsDe(m); this.act = null; this.t = Math.random() * 9; this.rot = 0; this.ang = 0; this.recto = []; this.fijos = []; if (look.extra) look.extra(this); this.base('idle', 0); this.asienta();

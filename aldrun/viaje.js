@@ -30,6 +30,9 @@ async function montaMapa(desde, { sinTelon } = {}) { // monta el mapa actual de 
   if (!camp) { const n = esMazmorra() ? 1 : 3 + (rnd() < .5), puestos = []; for (let i = 0; i < n; i++) { const c = CELLS.filter(c => libre(c.x, c.y) && dist(c, p) > 4 && c.x + c.y > 3 && c.x + c.y < 25 && Math.abs(c.x - c.y) < 7 && Object.values(EXITS).every(e => dist(e, c) > 3) && MUN.vecinos.every(v => dist(v, c) > 3) && puestos.every(q => dist(q, c) > 4)); if (!c.length) break; const q = c[rnd() * c.length | 0]; puestos.push(q); nuevoGrupo(genGroup(r, nz[0], nz[1], G.party.length, rnd), q); } }
   modo = 'mundo'; pintaHud(); ponMusica('mundo', r); if (!sinTelon) await telon(0); ocupado = false; protege('la posada', avisaMesas); const c0 = cercana({ x: p.x + dx * 2, y: p.y + dy * 2 }); if (desde && c0) camina(c0.x, c0.y);
 }
+function revisteGrupo() { // tras cambiar de equipo o de aspecto, las figuras del mapa se visten igual
+  if (!MUN || !MUN.lider) return; for (const u of [MUN.lider, ...MUN.siguen]) { const a = u.v && u.v.act; if (!a || !G.heroes.includes(u.hero) || a.look.key === lookHeroe(u.hero).key) continue; const { x, y, ox, oz } = u.v, rot = a.rot; desencarna(u); encarna(u, rot); Object.assign(u.v, { x, y, ox, oz }); }
+}
 function nuevoGrupo(foes, c) {
   const g = { foes, x: c.x, y: c.y, t: 3 + Math.random() * 7, nv: foes.reduce((a, f) => a + f.l, 0), cuerpos: [] }; [...foes].sort((a, b) => b.l - a.l).slice(0, 4).forEach((f, i) => { const u = { mob: G.r + '_' + f.i, x: c.x, y: c.y, grupo: g }; encarna(u, Math.random() * 6.3).g.scale.setScalar(.92); [u.v.ox, u.v.oz] = HUECO[i]; g.cuerpos.push(u); }); MUN.grupos.push(g); return g;
 }

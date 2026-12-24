@@ -4,7 +4,7 @@ const CLAVE = 'aldrun-save-1', MAX_BOLSA = 200, MAX_HEROES = 12;
 let G = null; // la partida en curso
 
 const partidaNueva = () => ({
-  v: 2, ts: 0, heroes: [], party: [], inv: [], res: {}, gold: 80, r: 0, mx: 1, my: 1, x: 8, y: 10,
+  v: 2, ts: 0, heroes: [], party: [], inv: [], asp: TIERS.map(() => 0), res: {}, gold: 80, r: 0, mx: 1, my: 1, x: 8, y: 10,
   kills: {}, claimed: {}, wins: 0, visto: {}, maz: {}, opt: { snd: 1, mus: 1, spd: 1, gfx: 0, log: 1 },
 });
 
@@ -12,12 +12,26 @@ const partidaNueva = () => ({
 const aNum = (v, d = 0) => Number.isFinite(+v) ? +v : d, entre = (v, a, b) => Math.max(a, Math.min(b, v));
 const aColor = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? v : d;
 const okObjeto = i => i && TIERS[i.t] && SLOTS[i.s] && (i.e === 'x' || ELS[i.e]) && QUAL[i.q] ? { t: +i.t, s: i.s, e: i.e, q: +i.q } : null;
+// ---- Aspecto: lo que se ve puesto. Casco, capa, botas y arma salen de su pieza; la ropa, el adorno de espalda y el aura, de llevar 3, 6 u 8 piezas del mismo conjunto ----
+// h.ves guarda lo elegido en el vestidor: por parte, de qué conjunto es el aspecto (0, el de la clase; −1, nada; sin poner, lo que se lleve). Solo cambia lo que se ve.
+const PARTES = { casco: { n: 'Casco' }, capa: { n: 'Capa' }, ropa: { n: 'Ropa', min: 3 }, botas: { n: 'Botas' }, arma: { n: 'Arma' }, espalda: { n: 'Espalda', min: 6 }, aura: { n: 'Aura', min: 8 } }, CARAS = 5;
+const cuantasDe = m => { let n = 0; for (; m; m >>= 1) n += m & 1; return n; }, tieneAspecto = (g, k, t) => t < 1 || (PARTES[k].min ? cuantasDe(g.asp[t]) >= PARTES[k].min : !!(g.asp[t] >> Object.keys(SLOTS).indexOf(k) & 1));
+function okVestido(v) { const o = {}; if (v && typeof v === 'object') { for (const k in PARTES) if (Number.isInteger(v[k]) && v[k] >= -1 && v[k] < TIERS.length) o[k] = v[k]; if (Number.isInteger(v.cara) && v.cara > 0 && v.cara < CARAS) o.cara = v.cara; if (v.tono) o.tono = 1; } return o; }
+function llevaPuesto(h) { // de qué conjunto es cada parte según el equipo
+  const eq = h.eq || {}, n = {}; for (const s in eq) if (eq[s]) n[eq[s].t] = (n[eq[s].t] || 0) + 1; const mas = m => { let r = 0; for (const t in n) if (n[t] >= m && (!r || n[t] > n[r] || n[t] === n[r] && +t > r)) r = +t; return r; }; return Object.fromEntries(Object.entries(PARTES).map(([k, p]) => [k, p.min ? mas(p.min) : eq[k] ? eq[k].t : 0]));
+}
+// Diez letras: las siete partes, la cara, la calidad del arma y si los colores son los suyos. Quien llega en una carta trae las suyas en h.asp
+function aspectoDe(h) { if (typeof h.asp === 'string') return h.asp; const v = h.ves || {}, l = llevaPuesto(h); return Object.keys(PARTES).map(k => { const t = v[k] ?? l[k]; return t < 0 ? 'x' : t ? t.toString(36) : '-'; }).join('') + (v.cara || 0) + (h.eq && h.eq.arma ? h.eq.arma.q : 0) + (v.tono ? 'p' : 'c'); }
+const ES_ASPECTO = /^[1-9a-kx-]{7}[0-4][0-3][cp]$/, leeAspecto = s => { const o = {}; Object.keys(PARTES).forEach((k, i) => { const c = s[i]; o[k] = !c || c === '-' ? 0 : c === 'x' ? -1 : parseInt(c, 36); }); return Object.assign(o, { cara: +s[7] || 0, q: +s[8] || 0, propio: s[9] === 'p' }); };
+function apuntaAspectos(g) { // recuerda todo lo que se ha tenido alguna vez, para el vestidor; devuelve los conjuntos que acaban de abrir una parte nueva
+  const nuevos = [], hs = Object.keys(SLOTS), mira = x => { if (!x || !x.t) return; const a = g.asp[x.t], b = a | 1 << hs.indexOf(x.s); if (a === b) return; g.asp[x.t] = b; for (const k in PARTES) if (PARTES[k].min && cuantasDe(a) < PARTES[k].min && cuantasDe(b) >= PARTES[k].min) nuevos.push([k, x.t]); }; g.inv.forEach(mira); for (const h of g.heroes) for (const s in h.eq) mira(h.eq[s]); return nuevos;
+}
 function validaHeroe(h) {
   const n = newHero(String(h.name || 'Héroe').slice(0, 16), h.cls, aColor(h.col, CLS[h.cls].col), aColor(h.hair, '#5a3825'));
   n.skin = aColor(h.skin, '#f2c39b'); n.lvl = entre(aNum(h.lvl, 1) | 0, 1, MAXLV); n.xp = Math.max(0, aNum(h.xp)); n.pts = Math.max(0, aNum(h.pts) | 0);
   for (const k in n.base) n.base[k] = Math.max(0, aNum(h.base && h.base[k]) | 0);
   for (const s in SLOTS) { const i = okObjeto(h.eq && h.eq[s]); if (i && i.s === s) n.eq[s] = i; }
-  n.esp = entre(aNum(h.esp) | 0, 0, 2); if (h.ele) n.ele = 1; // ele: ya eligió senda a conciencia
+  n.ves = okVestido(h.ves); n.esp = entre(aNum(h.esp) | 0, 0, 2); if (h.ele) n.ele = 1; // ele: ya eligió senda a conciencia
   // las partidas anteriores a los talentos reciben los recomendados de su senda
   n.tal = Array.isArray(h.tal) ? Array.from({ length: 6 }, (_, i) => [0, 1, 2].includes(h.tal[i]) ? h.tal[i] : null) : CLS[h.cls].esp[n.esp].tal.slice();
   return n;
@@ -31,7 +45,7 @@ function validaPartida(o) {
   const cuenta = v => Math.max(0, aNum(v) | 0); copia(o.res, g.res, /^\d_[0-3b]$/, cuenta); copia(o.kills, g.kills, /^\d_[0-3b]$/, cuenta); copia(o.claimed, g.claimed, /^\d_\d$/, () => 1); copia(o.visto, g.visto, /^[a-z0-9_]{1,16}$/, () => 1); copia(o.maz, g.maz, /^\d$/, v => entre(cuenta(v), 0, 3));
   if (o.vit && Array.isArray(o.vit.c) && Array.isArray(o.vit.g)) { const v = o.vit.g.map(okObjeto); if (v.length === 4 && v.every(Boolean)) g.vit = { k: cuenta(o.vit.k), g: v, c: [0, 1, 2, 3].filter(i => o.vit.c.includes(i)) }; }
   if (o.due) { const a = cuenta(o.due.g), b = cuenta(o.due.p); if (a + b) g.due = { g: a, p: b }; } if (Array.isArray(o.co)) { const l = o.co.filter(Number.isInteger).slice(-8); if (l.length) g.co = l; } // duelos ganados y perdidos, y últimos combates en compañía ya cobrados
-  if (o.ar) { const a = validaArena(o.ar, g.heroes.length); if (a) g.ar = a; }
+  g.asp = TIERS.map((_, i) => cuenta(o.asp && o.asp[i]) & 255); if (o.ar) { const a = validaArena(o.ar, g.heroes.length); if (a) g.ar = a; }
   g.gold = cuenta(o.gold); g.ts = aNum(o.ts); g.wins = cuenta(o.wins); g.r = entre(aNum(o.r) | 0, 0, 9); g.mx = entre(aNum(o.mx, 1) | 0, 0, 2); g.my = entre(aNum(o.my, 1) | 0, 0, 2); g.x = aNum(o.x, 8) | 0; g.y = aNum(o.y, 10) | 0;
   g.opt = { snd: op.snd === 0 ? 0 : 1, mus: op.mus === 0 ? 0 : 1, spd: entre(aNum(op.spd, 1) | 0, 1, 3), gfx: entre(aNum(op.gfx) | 0, 0, 3), log: op.log === 0 ? 0 : 1 };
   return g;

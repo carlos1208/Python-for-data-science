@@ -31,6 +31,14 @@ Cada persona lleva a los suyos y tiene 60 segundos por turno. Si alguien se va o
 
 Por dentro no hay servidor: todos los aparatos juegan el mismo combate con la misma semilla y solo se reparten las órdenes. Quien dirige la mesa las pone en fila, y si se va, dirige otra persona.
 
+## Vestimenta
+
+El equipo se ve en el personaje. Casco, capa, botas y arma cambian con cada pieza; la ropa y las hombreras llegan con tres piezas del mismo conjunto, el adorno de espalda con seis y el aura con ocho.
+
+En **Personaje → Vestidor** se elige el aspecto aparte del equipo, sin tocar las características: cada parte puede ir con lo que se lleva puesto, con la ropa de oficio, sin nada o con cualquier aspecto que se haya tenido alguna vez, aunque la pieza ya no esté. Tocar uno que aún no se tiene lo enseña de prueba. En **Rasgos** se cambian el rostro, el pelo, la piel y el color.
+
+El aspecto viaja en diez letras (`aspectoDe`, en `partida.js`) y lo ven los demás en la compañía y en la arena. No entra en las reglas del combate.
+
 ## Arena
 
 Cada persona decide en **Arena → Defensa** si quiere que la reten, con qué héroes se defiende y cómo se llama su grupo. Quien ataca juega su bando y el juego mueve a los que defienden. Todos luchan con el mismo nivel y un equipo parecido.
@@ -50,6 +58,7 @@ Permisos que necesita el artefacto: `db: { rules: [{ path: 'arena', read: 'view'
 | `partida.js` | Guardado, botín, misiones y armado de los héroes |
 | `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
 | `modelos.js`, `aspecto.js`, `modelos/` | Personajes y monstruos animados |
+| `ropero.js` | Vestimenta: colores, casco, hombreras, capa, adorno de espalda y aura de cada conjunto |
 | `efectos.js` | Efectos de los hechizos |
 | `interfaz.js`, `tablero.js`, `lucha.js`, `viaje.js`, `paneles.js`, `portada.js`, `juego.js`, `style.css` | Pantallas, controles y bucle del juego |
 | `vivo.js`, `sala.js` | Jugar en compañía: reglas de las mesas y del combate compartido, sin pantalla (`vivo.js`), y conexión, ventanas y recompensas (`sala.js`) |
@@ -72,6 +81,7 @@ Permisos que necesita el artefacto: `db: { rules: [{ path: 'arena', read: 'view'
 - `tests/motores.html`: ábrela en varios navegadores o aparatos; si el código que enseña coincide, todos calculan los combates igual.
 - `node tests/duelos.js <héroes por bando> <nivel> [vueltas]`: equilibrio de los duelos: qué sendas ganan, cuánto duran y si empezar decide.
 - `node tests/figuras.js`: cada monstruo, vecino e invocación tiene su modelo cargado en todas las regiones.
+- `node tests/ropero.js [reglas|pc|movil|tumbado|todo] [carpeta de capturas]`: qué aspecto toca con cada equipo, los 20 conjuntos en las diez clases y el vestidor en pantalla. Necesita Playwright.
 - `node tests/nombres.js`: ningún nombre global se repite entre archivos.
 - `node tests/imposibles.js [navegadores] [semilla] [regiones]`: ningún sombreador hace cuentas que en un móvil salgan en negro (potencias de negativos, normalizar cero…). Recorre las 10 regiones con un chivato en cada sombreador.
 

@@ -10,7 +10,7 @@ const RETRATO = (() => {
     const s = ren.shadowMap.autoUpdate; ren.shadowMap.autoUpdate = false; ren.render(esc, cam); ren.shadowMap.autoUpdate = s; ren.setScissorTest(false); ren.setClearColor(tono, alfa); a.g.visible = false; return [0, ren.domElement.height - h, w, h];
   }
   function encuadre(a, busto) { // plano de busto para quien tiene cuerpo humano; entero para lo demás
-    if (busto && a.look.m === 'heroes') return [a.alto * .7, a.alto * .78]; a.g.updateMatrixWorld(true); a.mesh.skeleton.update(); a.mesh.computeBoundingBox(); caja.copy(a.mesh.boundingBox).applyMatrix4(a.mesh.matrixWorld); const h = caja.max.y - caja.min.y, w = Math.max(caja.max.x - caja.min.x, (caja.max.z - caja.min.z) * .8);
+    if (busto && a.look.m === 'heroes') { const e = a.look.copete || 0; return [a.alto * (.7 + e * .1), a.alto * (.78 + e * .3)]; } a.g.updateMatrixWorld(true); a.mesh.skeleton.update(); a.mesh.computeBoundingBox(); caja.copy(a.mesh.boundingBox).applyMatrix4(a.mesh.matrixWorld); const h = caja.max.y - caja.min.y, w = Math.max(caja.max.x - caja.min.x, (caja.max.z - caja.min.z) * .8);
     return busto ? [caja.min.y + h * .54, Math.max(h * 1.14, w * .8)] : [caja.min.y + h * .5, Math.max(h * 1.16, w * 1.1)];
   }
   function fondo(x, w, c) { const g = x.createRadialGradient(w * .5, w * .42, w * .05, w * .5, w * .5, w * .75); g.addColorStop(0, claro(c, .35)); g.addColorStop(.45, oscuro(c, .25)); g.addColorStop(1, oscuro(c, .82)); x.fillStyle = g; x.fillRect(0, 0, w, w); }
@@ -20,15 +20,15 @@ const RETRATO = (() => {
     const u = l.toDataURL('image/webp', .88); hechos.set(k, u); for (const i of document.querySelectorAll('img[data-cara]')) if (i.dataset.cara === k) { i.src = u; i.classList.remove('vacia'); }
   }
   const NADA = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-  const claveDe = u => u.k ? 'v:' + u.k : u.look || u.sum ? 's:' + (u.look || u.sum) + (u.look === 'copia' ? u.owner.hero.cls : '') : u.mob ? 'm:' + u.mob : 'h:' + [(u.hero || u).cls, (u.hero || u).col, (u.hero || u).hair, (u.hero || u).skin];
+  const claveDe = u => u.k ? 'v:' + u.k : u.look || u.sum ? 's:' + (u.look || u.sum) + (u.look === 'copia' ? lookHeroe(u.owner.hero).key : '') : u.mob ? 'm:' + u.mob : lookHeroe(u.hero || u).key;
   const colorDe = u => { const h = u.hero || u; return h.cls && CLS[h.cls] && !u.mob ? h.col || CLS[h.cls].col : u.mob ? u.boss ? '#a8324a' : ELS[u.el || REGIONS[u.mob[0]].m[u.mob[2]][5]].c : '#6a86c8'; };
   return {
     // <img> con la cara de una unidad, un héroe, un vecino o un monstruo ({ mob: '0_1' }); si aún no está pintada, aparece en cuanto lo esté
     cara(u, cl = '') { const k = claveDe(u), h = hechos.get(k); if (!h && !cola.has(k)) cola.set(k, { look: lookDe(u), c: colorDe(u) }); return `<img class="cara ${cl}${h ? '' : ' vacia'}" data-cara="${k}" src="${h || NADA}" alt="">`; },
     // Personaje animado en un lienzo de la página: se puede girar arrastrando
     vivo(lienzo, u, o = {}) {
-      const a = new Actor(lookDe(u)); a.g.visible = false; esc.add(a.g); a.rot = a.ang = o.giro ?? .35; a.update(.01); const r = { lienzo, a, m: encuadre(a, 0), x: lienzo.getContext('2d'), o, una: (n, q) => a.una(n, q) }; if (o.zoom) r.m[1] /= o.zoom; if (o.y) r.m[0] += a.alto * o.y;
-      lienzo.style.touchAction = 'pan-y'; lienzo.onpointerdown = e => { r.px = e.clientX; try { lienzo.setPointerCapture(e.pointerId); } catch { } }; lienzo.onpointermove = e => { if (r.px === undefined) return; a.rot += (e.clientX - r.px) * .012; a.ang = a.rot; r.px = e.clientX; r.movido = 1; }; lienzo.onpointerup = lienzo.onpointercancel = () => { if (!r.movido && !o.quieto) a.una(['attack', 'cast'][Math.random() * 2 | 0]); r.px = undefined; r.movido = 0; };
+      const a = new Actor(lookDe(u)); a.g.visible = false; esc.add(a.g); a.rot = a.ang = o.giro ?? .35; a.update(.01); const r = { lienzo, a, x: lienzo.getContext('2d'), o, una: (n, q) => r.a.una(n, q), gira(g) { r.a.rot = g; }, viste(u) { const L = lookDe(u); if (L.key === r.a.look.key) return; const n = new Actor(L); n.g.visible = false; esc.add(n.g); n.rot = r.a.rot; n.ang = r.a.ang; n.update(.01); r.a.libera(); r.a = n; mide(); } }, mide = () => { r.m = encuadre(r.a, 0); if (o.zoom) r.m[1] /= o.zoom; if (o.y) r.m[0] += r.a.alto * o.y; }; mide();
+      lienzo.style.touchAction = 'pan-y'; lienzo.onpointerdown = e => { r.px = e.clientX; try { lienzo.setPointerCapture(e.pointerId); } catch { } }; lienzo.onpointermove = e => { if (r.px === undefined) return; r.a.rot += (e.clientX - r.px) * .012; r.a.ang = r.a.rot; r.px = e.clientX; r.movido = 1; }; lienzo.onpointerup = lienzo.onpointercancel = () => { if (!r.movido && !o.quieto) r.a.una(['attack', 'cast'][Math.random() * 2 | 0]); r.px = undefined; r.movido = 0; };
       vivos.add(r); return r;
     },
     cuadro(dt) { // se llama una vez por cuadro, antes de pintar el mundo

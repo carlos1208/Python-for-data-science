@@ -1,5 +1,6 @@
 // Portada y creación de héroe: los diez héroes esperan en la plaza y la cámara se acerca a quien elijas.
 const TONO_PELO = ['#5a3825', '#2b2230', '#c9782e', '#efd27a', '#e9e6ea', '#b0344a', '#3f8f9c'], TONO_PIEL = ['#ffdcbf', '#f2c39b', '#d39a6a', '#a86c43', '#754528'], TONO_ROPA = ['#c9503c', '#e2872d', '#d0a22c', '#4f9e4a', '#2f9c93', '#3c78b8', '#54516e', '#8f2436', '#e0799c', '#8a5fb0'];
+const PALETA = { hair: [...TONO_PELO, '#17151c', '#8a8d99', '#7a4fb8', '#3f6fd0', '#4f9a4a', '#ec86b4', '#ff6a2a', '#9ff0e0'], skin: [...TONO_PIEL, '#4f301f', '#ffeee2', '#a9c48a', '#8fb0dc', '#b79ad8', '#e08a78'], col: [...TONO_ROPA, '#2c2a36', '#e9e2d2', '#7a5a3a', '#a6d13f', '#5fc8f0', '#23407e', '#ff5a9a', '#ffd86a'] }; // todo lo que ofrece el vestidor
 const NOMBRES = ['Aren', 'Brisa', 'Cael', 'Dunia', 'Eirik', 'Fara', 'Galo', 'Hebra', 'Ilan', 'Juna', 'Kiro', 'Lume', 'Mirto', 'Nadir', 'Oria', 'Piro', 'Runa', 'Sauco', 'Tola', 'Vero'];
 let ESC = null, NU = null; // ESC: cuerpos del escenario; NU: { cls, col, hair, skin, name, esp (senda que se mira), otro }
 const alAzar = l => l[Math.random() * l.length | 0], FILA = ['baluarte', 'saeta', 'filo', 'piromante', 'savia', 'domador', 'cronista', 'sanguino', 'tahur', 'runico'];
@@ -40,7 +41,7 @@ async function creaHeroe(otro) {
   document.body.dataset.modo = 'crear'; $('portada').hidden = true; $('crear').hidden = false; pintaCrear(); alFrente(otro ? 0 : .8); if (otro) { await telon(0); ocupado = false; } posa();
 }
 const posa = () => { const u = ESC && ESC.find(u => u.cls === NU.cls); if (u && u.v.act) u.v.act.una(alAzar(['attack', 'cast', 'cheer'])); };
-const muestras = (k, l, n) => `<div class="tonos"><span>${n}</span>${l.map(x => `<button data-a="tono:${k}:${x}" class="${NU[k] === x ? 'on' : ''}" style="background:${x}" aria-label="${n} ${x}"></button>`).join('')}</div>`;
+const muestras = (k, l, n, sel = NU[k], ac = 'tono') => `<div class="tonos"><span>${n}</span>${l.map(x => `<button data-a="${ac}:${k}:${x}" class="${sel === x ? 'on' : ''}" style="background:${x}" aria-label="${n} ${x}"></button>`).join('')}</div>`;
 function pintaCrear() {
   const c = CLS[NU.cls], e = c.esp[NU.esp], y = ($('crear').querySelector('.hoja') || {}).scrollTop || 0, x = ($('crear').querySelector('.elenco') || {}).scrollLeft || 0, hz = (s, i) => `<span class="ran" data-tip="hzs:${c.id}:${i}:${s.n}">${icoHechizo(s, c.id, e.el)}</span>`;
   $('crear').innerHTML = `<div class="elenco">${FILA.map(id => { const q = CLS[id]; return `<button data-a="clase:${id}" class="${id === c.id ? 'on' : ''}">${retratoAro({ cls: id })}<b>${q.n}</b></button>`; }).join('')}</div>

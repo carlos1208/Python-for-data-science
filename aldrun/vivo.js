@@ -31,13 +31,13 @@ function huella(f) { // resumen del estado: si dos aparatos dan el mismo número
 
 // ---- Cartas: un héroe en una línea de texto. Lo que llega de fuera no se da por bueno: se limpia y se ajusta a lo que permite su nivel ----
 const limpiaNombre = s => Array.from(String(s).normalize('NFC').replace(/[^\p{L}\p{N} '’.-]/gu, '')).slice(0, 16).join('').trim() || 'Héroe';
-const aCarta = h => { const c = (k, d) => aColor(h[k], d).slice(1).toLowerCase(), i = s => { const x = h.eq[s]; return x ? CIFRAS[x.t] + x.e + x.q : '---'; }; return [limpiaNombre(h.name), CIFRAS[CLASSES.findIndex(q => q.id === h.cls)], h.lvl, h.esp | 0, CARACT.map(k => h.base[k] | 0).join('.'), Array.from({ length: 6 }, (_, n) => h.tal[n] ?? '-').join(''), Object.keys(SLOTS).map(i).join(''), c('col', CLS[h.cls].col) + c('hair', '#5a3825') + c('skin', '#f2c39b')].join('|'); };
+const aCarta = h => { const c = (k, d) => aColor(h[k], d).slice(1).toLowerCase(), v = aspectoDe(h), i = s => { const x = h.eq[s]; return x ? CIFRAS[x.t] + x.e + x.q : '---'; }; return [limpiaNombre(h.name), CIFRAS[CLASSES.findIndex(q => q.id === h.cls)], h.lvl, h.esp | 0, CARACT.map(k => h.base[k] | 0).join('.'), Array.from({ length: 6 }, (_, n) => h.tal[n] ?? '-').join(''), Object.keys(SLOTS).map(i).join(''), c('col', CLS[h.cls].col) + c('hair', '#5a3825') + c('skin', '#f2c39b')].join('|') + (v && '|' + v); }; // el aspecto va al final y no cuenta para el combate
 const costePuntos = b => CARACT.reduce((a, k) => a + (k === 'vit' || k === 'sab' ? b[k] : b[k] + Math.max(0, b[k] - 200) + Math.max(0, b[k] - 400)), 0);
 function deCarta(s) {
-  const p = String(s).split('|'), c = p.length === 8 && CLASSES[CIFRAS.indexOf(p[1])]; if (!c || p[1].length !== 1) return null; const eq = {}, b = p[4].split('.'), col = i => '#' + p[7].slice(i, i + 6);
+  const p = String(s).split('|'), c = (p.length === 8 || p.length === 9 && ES_ASPECTO.test(p[8])) && CLASSES[CIFRAS.indexOf(p[1])]; if (!c || p[1].length !== 1) return null; const eq = {}, b = p[4].split('.'), col = i => '#' + p[7].slice(i, i + 6);
   Object.keys(SLOTS).forEach((k, i) => { const q = p[6].slice(i * 3, i * 3 + 3); if (/^[0-9a-k][tfavx][0-3]$/.test(q)) eq[k] = { t: CIFRAS.indexOf(q[0]), s: k, e: q[1], q: +q[2] }; });
   const h = validaHeroe({ name: limpiaNombre(p[0]), cls: c.id, lvl: p[2], esp: p[3], base: Object.fromEntries(CARACT.map((k, i) => [k, b[i]])), tal: [...p[5]].map(x => x === '-' ? null : +x), eq, col: col(0), hair: col(6), skin: col(12) });
-  for (const k in h.eq) if (TIERS[h.eq[k].t] > h.lvl) delete h.eq[k]; if (costePuntos(h.base) > (h.lvl - 1) * 5) { reiniciaPuntos(h); autoStats(h); } h.xp = h.pts = 0; return h;
+  for (const k in h.eq) if (TIERS[h.eq[k].t] > h.lvl) delete h.eq[k]; if (costePuntos(h.base) > (h.lvl - 1) * 5) { reiniciaPuntos(h); autoStats(h); } h.xp = h.pts = 0; h.asp = p[8] || ''; return h;
 }
 const equipoPrestado = (h, q) => { const e = sendaDe(h); let t = 0; TIERS.forEach((T, i) => { if (T <= h.lvl) t = i; }); return Object.fromEntries(Object.keys(SLOTS).map(s => [s, { t, s, e: e ? e.el : CLS[h.cls].els[0], q }])); };
 function aNivel(h, min, max, q, mio) { // copia del héroe con el nivel que pide la mesa. Lo que le falte se le presta: puntos, talentos y equipo de calidad q. mio: conserva lo suyo donde sea mejor

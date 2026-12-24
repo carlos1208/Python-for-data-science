@@ -2,7 +2,7 @@
 
 // ---- Guardado: en el navegador y, si el juego se abre desde una cuenta, también en ella ----
 const nube = { doc: null, lista: 0, ocupada: 0, sucia: 0, no: 0, otra: null }; // no: veces seguidas que se ha negado a guardar (quien está invitado solo para ver no puede); otra: partida de la cuenta más reciente que la del navegador
-function guarda() { if (!G || !G.heroes.length) return; G.ts = Date.now(); try { localStorage.setItem(CLAVE, JSON.stringify(G)); } catch { } nube.sucia = 1; subeNube(); }
+function guarda() { if (!G || !G.heroes.length) return; const viejo = G.asp.some(Boolean); for (const [k, t] of apuntaAspectos(G)) if (viejo) aviso(`Aspecto nuevo en el vestidor: <b>${PARTES[k].n} ${SETS[t]}</b>`, 'bien'); G.ts = Date.now(); try { localStorage.setItem(CLAVE, JSON.stringify(G)); } catch { } nube.sucia = 1; subeNube(); }
 // Con la partida viaja un parte breve, que solo ve quien juega: los últimos fallos y cómo va el juego en su aparato. Sin él no hay forma de arreglar lo que no sale en las pruebas
 const parte = () => JSON.stringify({ fallos: FALLOS.slice(-8), aparato: { ancho: innerWidth, alto: innerHeight, dpr: devicePixelRatio || 1, gpu: MED.gpu, calidad: M3.calidad, ahorro: M3.ahorro, ms: Math.round(MED.ms) } });
 async function subeNube() {
