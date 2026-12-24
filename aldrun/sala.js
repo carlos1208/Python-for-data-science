@@ -30,7 +30,7 @@ function misHeroes() { const l = EV.hs.filter(h => G.heroes.includes(h)), g = gr
 const YO = { u: SENAL, get n() { return limpiaNombre(lider().name); }, h: () => misHeroes().slice(0, 3).map(aCarta) };
 async function aLaMesa(codigo, { abre: o, memoria } = {}) { // o: lo que se juega, si la mesa es nueva; memoria: lo guardado antes de recargar
   if (EV.mesa || EV.va) dejaMesa(); const id = ++EV.turno; EV.va = codigo; EV.error = ''; EV.no = -1; repintaSala(); if (!await conecta()) { if (id === EV.turno) EV.va = ''; return repintaSala(); } if (id !== EV.turno) return;
-  EV.va = ''; EV.sillas = null; EV.sinMesa = EV.sinSitio = 0; EV.dichos.clear(); EV.vistas.add(codigo); const z = EV.mesa = new Mesa(new CanalMesa(EV.api, codigo), codigo, YO, { avisa: avisaMesa, memoria, guarda: j => cajon.pon(CLAVE_MESA, j) }); if (o) z.abre(o); pulsoSala(); repintaSala();
+  EV.va = ''; EV.sillas = null; EV.sinMesa = EV.sinSitio = 0; EV.dichos.clear(); EV.vistas.add(codigo); callaRelevo(); const z = EV.mesa = new Mesa(new CanalMesa(EV.api, codigo), codigo, YO, { avisa: avisaMesa, memoria, guarda: j => cajon.pon(CLAVE_MESA, j) }); if (o) z.abre(o); pulsoSala(); repintaSala();
 }
 function dejaMesa(t) { const z = EV.mesa; EV.turno++; EV.va = ''; EV.mesa = null; cajon.pon(CLAVE_MESA, null); if (z) z.vete(); if (t) { EV.error = t; if (!PN || PN.id !== 'sala') aviso(t, 'mal'); } anuncia(); pintaCorro(); repintaSala(); }
 function creaMesa(k, r = G.r, d = G.maz[r] || 0) { const n = nivelMax(), o = { k, r: +r, d: Math.min(2, +d), l: NIVELES_DUELO.find((l, i) => l && (n < l * 1.5 || i === 4)), f: 1, o: 1 }; let c; do c = codigoMesa(); while (mesasAbiertas().some(a => a.c === c)); return aLaMesa(c, { abre: o }); }

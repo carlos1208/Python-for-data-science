@@ -52,6 +52,7 @@ TIP.pas = (c, k, i) => { const C = CLS[c], q = k === 'pas' ? C.pas : C.esp[i][k]
 
 // ---- Consejos para quien empieza: cada uno se ve una vez ----
 const CONSEJOS = {
+  elementos: 'Agua vence a fuego, fuego a tierra, tierra a aire y aire a agua. Al elegir un hechizo, la flecha verde señala a quién le hará más daño y la roja, a quién menos.',
   camina: 'Toca el suelo para caminar. Los vecinos con letrero te atienden, y las flechas doradas llevan a otros mapas. Prueba a salir por el oeste: es la zona más tranquila.', grupos: 'Cada círculo rojo es un grupo de monstruos con su nivel total. Tócalo para ver quiénes son antes de atacar.',
   coloca: 'Toca una casilla azul para recolocar a tu héroe. Los tanques, delante; quien dispara o cura, detrás.', hechizo: 'Elige un hechizo de la barra y toca a quién se lo lanzas. Sin hechizo elegido, toca una casilla verde para moverte.', propio: 'Este hechizo se lanza sobre ti: toca a tu personaje.', retrato: 'También puedes lanzar el hechizo pulsando el retrato de alguien. Viene muy bien para curar.',
 };

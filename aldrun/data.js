@@ -1,9 +1,10 @@
 // Datos del juego: elementos, características, regiones, monstruos y equipo. Las clases están en clases/.
 const MAXLV = 200;
+// op: el elemento que le gana. La rueda: el agua apaga el fuego, el fuego quema la tierra y sus plantas, la tierra para el aire y el aire levanta el agua
 const ELS = {
-  t: { n: 'Tierra', st: 'fue', c: '#d08a3e', op: 'v' },
+  t: { n: 'Tierra', st: 'fue', c: '#d08a3e', op: 'f' },
   f: { n: 'Fuego', st: 'int', c: '#ff6a3d', op: 'a' },
-  a: { n: 'Agua', st: 'sue', c: '#3fb4e6', op: 'f' },
+  a: { n: 'Agua', st: 'sue', c: '#3fb4e6', op: 'v' },
   v: { n: 'Aire', st: 'agi', c: '#7ed957', op: 't' },
 };
 const STATS = {

@@ -2,12 +2,14 @@
 // Un combate de arena es uno en compañía (sala.js) para una sola persona: en vez de una mesa lleva una Pista, que vive entera en este aparato. LU.arena lo marca, LU.rep dice si es una repetición y LU.rival, contra quién va.
 const CLAVE_PISTA = 'aldrun-pista', CLAVE_LUCHAS = 'aldrun-luchas', OBSTACULOS = [['columna'], ['columna', 'columnaRota'], ['columna'], ['columna'], ['muroRoto', 'columnaRota'], ['columnaRota']]; // lo que se levanta en cada pista, en el orden de PISTAS
 const arcon = { lee: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, pon: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { } } }; // lo que dura aunque se cierre el juego: el combate a medias y las últimas grabaciones
-const AR = { yo: '', db: null, dueno: 0, est: 'sin', puede: null, fichas: [], mia: null, cruda: null, giro: 0, visto: 0, ova: 0, va: 0, otra: 0, reloj: 0, malos: 0, sube: 0, traidas: new Map() }; // est: sin (aquí no hay datos compartidos) · busca · lista · corta
+const AR = { yo: '', db: null, dueno: 0, est: 'sin', puede: null, fichas: [], mia: null, cruda: null, giro: 0, visto: 0, ova: 0, va: 0, otra: 0, reloj: 0, malos: 0, sube: 0, traidas: new Map(), paq: null, dice: 0, ad: 0 }; // est: sin (aquí no hay datos compartidos) · busca · lista · corta
 const yoArena = () => AR.yo || 'yo', tablaArena = () => clasificacion(AR.fichas, yoArena(), arena()), puestoMio = () => tablaArena().findIndex(r => r.mia) + 1, enTabla = id => tablaArena().find(r => r.id === id), signo = n => (n < 0 ? '−' : '+') + Math.abs(n);
 
 // ---- Grabaciones guardadas en este aparato: las mías son «yo/número» y las de quien me ha retado, «quién/número». f: 1 si falta por compartir ----
 const grabadas = () => { const l = arcon.lee(CLAVE_LUCHAS); return Array.isArray(l) ? l.filter(q => q && typeof q.k === 'string' && q.o) : []; }, grabada = k => { const q = grabadas().find(q => q.k === k); return q ? leeLucha(q.o) : null; };
-const guardaGrabada = (k, o, m = {}) => arcon.pon(CLAVE_LUCHAS, [{ k, o, ...m }, ...grabadas().filter(q => q.k !== k)].slice(0, ARENA.guarda * 2));
+function guardaGrabada(k, o, m = {}) { // caben unas cuantas: se va antes lo más viejo de lo que ya está compartido, y lo que ocupaba el mismo hueco
+  const l = [{ k, o, ...m }, ...grabadas().filter(q => q.k !== k && !(m.f && q.f === 1 && q.u === m.u))]; while (l.length > ARENA.guarda * 2) { const i = l.map(q => q.f !== 1).lastIndexOf(true); l.splice(i < 0 ? l.length - 1 : i, 1); } arcon.pon(CLAVE_LUCHAS, l);
+}
 
 // ---- El combate en el coliseo ----
 function escenarioArena(s) { // el público va llenando las gradas según se sube de liga
@@ -91,7 +93,7 @@ function vDefensa(st, a) {
   const on = new Set(a.d.length ? a.d : G.party), t = a.dg + a.dq; return `<div class="dos"><div class="col"><h3>Nombre del grupo</h3><input id="nomgrupo" maxlength="22" value="${escapa(a.n)}" placeholder="${escapa(nombreGrupo({ n: '' }))}" aria-label="Nombre del grupo" autocomplete="off" spellcheck="false"><h3>Quién defiende</h3><div class="heroes mios">${G.heroes.map((h, i) => `<button data-a="defiende:${i}" class="${on.has(i) ? 'on' : ''}" aria-pressed="${on.has(i)}">${retratoAro(h, '', `<em>${h.lvl}</em>`)}<span>${escapa(h.name)}</span></button>`).join('')}</div><p class="mut">Hasta tres. Cuando alguien te reta, los mueve el juego según su senda y sus talentos.</p></div>
     <div class="col"><h3>Que te puedan retar</h3><div class="ajuste"><div><b>A la vista de los demás</b><small>${QUE_SE_VE}</small></div><button class="inter ${a.pub ? 'on' : ''}" data-a="alavista" role="switch" aria-checked="${!!a.pub}" aria-label="A la vista de los demás" ${AR.est === 'sin' && !a.pub ? 'disabled' : ''}><i></i></button></div><p class="mut">${estadoFicha(a)}</p><h3>Esta temporada</h3><p>${t ? `Tu defensa ha aguantado ${plural(a.dg, 'vez', 'veces')} y ha caído ${plural(a.dq, 'vez', 'veces')}.` : 'Nadie ha retado todavía a tu defensa.'} ${a.g + a.q ? `Atacando llevas ${plural(a.g, 'victoria')} y ${plural(a.q, 'derrota')}.` : ''}</p></div></div>`;
 }
-const estadoFicha = a => AR.est === 'sin' ? 'Para esto hay que abrir el juego desde Claude con la sesión iniciada.' : !a.pub ? 'Mientras no lo actives, nadie puede retarte ni tú a otras personas.' : AR.puede === false ? AR.mia ? 'Tu grupo está a la vista. Como solo tienes permiso para ver el juego, lo nuevo se guarda cuando coincides con quien lo creó.' : 'Solo tienes permiso para ver el juego: tu grupo se guardará en cuanto coincidas con quien lo creó.' : AR.mia ? 'Tu grupo está a la vista y ya se le puede retar.' : 'Guardando tu grupo…';
+const estadoFicha = a => AR.est === 'sin' ? 'Para esto hay que abrir el juego desde Claude con la sesión iniciada.' : !a.pub && AR.puede === false && AR.cruda ? 'Tu grupo dejará de verse cuando coincidas con quien creó el juego.' : !a.pub ? 'Mientras no lo actives, nadie puede retarte ni tú a otras personas.' : AR.puede === false ? AR.mia ? 'Tu grupo está a la vista. Como solo tienes permiso para ver el juego, lo nuevo se guarda cuando coincides con quien lo creó.' : 'Solo tienes permiso para ver el juego: tu grupo se guardará en cuanto coincidas con quien lo creó.' : AR.mia ? 'Tu grupo está a la vista y ya se le puede retar.' : 'Guardando tu grupo…';
 function vHistorial(st, a) {
   const l = [...a.l.map(e => ({ ...e, m: 1 })), ...a.r.map(e => ({ ...e, m: 0 }))].sort((x, y) => y.t - x.t), hay = new Set(grabadas().map(q => q.k)); if (a.no) { a.no = 0; guarda(); } if (!l.length) return '<p class="lema">Aquí quedarán tus combates y los de quienes te reten, para verlos otra vez cuando quieras.</p>';
   return l.map(e => { const bien = e.m === e.w, n = escapa(e.n), ve = hay.has((e.m ? 'yo' : e.r) + '/' + e.s) || e.u >= 0 && AR.est === 'lista', rev = !e.m && e.w && !vencidoHoy(a, e.r) && enTabla(e.r); return `<div class="mesa lance ${bien ? 'gana' : 'cae'}"><span class="ran">${icoUi(e.m ? 'duelo' : 'escudo')}</span><span><b>${n}</b><small>${e.m ? e.w ? 'Le ganas' : 'Te gana' : e.w ? 'Te retó y venció a tu defensa' : 'Te retó y tu defensa aguantó'}, ${haceCuanto(e.t)}</small></span><em class="${e.d < 0 ? 'no' : 'si'}">${signo(e.d)}</em>${rev ? boton('Revancha', `data-a="retar:${e.r}" ${a.en ? 'disabled' : ''}`, 'oro') : ''}${ve ? `<button class="ver" data-a="repe:${e.m ? 'y' : 'o'}:${e.s}:${e.r}" data-tip="txt:Ver la repetición" aria-label="Ver la repetición">${icoUi('repe')}</button>` : ''}</div>`; }).join('');
@@ -112,7 +114,7 @@ AC.retar = id => retar(enTabla(id)); AC.otrosrivales = () => { AR.giro++; suena(
 AC.rindepista = async () => { const q = pistaPendiente(); if (!q) return anulaPista(1); if (!await pregunta('¿Darlo por perdido?', `El combate contra <b>${escapa(q.rival.n)}</b> contará como derrota.`, 'Rendirme', 'Todavía no') || modo !== 'mundo' || arena().en !== q.L.s) return; const z = pistaDe(q); z.abandona(); const f = z.comp.f.over, e = f && apuntaPista(z, q.L, q.rival, !!f.win); if (!e) return; guarda(); mandaFicha(); aviso(`${signo(e.d)} puntos`, e.d < 0 ? 'mal' : 'bien'); repintaArena(); };
 AC.premioarena = () => { const q = premioTemporada(arena()); if (!q) return; PN.premio = q; hecho('nivel'); };
 AC.defiende = i => { const a = arena(), l = a.d.length ? a.d.slice() : G.party.slice(); i = +i; if (l.includes(i)) { if (l.length < 2) return aviso('Alguien tiene que defender', 'mal'); l.splice(l.indexOf(i), 1); } else if (l.length > 2) return aviso('Como mucho tres: quita antes a alguien', 'mal'); else l.push(i); a.d = l; hecho('elige'); mandaFicha(); };
-AC.alavista = () => { const a = arena(); a.pub = a.pub ? 0 : 1; if (a.pub) mandaFicha(); else retiraFicha(); hecho(a.pub ? 'bien' : 'clic'); };
+AC.alavista = () => { const a = arena(); a.pub = a.pub ? 0 : 1; mandaFicha(a.pub ? 1500 : 200); hecho(a.pub ? 'bien' : 'clic'); };
 function finArena(st, tabla) { // la ventana del final
   const { win, premio: p, lu, rondas } = st.arg, r = escapa(lu.rival.n), mio_ = lu.bando ? 'tu defensa' : 'tu grupo', pie = (x = '') => `<div class="fila fin">${x}${boton('Volver a la arena', 'data-a="sigue"', 'oro gran')}</div>`; if (lu.rep) return `<p class="lema">${win ? `Gana ${mio_}` : `Gana ${r}`} en la ronda ${rondas}.</p>${tabla}${pie(boton('Verla otra vez', 'data-a="otravez"'))}`;
   if (!p) return `<p class="lema">Este combate ya estaba apuntado.</p>${tabla}${pie()}`; const { antes: x, ahora: y } = p, sube = y.l - x.l, sub = y.pos < x.pos ? `Subes del puesto ${x.pos} al ${y.pos}.` : y.pos > x.pos ? `Bajas del puesto ${x.pos} al ${y.pos}.` : `Sigues en el puesto ${y.pos}.`;
@@ -123,7 +125,7 @@ function finArena(st, tabla) { // la ventana del final
 const deServidor = s => !(s.metadata && s.metadata.fromCache), mismaFicha = o => o ? JSON.stringify([o.v, o.n, o.h, o.t, o.p, o.g, o.q, o.dg, o.dq, o.s, o.l, Object.entries(o.c || {}).sort((a, b) => a[0] < b[0] ? -1 : 1)]) : '', negado = e => /invalid_argument|not_granted|not_permitted|revoked|capability/.test(e && e.code || ''), YALEIDAS = new WeakMap();
 function iniciaArena(db, user, id) {
   if (AR.db || !ID_ARENA.test(id) || esCasa(id)) return; Object.assign(AR, { yo: id, db, est: 'busca' }); const pide = (f, h) => Promise.resolve().then(f).then(h).catch(() => { }); pide(() => user.can('data.write'), v => { if (AR.puede === null && v === false) AR.puede = false; repintaArena(); }); pide(() => user.isOwner(), v => { AR.dueno = v ? 1 : 0; });
-  miraFichas();
+  miraFichas(); setInterval(pulsoRelevo, 1500);
 }
 function miraFichas(n = 0) { AR.db.collection('arena').limit(300).onSnapshot(s => { n = 0; protege('la arena', () => llegaArena(s)); }, e => { if (!negado(e) && n < 4) return void setTimeout(() => miraFichas(n + 1), 5000 * (n + 1)); AR.est = negado(e) ? 'sin' : 'corta'; repintaArena(); }); }
 function llegaArena(s) { // las fichas de todos cada vez que cambia alguna; solo se vuelven a leer las nuevas
@@ -142,17 +144,38 @@ async function ponAlDiaArena() { // une lo que guardé desde otro aparato, cuent
     } while (AR.otra);
   } catch (e) { anota(e, 'los retos de la arena'); } AR.va = 0; mandaFicha();
 }
-function mandaFicha(ms = 1500) { if (AR.reloj || AR.est !== 'lista' || !G || !G.ar || !G.ar.pub) return; AR.reloj = setTimeout(() => { AR.reloj = 0; subeFicha().catch(e => anota(e, 'la ficha de la arena')); }, ms); } // se juntan los cambios seguidos en una sola escritura
-async function subeFicha() { // primero las grabaciones y después la ficha que las nombra: así nadie encuentra un combate sin su prueba
-  if (AR.sube || !G || !G.ar || !G.ar.pub || AR.est !== 'lista') return; const a = arena(), f0 = a.f.join(), o = fichaArena(a), j = mismaFicha(o); if (a.f.join() !== f0) guarda(); if (AR.puede === false) return; if (j === mismaFicha(AR.cruda)) return; AR.sube = 1;
-  try {
-    for (const q of grabadas().filter(q => q.f === 1 && q.u >= 0)) { await AR.db.doc(`arena/${AR.yo}/luchas/${q.u}`).set(q.o); guardaEntregada(q.k); } if (!a.pub) return; await AR.db.doc('arena/' + AR.yo).set(o); AR.puede = true; AR.malos = 0; AR.cruda = o; AR.mia = leeFicha(AR.yo, o);
-  } catch (e) { if (negado(e)) AR.puede = false; else if (++AR.malos < 6) setTimeout(mandaFicha, 4000 * AR.malos); } finally { AR.sube = 0; repintaArena(); }
-  if (a.pub && AR.puede && mismaFicha(fichaArena(a)) !== mismaFicha(AR.cruda)) mandaFicha(4000);
+const enPortada = () => !G || !G.ar || /titulo|crear|carga/.test(modo), dejaPuerta = () => { clearTimeout(AR.reloj); AR.reloj = 0; };
+function mandaFicha(ms = 1500) { if (AR.reloj || AR.est !== 'lista' || enPortada()) return; AR.reloj = setTimeout(() => { AR.reloj = 0; subeFicha().catch(e => anota(e, 'la ficha de la arena')); }, ms); } // se juntan los cambios seguidos en una sola escritura
+async function subeFicha() { // deja lo guardado como tiene que estar. ult es lo último que compartió esta página: si no ha cambiado no se vuelve a escribir, y así dos pestañas de la misma persona no se pisan sin fin
+  if (AR.sube || AR.est !== 'lista' || enPortada()) return; const a = arena(); if (!a.pub) return AR.cruda ? retiraFicha() : ofrece(null); const f0 = a.f.join(), o = fichaArena(a), j = mismaFicha(o), faltan = () => grabadas().filter(q => q.f === 1 && q.u >= 0); if (a.f.join() !== f0) guarda();
+  if (j === mismaFicha(AR.cruda)) { AR.ult = j; if (AR.paq) { for (const k of AR.paq.ks) guardaEntregada(k); ofrece(null); repintaArena(); } return; } if (j === AR.ult) return; if (AR.puede === false) { if (AR.paq && AR.paq.j === j) return; const l = faltan(); return ofrece({ f: o, l: l.map(q => [q.u, q.o]) }, j, l.map(q => q.k)); }
+  AR.sube = 1; try { // primero las grabaciones y después la ficha que las nombra: así nadie encuentra un combate sin su prueba
+    for (const q of faltan()) { await AR.db.doc(`arena/${AR.yo}/luchas/${q.u}`).set(q.o); guardaEntregada(q.k); } await AR.db.doc('arena/' + AR.yo).set(o); AR.puede = true; AR.malos = 0; AR.ult = j; AR.cruda = o; AR.mia = leeFicha(AR.yo, o);
+  } catch (e) { if (negado(e)) AR.puede = false; else if (++AR.malos < 6) setTimeout(mandaFicha, 4000 * AR.malos); } AR.sube = 0; repintaArena(); if (!a.pub || AR.puede === false || !AR.malos && mismaFicha(fichaArena(a)) !== j) mandaFicha();
 }
 const guardaEntregada = k => arcon.pon(CLAVE_LUCHAS, grabadas().map(q => q.k === k ? { ...q, f: 0 } : q));
+async function borraDe(id) { const base = 'arena/' + id; await AR.db.doc(base).delete(); const s = await AR.db.collection(base + '/luchas').get(); for (const d of s.docs) await AR.db.doc(`${base}/luchas/${d.id}`).delete(); }
 async function retiraFicha() { // quien deja de estar a la vista se lleva todo lo suyo
-  if (!AR.db || AR.est !== 'lista') return; clearTimeout(AR.reloj); AR.reloj = 0; while (AR.sube) await pausa(100); AR.sube = 1; const base = 'arena/' + AR.yo; arcon.pon(CLAVE_LUCHAS, grabadas().map(q => q.u >= 0 ? { ...q, f: 1 } : q)); AR.mia = AR.cruda = null;
-  try { await AR.db.doc(base).delete(); const s = await AR.db.collection(base + '/luchas').get(); for (const d of s.docs) await AR.db.doc(`${base}/luchas/${d.id}`).delete(); } catch (e) { if (negado(e)) AR.puede = false; else aviso('No se ha podido retirar tu grupo. Inténtalo otra vez cuando tengas conexión', 'mal'); }
-  AR.sube = 0; mandaFicha(); repintaArena();
+  if (AR.est !== 'lista' || AR.sube || !AR.cruda) return; dejaPuerta(); AR.ult = ''; arcon.pon(CLAVE_LUCHAS, grabadas().map(q => q.u >= 0 ? { ...q, f: 1 } : q)); if (AR.puede === false) { if (!AR.paq || AR.paq.j !== 'x') ofrece({ x: 1 }, 'x'); return; }
+  AR.sube = 1; try { await borraDe(AR.yo); AR.mia = AR.cruda = null; } catch (e) { if (negado(e)) AR.puede = false; else aviso('No se ha podido retirar tu grupo. Inténtalo otra vez cuando tengas conexión', 'mal'); } AR.sube = 0; repintaArena(); if (arena().pub || AR.puede === false) mandaFicha();
+}
+
+// ---- Relevo. A quien entra invitado desde fuera la plataforma le deja leer lo de todos, pero no guardar nada. Su página enseña en la sala, a trozos, lo que quiere guardar; la de quien creó el juego lo comprueba y lo deja en su sitio ----
+const TROZO = 900, A_LA_VEZ = 3, TRAEN = new Map(), presencia = o => { try { Promise.resolve(EV.api.presence(o)).catch(() => { }); } catch { } }, otrosEnSala = () => EV.api.peers().filter(p => p.kind === 'viewer' && !p.sameTab);
+function ofrece(q, j = '', ks = []) { // q: { f: ficha, l: [[hueco, grabación]] }, { x: 1 } para retirarlo todo o null si no queda nada por guardar
+  if (!q) { AR.paq = null; callaRelevo(); return; } const s = btoa(unescape(encodeURIComponent(JSON.stringify(q)))), t = []; for (let i = 0; i < s.length; i += TROZO) t.push(s.slice(i, i + TROZO)); AR.paq = { c: cifraTexto(s).toString(36), t, k: 0, j, ks }; pulsoRelevo();
+}
+function callaRelevo() { if (AR.dice && EV.api) presencia({ ar: null }); AR.dice = 0; }
+function pulsoRelevo() { // cada segundo y medio. En una mesa se calla: la presencia hace falta entera para el combate
+  if (!EV.api || !enSala()) return; const l = otrosEnSala(), q = AR.paq; if (q) { if (EV.mesa || EV.va || !l.some(p => p.presence.ad === 1 && !p.isMe)) callaRelevo(); else { AR.dice = 1; presencia({ ar: { c: q.c, n: q.t.length, k: q.k, t: q.t.slice(q.k, q.k + A_LA_VEZ) } }); q.k = q.k + A_LA_VEZ >= q.t.length ? 0 : q.k + A_LA_VEZ; } }
+  if (!AR.dueno || AR.est !== 'lista') return; const hay = l.some(p => !p.isMe) ? 1 : 0; if (hay !== AR.ad) { AR.ad = hay; presencia({ ad: hay || null }); } const mias = EV.api.peers().filter(p => p.isMe && (p.sameTab || p.presence.ad === 1)).sort((a, b) => a.peer < b.peer ? -1 : 1); if (mias[0] && !mias[0].sameTab) return; for (const p of l) if (!p.isMe && p.presence.ar) protege('el relevo', () => recoge(p.by, p.presence.ar));
+}
+function recoge(id, a) { // junta los trozos de una persona y, cuando están todos, los guarda
+  if (typeof id !== 'string' || !ID_ARENA.test(id) || esCasa(id) || id === AR.yo || !esTexto(a.c, 8, /^\w+$/) || !esEntero(a.n, 1, 80) || !esEntero(a.k, 0, a.n - 1) || !Array.isArray(a.t) || a.t.length > A_LA_VEZ || !a.t.every(s => esTexto(s, TROZO, /^[\w+/=]+$/))) return; let m = TRAEN.get(id); if (!m && TRAEN.size > 60) return;
+  if (!m || m.c !== a.c) TRAEN.set(id, m = { c: a.c, t: Array(a.n).fill(''), hecho: 0, ult: m ? m.ult : 0 }); a.t.forEach((s, i) => { if (a.k + i < m.t.length) m.t[a.k + i] = s; }); if (m.hecho || m.t.includes('') || Date.now() - m.ult < 5000) return; m.hecho = 1; m.ult = Date.now(); const s = m.t.join(''); if (cifraTexto(s).toString(36) !== m.c) return void (m.hecho = 0);
+  let q; try { q = JSON.parse(decodeURIComponent(escape(atob(s)))); } catch { return; } guardaDe(id, q).catch(e => { if (!negado(e)) m.hecho = 0; });
+}
+async function guardaDe(id, q) { // se guarda solo lo que se entiende, y nunca algo más viejo que lo que ya había
+  if (!q || typeof q !== 'object') return; if (q.x === 1) return borraDe(id); const f = leeFicha(id, q.f), ya = AR.fichas.find(r => r.id === id); if (!f || ya && f.s < ya.s) return; for (const g of (Array.isArray(q.l) ? q.l : []).slice(0, ARENA.guarda)) { const L = Array.isArray(g) && esEntero(g[0], 0, ARENA.guarda - 1) && leeLucha(g[1]); if (L && L.y === id) await AR.db.doc(`arena/${id}/luchas/${g[0]}`).set({ ...grabaLucha(L), v: L.v }); }
+  await AR.db.doc('arena/' + id).set({ v: 1, n: f.n, h: f.cartas, t: f.t, p: f.p, g: f.g, q: f.q, dg: f.dg, dq: f.dq, s: f.s, l: f.l.map(e => [e.s, e.r, e.w, e.a, e.b, e.t, e.u]), c: Object.fromEntries(f.c), ts: Math.min(f.ts, Date.now()) });
 }

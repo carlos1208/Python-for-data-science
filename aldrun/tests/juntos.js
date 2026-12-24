@@ -1,50 +1,6 @@
 // Varias personas jugando a la vez, cada una en su navegador y con su partida, unidas por una sala simulada con retraso. Uso: node tests/juntos.js [duelo|mazmorra|corte|todo] [carpeta de capturas]
 // Duelo: ordenador contra móvil. Mazmorra: tres personas; una recarga a mitad de combate y otra, la que dirige, se va. Corte: turnos que se agotan, conexión que se cae y abandono.
-const { chromium } = require('playwright'), path = require('path'), carga = require('./carga'), X = carga(), fallos = [], [, , cual = 'todo', out] = process.argv, espera = ms => new Promise(ok => setTimeout(ok, ms));
-const URL_ = 'file://' + path.join(__dirname, '..', 'index.html'), TALLAS = { pc: [1280, 760, 0], movil: [390, 800, 1], tumbado: [844, 390, 1], panel: [720, 800, 1] };
-
-// ---- La sala: es una para todos. Cada página cuenta lo suyo y este proceso se lo reparte a las demás ----
-function cliente(by) { // se ejecuta dentro de cada página antes que el juego. Hace lo mismo que la sala de verdad: al principio no hay conexión ni nadie, y lo propio se ve al momento
-  const peer = 'x' + Math.random().toString(36).slice(2, 10), vista = new Map(), oyen = new Set(); let con = false, mia = {}, foto = Object.freeze([]), pend = 0; window.__fuera = [];
-  const ficha = d => Object.freeze({ peer: d.peer, by: d.by, isMe: d.by === by, sameTab: d.peer === peer, kind: 'viewer', guest: false, presence: Object.freeze(d.presence), updatedAt: Date.now() }), cambia = () => { foto = Object.freeze([...vista.values()]); }, avisa = () => { cambia(); for (const f of oyen) f({ peers: foto, joined: [], left: [], updated: [] }); };
-  window.__llega = l => { if (window.__cortada) return; con = true; for (const d of l) if (d.fuera) vista.delete(d.peer); else vista.set(d.peer, ficha(d.peer === peer ? { peer, by, presence: mia } : d)); avisa(); };
-  window.__corta = si => { window.__cortada = si; con = false; if (!si) { for (const p of [...vista.keys()]) if (p !== peer) vista.delete(p); __red('vuelve', mia, peer); } };
-  const sala = { peers: () => foto, connected: () => con, onPeers(f) { oyen.add(f); setTimeout(() => f({ peers: foto, joined: [], left: [], updated: [] })); return () => oyen.delete(f); }, join: () => Promise.reject({ code: 'not_permitted', message: 'named rooms are not available to this page' }),
-    presence(p) {
-      const m = { ...mia }; for (const k in p) if (p[k] === null) delete m[k]; else m[k] = p[k]; const t = JSON.stringify(m), largas = v => typeof v === 'string' ? v.length > 1024 : v && typeof v === 'object' && Object.values(v).some(largas); if (new TextEncoder().encode(t).length > 4096 || largas(m)) { __fuera.push('presencia no admitida: ' + t.length); return Promise.reject({ code: 'invalid_argument' }); }
-      mia = JSON.parse(t); if (vista.has(peer)) vista.set(peer, ficha({ peer, by, presence: mia })); cambia(); if (!pend) { pend = 1; setTimeout(() => { pend = 0; if (con) __red('presencia', mia, peer); }, 33); } return Promise.resolve();
-    } }; window.claude = { use: async q => q !== 'room' ? null : (__red('entra', null, peer), sala) };
-}
-class Red {
-  constructor(lag = 90) { this.lag = lag; this.sala = new Map(); }
-  async une(p, by) { await p.exposeFunction('__red', (q, d, peer) => this.recibe(p, by, q, d, peer)); await p.addInitScript(cliente, by); p.on('domcontentloaded', () => { const vieja = [...this.sala.values()].filter(a => a.p === p); setTimeout(() => { for (const a of vieja) this.quita(a.peer); }, 1500); }); }
-  manda(a, l) { setTimeout(() => a.p.evaluate(l => window.__llega && __llega(l), l).catch(() => { }), this.lag); }
-  quita(peer) { if (this.sala.delete(peer)) for (const b of this.sala.values()) this.manda(b, [{ peer, fuera: 1 }]); }
-  recibe(p, by, q, d, peer) {
-    const s = this.sala, a = s.get(peer) || { p, by, peer, presence: {} }, de = a => ({ peer: a.peer, by: a.by, presence: a.presence }); s.set(peer, a); if (q !== 'entra') a.presence = d; if (q !== 'presencia') this.manda(a, [...s.values()].map(de)); for (const b of s.values()) if (b !== a) this.manda(b, [de(a)]);
-  }
-}
-
-// ---- Una persona delante de su navegador ----
-const partida = (nombre, cls, lvl, extra = []) => { const g = X.partidaNueva(); g.heroes = [[nombre, cls], ...extra].map(([n, c], i) => { const h = carga.heroe(X, c, lvl, { esp: i % 3, q: 1, n }); h.ele = 1; return h; }); g.party = g.heroes.map((_, i) => i).slice(0, 3); g.visto = { r0: 1, c_camina: 1, c_grupos: 1, c_coloca: 1, c_hechizo: 1, c_retrato: 1, c_propio: 1 }; g.opt = { snd: 0, mus: 0, spd: 3, gfx: 1, log: 1 }; g.ts = Date.now(); return JSON.stringify(g); };
-async function persona(b, red, quien, talla, save, cuenta = quien) {
-  const [width, height, tactil] = TALLAS[talla], cx = await b.newContext({ viewport: { width, height }, hasTouch: !!tactil, isMobile: !!tactil }), p = await cx.newPage(), mal = t => fallos.push(`${quien}: ${t}`); p.setDefaultTimeout(9000); await cx.grantPermissions([]).catch(() => { });
-  p.on('pageerror', e => mal(e.stack.slice(0, 500))); p.on('console', m => /error|warning/.test(m.type()) && !/GPU stall|ERR_|fonts\.g/.test(m.text() + (m.location() || {}).url) && mal(m.text().slice(0, 300))); await red.une(p, 'u-' + cuenta); await p.addInitScript(s => { try { if (!localStorage.getItem('aldrun-save-1')) localStorage.setItem('aldrun-save-1', s); } catch { } }, save);
-  const st = (f, a) => p.evaluate(f, a), y = { p, quien, mal, st, av: s => st(s => { for (let i = 0; i < s * 20; i++) __aldrun.cuadro(.05, 0); }, s), pulsa: s => tactil ? p.tap(s) : p.click(s), hay: s => p.$(s), texto: s => p.textContent(s) };
-  y.toca = async (x, z) => { const [a, c] = await st(([x, y]) => __aldrun.casilla(x, y), [x, z]); if (tactil) await p.touchscreen.tap(a, c); else { await p.mouse.move(a, c); await p.mouse.click(a, c); } };
-  y.libre = l => st(l => { const vivos = F.units.filter(u => !u.dead), c = l.find(([x, y]) => { const [px, py] = M3.pantalla(x, 0, y), e = document.elementFromPoint(px, py), u = cuerpoEn(px, py, vivos); return e && e.id === 'cv' && (!u || u === (modo === 'previa' ? LU.u : F.cur)); }); return c || null; }, l); // la primera casilla que se puede tocar sin nadie por delante
-  y.foto = async n => { if (!out) return; await st(() => { let n = 0; do __aldrun.cuadro(.016); while (n++ < 2 || RETRATO.pendientes && n < 40); for (const a of document.getAnimations()) try { if (a.effect.getComputedTiming().iterations !== Infinity) a.finish(); } catch { } }); await p.waitForTimeout(250); await p.screenshot({ path: path.join(out, `${n}-${quien}.png`) }); };
-  y.abre = async () => { await p.goto(URL_, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.__aldrun && __aldrun.s.modo === 'titulo' && !__aldrun.s.ocupado, null, { timeout: 40000 }); await st(() => { __aldrun.quieto = 1; }); await y.pulsa('[data-a=continua]'); };
-  y.cierra = async () => { const f = await st(() => [...FALLOS.map(f => f.d + ': ' + f.m + ' ' + f.p), ...__fuera]).catch(() => []); for (const t of f) mal('fallo apuntado: ' + t.slice(0, 300)); await cx.close(); }; return y;
-}
-async function corre(gente, seg = .4) { await Promise.all(gente.map(y => y.av(seg))); await espera(12); }
-async function hasta(gente, quien, q, f, a, seg = 40) { // hace correr el juego de todos hasta que se cumpla algo en la pantalla de una persona (o de varias)
-  const l = Array.isArray(quien) ? quien : [quien], t = Date.now(); while (Date.now() - t < seg * 1000) { if ((await Promise.all(l.map(y => y.st(f, a)))).every(Boolean)) return; await corre(gente); }
-  for (const y of gente) await y.foto('fallo'); throw Error(`${l.map(y => y.quien).join(' y ')}: no se llega a: ${q}. ${JSON.stringify(await Promise.all(gente.map(y => y.st(() => ({ modo, ocupado, panel: PN && PN.id, est: EV.est, mesa: EV.mesa && EV.mesa.m && { s: EV.mesa.m.s, x: EV.mesa.x && { i: EV.mesa.x.i, z: EV.mesa.x.z, q: EV.mesa.x.q, p: EV.mesa.x.p } }, n: LU && LU.vivo && LU.vivo.n, c: EV.mesa && EV.mesa.comp && [EV.mesa.comp.n, EV.mesa.comp.largo], over: F && F.over })))))}`);
-}
-const enMundo = () => modo === 'mundo' && !ocupado && !document.querySelector('#telon.cae'), previa = () => modo === 'previa' && !ocupado && !document.querySelector('#telon.cae'), enLucha = () => modo === 'lucha', enFin = () => modo === 'fin' && PN && PN.id === 'fin', cabe = async (y, q) => { const o = await y.st(() => { for (const a of $('ventana').getAnimations()) a.finish(); const b = $('pbody'), v = $('ventana').getBoundingClientRect(); return [b.scrollWidth - b.clientWidth, v.left < -1 || v.right > innerWidth + 1 || v.top < -1 || v.bottom > innerHeight + 1, (b.textContent.match(/undefined|NaN|\[object|null/) || [])[0]]; }); if (o[0] > 1) y.mal(`${q} se sale ${o[0]} px`); if (o[1]) y.mal(`${q} no cabe en la pantalla`); if (o[2]) y.mal(`${q} enseña «${o[2]}»`); };
-const mismo = async (l, q) => { const h = await Promise.all(l.map(y => y.st(() => [huella(F), F.units.map(u => u.name + ':' + u.hp).join(' ')]))); if (new Set(h.map(x => x[0])).size > 1) fallos.push(`${q}: no ven el mismo combate\n  ${h.map(x => x.join(' ')).join('\n  ')}`); };
-const autom = l => Promise.all(l.map(async y => { if (await y.st(() => modo === 'lucha' && !LU.auto)) await y.pulsa('#bauto'); }));
+const { fallos, espera, Red, partida, persona, corre, hasta, enMundo, previa, enLucha, enFin, cabe, mismo, autom, pasa } = require('./gente');
 
 // ---- Duelo entre un ordenador y un móvil ----
 async function duelo(b) {
@@ -104,4 +60,4 @@ async function corte(b) {
     await o.p.close(); for (const x of [...red.sala.values()]) if (x.p === o.p) red.quita(x.peer); await hasta([h], h, 'el aviso de que no está', () => /no está/.test($('avisos').textContent)); await h.foto('no-esta'); await hasta([h], h, 'ganar a quien desaparece', enFin, null, 60); if (!await h.st(() => LU.gana)) h.mal('no gana quien se queda'); await h.pulsa('[data-a=sigue]'); await hasta([h], h, 'volver', () => modo === 'mundo' && !ocupado); T.splice(T.indexOf(o), 1);
   } catch (e) { fallos.push('corte: ' + e.message.slice(0, 1500)); } await Promise.all(T.map(y => y.cierra()));
 }
-(async () => { const b = await chromium.launch(), PRUEBAS = { duelo, mazmorra, corte }; for (const [k, f] of Object.entries(PRUEBAS)) if (cual === 'todo' || cual === k) { const t = Date.now(); await f(b); console.log(`${k}: terminado en ${((Date.now() - t) / 1000).toFixed(0)} s`); } await b.close(); console.log(fallos.length ? 'FALLOS\n' + fallos.join('\n') : 'Todo correcto'); process.exit(fallos.length ? 1 : 0); })();
+pasa({ duelo, mazmorra, corte });

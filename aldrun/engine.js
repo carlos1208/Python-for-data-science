@@ -71,7 +71,7 @@ function heroUnit(h) {
 }
 // Un héroe sin compañeros no debe eternizarse por haber elegido curar o aguantar: a solas pega algo más.
 const SOLO = { sanador: 1.45, tanque: 1.15, apoyo: 1.15 };
-const tropa = hs => { const us = hs.map(heroUnit); if (us.length === 1) us[0].dan *= SOLO[us[0].rol] || 1; return us; };
+const tropa = hs => { const us = hs.map(heroUnit); if (us.length === 1) { us[0].dan *= SOLO[us[0].rol] || 1; us[0].solo = 1; } return us; }; // solo: las desventajas de elemento le cuentan la mitad, porque no tiene a quién ceder el sitio
 // Curvas pensadas a partir de lo que pega y aguanta un héroe equipado a su nivel.
 const expDmg = l => (6 + l / 45) * (2.4 + .048 * l) * (1 + .05 * l);
 const expHp = l => 58 + 5.5 * l + (l < 6 ? 0 : 5.2 * l);
@@ -80,11 +80,13 @@ const early = l => Math.min(1, .6 + l * .02);
 // Ajuste fino, medido con las 30 sendas jugadas por la IA (tests/curva.js): los grupos se ganan casi siempre a solas; los jefes, unas nueve de cada diez veces en trío.
 const DUREZA = [1.15, 1.2, 1.25, 1.3, 1.3, 1.45, 1.35, 1.35, 1.45, 1.4], JEFE = [1.5, 1.4, 1.65, 1.5, 1.85, 2.1, 2.1, 1.28, 2.1, 1.5], JEFE_N = [.62, .82, 1, 1.05];
 const dureza = l => { const p = Math.max(0, Math.min(9, (l - 10) / 20)), i = Math.min(8, p | 0); return DUREZA[i] + (DUREZA[i + 1] - DUREZA[i]) * (p - i); };
+// Ventajas entre elementos: cuenta el del golpe contra el de quien lo recibe (la senda del héroe, el del monstruo o el de quien lo ha invocado)
+const RUEDA = { mas: 1.25, menos: .8 }, eficacia = (e, el) => !ELS[e] || !ELS[el] ? 1 : ELS[el].op === e ? RUEDA.mas : ELS[e].op === el ? RUEDA.menos : 1, venceA = e => Object.keys(ELS).find(k => ELS[k].op === e);
 function mobUnit(r, i, lvl, k = dureza(lvl)) {
   const boss = i === 'b', R = REGIONS[r], m = boss ? R.b : R.m[i], el = boss ? m[4] : m[5];
   const o = boss ? { hp: 4.2, du: 1.15, pa: 8, pm: 4, agi: 1.5, res: 8 } : ROLES[m[4]];
   const hp = Math.round(expDmg(lvl) * MOB_HP * o.hp * early(lvl) * k), res = {};
-  for (const e in ELS) res[e] = (o.res || 0) + (e === el ? 20 : e === ELS[el].op ? -20 : 0);
+  for (const e in ELS) res[e] = o.res || 0;
   return mkUnit({ name: m[0], mob: r + '_' + i, art: m[1], c: [m[2], m[3]], boss, side: 1, lvl, el, hp, mhp: hp, mpa: o.pa, mpm: o.pm, res, st: { fue: 0, int: 0, sue: 0, agi: Math.round(lvl * 1.5 * o.agi) }, crit: 5, ini: lvl * 3 + (o.agi * lvl | 0), du: expHp(lvl) / MOB_DU * o.du * early(lvl) * k, spells: boss ? m[6] : o.sp(el), s: boss ? 1.6 : 1, mobflag: 1, role: boss ? 'boss' : m[4] });
 }
 function genGroup(r, lvlLo, lvlHi, nHero, rnd) {
@@ -240,6 +242,7 @@ class Fight {
     }
     const q = { ...c, w, fx: f, e }; m += this.num(u, 'dano', q); d *= Math.max(10, m) / 100 * u.dan * (1 + .1 * this.fatiga) * this.kd;
     if (w && this.duelo) { const pr = u.buffs.find(b => b.s === 'est' && b.id === 'provocado'); if (pr && pr.src && pr.src !== w && !pr.src.dead && pr.src.side !== u.side) d *= .5; } // a una persona no se le puede obligar a obedecer una provocación, pero desobedecer cuesta la mitad del daño
+    if (w) { const ef = eficacia(e, w.el); d *= ef > 1 && w.solo || ef < 1 && u.solo ? (1 + ef) / 2 : ef; }
     if (w) d *= (1 - Math.min(75, w.res[e] + this.sum(w, 'res')) / 100) * Math.max(.2, 1 + (this.sum(w, 'vul') - this.num(w, 'recibe', { ...q, src: u, w: undefined })) / 100);
     return Math.max(1, d);
   }
