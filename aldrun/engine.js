@@ -5,6 +5,7 @@ const inGrid = (x, y) => { const u = x - y, v = x + y; return u >= -GU && u <= G
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const CANSANCIO = 50;                        // ronda en la que un combate empieza a agotar a todos (lo normal es que acabe antes de la 20)
+const PESO_PA = Array.from({ length: 30 }, (_, n) => Math.round(Math.pow(Math.max(.6, n), .85) * 1e4) / 1e4); // redondeado: en un combate compartido todos los navegadores tienen que hacer la misma cuenta
 const CELLS = [];
 for (let x = -10; x < 25; x++) for (let y = -10; y < 25; y++) if (inGrid(x, y)) CELLS.push({ x, y });
 function rng32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -77,7 +78,7 @@ const expHp = l => 58 + 5.5 * l + (l < 6 ? 0 : 5.2 * l);
 const MOB_HP = 2.1, MOB_DU = 40;
 const early = l => Math.min(1, .6 + l * .02);
 // Ajuste fino, medido con las 30 sendas jugadas por la IA (tests/curva.js): los grupos se ganan casi siempre a solas; los jefes, unas nueve de cada diez veces en trío.
-const DUREZA = [1.15, 1.2, 1.25, 1.3, 1.3, 1.45, 1.35, 1.35, 1.45, 1.4], JEFE = [1.5, 1.4, 1.65, 1.5, 1.85, 2.1, 2.1, 1.28, 2.1, 1.5], JEFE_N = [.62, .82, 1];
+const DUREZA = [1.15, 1.2, 1.25, 1.3, 1.3, 1.45, 1.35, 1.35, 1.45, 1.4], JEFE = [1.5, 1.4, 1.65, 1.5, 1.85, 2.1, 2.1, 1.28, 2.1, 1.5], JEFE_N = [.62, .82, 1, 1.05];
 const dureza = l => { const p = Math.max(0, Math.min(9, (l - 10) / 20)), i = Math.min(8, p | 0); return DUREZA[i] + (DUREZA[i + 1] - DUREZA[i]) * (p - i); };
 function mobUnit(r, i, lvl, k = dureza(lvl)) {
   const boss = i === 'b', R = REGIONS[r], m = boss ? R.b : R.m[i], el = boss ? m[4] : m[5];
@@ -111,6 +112,7 @@ const contra = f => !!(MALOS[f.k] || f.foe || (f.k === 'est' && EST[f.id].malo))
 class Fight {
   constructor(map, heroes, foes, rnd = Math.random) {
     this.map = map; this.rnd = rnd; this.units = [...heroes, ...foes]; this.zones = []; this.round = 1; this.over = null; this.ev = []; this.i = -1; this.cola = []; this.extra = null;
+    this.desde = 20; this.final = CANSANCIO; this.duelo = 0; this.primero = 0; this.kd = 1; this.kc = 1; // en un duelo entre personas (vivo.js) el cansancio llega antes y se pega y se cura algo menos (kd, kc); primero dice quién empieza si empatan a iniciativa
     this.starts = [[], []];
     for (const c of CELLS) { const u = c.x - c.y, v = c.x + c.y; if (this.solid(c.x, c.y) || v < 5 || v > 23) continue; if (u >= -6 && u <= -3) this.starts[0].push(c); if (u >= 3 && u <= 6) this.starts[1].push(c); }
     const put = (l, s) => l.forEach(u => { const o = s.filter(c => !this.at(c.x, c.y)); const c = o[rnd() * o.length | 0]; u.x = c.x; u.y = c.y; });
@@ -120,7 +122,7 @@ class Fight {
   solid(x, y) { return !inGrid(x, y) || !!this.map.get(K(x, y)); }
   at(x, y) { return this.units.find(u => !u.dead && u.x === x && u.y === y); }
   get cur() { return this.extra || this.order && this.order[this.i]; }
-  get fatiga() { return Math.max(0, this.round - 20); } // desde la ronda 21 se pega más y se cura menos: ningún combate es eterno
+  get fatiga() { return Math.max(0, this.round - this.desde); } // desde la ronda 21 se pega más y se cura menos: ningún combate es eterno
   // Suma de mejoras y penalizaciones: pa pm ran dp(% daño) res crit vul(% daño que recibe) recu(% curas que recibe) cur esc eva(% esquiva) esp(% daño devuelto) robo(% vida robada) firme inv
   sum(u, s) { let v = 0; for (const b of u.buffs) { if (b.s === s) v += b.v; else if (b.s === 'est') { const m = EST[b.id].mod; if (m && m[s]) v += m[s] * b.k; } } return v; }
   take() { const e = this.ev; this.ev = []; return e; }
@@ -132,7 +134,7 @@ class Fight {
   // ---- Turnos ----
   start() {
     const a = [0, 1].map(s => this.units.filter(u => u.side === s).sort((p, q) => q.ini - p.ini));
-    this.order = []; let s = a[0][0].ini >= a[1][0].ini ? 0 : 1;
+    this.order = []; const d = a[0][0].ini - a[1][0].ini; let s = d > 0 ? 0 : d < 0 ? 1 : this.primero;
     while (a[0].length || a[1].length) { if (a[s].length) this.order.push(a[s].shift()); s = 1 - s; }
     for (const u of this.order) this.run(u, 'inicio');
     this.next(); return this.take();
@@ -157,8 +159,8 @@ class Fight {
     for (const z of this.zones) if (z.owner === u) z.t--;
     this.zones = this.zones.filter(z => z.t > 0);
     this.ev.push({ t: 'turn', u }); if (u.vida !== undefined && u.vida-- <= 0) { this.kill(u); return false; }
-    if (this.round >= CANSANCIO) { // ningún combate es eterno: a partir de aquí cada turno cuesta vida, cada vez más, sin escudos que valgan
-      if (this.cansados !== this.round) { if (!this.cansados) this.ev.push({ t: 'cansa' }); this.cansados = this.round; } const v = Math.min(u.hp, Math.ceil(u.mhp * .05 * (this.round - CANSANCIO + 1))); u.hp -= v; this.ev.push({ t: 'dmg', u, v, abs: 0, hp: u.hp, sec: 1, dot: 'cansancio' }); if (u.hp <= 0) { this.kill(u); return false; }
+    if (this.round >= this.final) { // ningún combate es eterno: a partir de aquí cada turno cuesta vida, cada vez más, sin escudos que valgan
+      if (this.cansados !== this.round) { if (!this.cansados) this.ev.push({ t: 'cansa' }); this.cansados = this.round; } const v = Math.min(u.hp, Math.ceil(u.mhp * .05 * (this.round - this.final + 1))); u.hp -= v; this.ev.push({ t: 'dmg', u, v, abs: 0, hp: u.hp, sec: 1, dot: 'cansancio' }); if (u.hp <= 0) { this.kill(u); return false; }
     }
     for (const b of u.buffs.slice()) {
       const E = b.s === 'est' ? EST[b.id] : null;
@@ -170,6 +172,7 @@ class Fight {
     u.pa = Math.max(Math.ceil(u.mpa * (u.boss ? .7 : .5)), u.mpa + this.sum(u, 'pa')); // nadie pierde más de la mitad de sus PA; un jefe, no más del 30 %
     if (this.sum(u, 'pa') < 0) u.buffs.push({ s: 'temple', v: 1, t: 2 }); // a quien le han quitado PA no se le pueden volver a quitar hasta después de su próximo turno
     u.pm = u.mpm ? Math.max(u.boss ? 1 : 0, u.mpm + this.sum(u, 'pm')) : 0; if (this.est(u, 'enraizado')) u.pm = 0;
+    if (this.duelo && this.round === 1 && u.side === this.order[0].side) u.pa = Math.max(3, u.pa - 2); // en un duelo, el bando que empieza lo hace con menos PA: pegar primero no debe decidir
     u.aim = 0; u.pasos = 0;
     if (this.est(u, 'aturdido')) { this.quita(u, 'aturdido'); this.pon(u, u, 'tenacidad', 1, 4); this.ev.push({ t: 'stun', u }); return false; }
     this.run(u, 'turno');
@@ -236,7 +239,8 @@ class Fight {
       if (f.con) { const k = this.est(w, f.con); if (k) m += (f.mas || 0) + (f.cada || 0) * k; }
       if (f.rem && w.hp < w.mhp * f.rem[0] / 100) m += f.rem[1];
     }
-    const q = { ...c, w, fx: f, e }; m += this.num(u, 'dano', q); d *= Math.max(10, m) / 100 * u.dan * (1 + .1 * this.fatiga);
+    const q = { ...c, w, fx: f, e }; m += this.num(u, 'dano', q); d *= Math.max(10, m) / 100 * u.dan * (1 + .1 * this.fatiga) * this.kd;
+    if (w && this.duelo) { const pr = u.buffs.find(b => b.s === 'est' && b.id === 'provocado'); if (pr && pr.src && pr.src !== w && !pr.src.dead && pr.src.side !== u.side) d *= .5; } // a una persona no se le puede obligar a obedecer una provocación, pero desobedecer cuesta la mitad del daño
     if (w) d *= (1 - Math.min(75, w.res[e] + this.sum(w, 'res')) / 100) * Math.max(.2, 1 + (this.sum(w, 'vul') - this.num(w, 'recibe', { ...q, src: u, w: undefined })) / 100);
     return Math.max(1, d);
   }
@@ -342,9 +346,9 @@ class Fight {
     if (this.cur === w && b.s === 'pm') w.pm = Math.max(0, w.pm + b.v);
     w.buffs.push(b); if (show) this.ev.push({ t: 'buff', u: w, b });
   }
-  shield(w, v, t, src) { if (src) v *= src.esc * (1 + (this.sum(src, 'esc') + this.num(src, 'escudo', { w })) / 100); v = Math.round(v); if (v < 1 || w.dead) return 0; w.buffs.push({ s: 'sh', v, t: t + (this.cur === w ? 1 : 0), src }); this.ev.push({ t: 'shield', u: w, v }); return v; }
+  shield(w, v, t, src) { if (src) v *= this.kc * src.esc * (1 + (this.sum(src, 'esc') + this.num(src, 'escudo', { w })) / 100); v = Math.round(v); if (v < 1 || w.dead) return 0; w.buffs.push({ s: 'sh', v, t: t + (this.cur === w ? 1 : 0), src }); this.ev.push({ t: 'shield', u: w, v }); return v; }
   heal(w, v, src, o = {}) { // devuelve lo que curó de verdad
-    if (w.dead) return 0; if (src && !o.ls) v *= src.cur * (1 + (this.sum(src, 'cur') + this.num(src, 'cura', { ...o.c, w, o })) / 100);
+    if (w.dead) return 0; if (src && !o.ls) v *= this.kc * src.cur * (1 + (this.sum(src, 'cur') + this.num(src, 'cura', { ...o.c, w, o })) / 100);
     v = Math.round(v * Math.max(.1, 1 + this.sum(w, 'recu') / 100) * Math.max(.2, 1 - .06 * this.fatiga)); const r = Math.min(w.mhp - w.hp, v);
     if (r > 0) { w.hp += r; this.ev.push({ t: 'heal', u: w, v: r, hp: w.hp, crit: o.crit }); if (src) (src.owner || src).log.cura += r; }
     if (src && !src.dead && !o.sec && !o.ls) this.run(src, 'curado', { ...o.c, w, v: r, sobra: v - r, hot: o.hot });
@@ -386,7 +390,7 @@ class Fight {
     const from = { x: w.x, y: w.y }; let i = 0;
     for (; i < n; i++) { const x = w.x + dx, y = w.y + dy; if (this.solid(x, y) || this.at(x, y)) break; w.x = x; w.y = y; if (this.zones.some(z => this.inTrap(z, w))) { i = n; break; } }
     if (w.x !== from.x || w.y !== from.y) this.ev.push({ t: 'push', u: w, from });
-    const choque = !pull && i < n ? n - i : 0; if (choque) this.hurt(w, choque * .6 * u.du * this.best(u) * u.dan, 't', u, 0, { sec: 1 });
+    const choque = !pull && i < n ? n - i : 0; if (choque) this.hurt(w, choque * .6 * u.du * this.best(u) * u.dan * this.kd, 't', u, 0, { sec: 1 });
     if (!w.dead) this.traps(w);
     if (!w.dead && !this.over) this.run(u, 'empujon', { w, choque, pull });
   }
@@ -411,8 +415,8 @@ class Fight {
       for (const f of sp.fx) {
         if (!(f.self ? w === u : cerca(w) && (contra(f) ? w.side !== u.side : w.side === u.side))) continue;
         if (f.k === 'dmg') { const d = this.calc(u, f, w, c), v = f.w ?? .12; q.min += d * (1 - v); q.max += d * (1 + v); }
-        else if (f.k === 'heal') q.cura += this.bruto(u, f, c.gastado) * u.cur * (1 + (this.sum(u, 'cur') + this.num(u, 'cura', { ...c, w, o: {} })) / 100) * Math.max(.1, 1 + this.sum(w, 'recu') / 100);
-        else if (f.k === 'shield') q.escudo += this.bruto(u, f, c.gastado) * u.esc * (1 + (this.sum(u, 'esc') + this.num(u, 'escudo', { w })) / 100);
+        else if (f.k === 'heal') q.cura += this.bruto(u, f, c.gastado) * this.kc * u.cur * (1 + (this.sum(u, 'cur') + this.num(u, 'cura', { ...c, w, o: {} })) / 100) * Math.max(.1, 1 + this.sum(w, 'recu') / 100);
+        else if (f.k === 'shield') q.escudo += this.bruto(u, f, c.gastado) * this.kc * u.esc * (1 + (this.sum(u, 'esc') + this.num(u, 'escudo', { w })) / 100);
         else if (f.k === 'est') q.est.push([f.id, f.n]);
       }
       if (q.max) { const sh = this.sum(w, 'sh'); q.mata = q.min - sh >= w.hp; q.puede = q.max - sh >= w.hp; }
@@ -472,7 +476,7 @@ class Fight {
       const of = sp.fx.some(f => contra(f) || (f.k === 'zone' && f.fx.some(contra)));
       if (sp.fx.some(f => f.k === 'dmg')) rmax = Math.max(rmax, this.range(u, sp));
       if (!this.usable(u, sp) || sp.fx[0].k === 'swap') continue;
-      const ap = Math.pow(Math.max(.6, this.ap(u, sp)), .85); let cs;
+      const ap = PESO_PA[Math.max(0, this.ap(u, sp))]; let cs;
       if (sp.a && sp.a[0] === 'l') {
         for (const q of reach) for (const [dx, dy] of DIRS) { const c = { x: q.x + dx * sp.r[0], y: q.y + dy * sp.r[0] }; if (!foes.some(w => (w.x - q.x) * dy === (w.y - q.y) * dx && (w.x - q.x) * dx + (w.y - q.y) * dy > 0 && dist(w, q) < sp.r[0] + sp.a[1]) || !this.canCast(u, sp, c.x, c.y, q)) continue; const v = this.value(u, sp, c.x, c.y, q); if (v > 0) opts.push({ sp, c, from: q, v: v / ap }); }
         continue;

@@ -87,7 +87,7 @@ const DIFICULTAD = [
   { n: 'Heroica', k: 1.15, q: [2, 2], x: 1.5, d: 'Dos objetos épicos y un 50 % más de recompensas.' },
   { n: 'Mítica', k: 1.45, q: [3, 2], x: 2.2, d: 'Un legendario, un épico y más del doble de recompensas.' },
 ];
-const enemigosSala = (r, sala, dif) => sala < 3 ? genGroup(r, regHi(r) - 4, regHi(r) - 1, G.party.length, Math.random).map(q => mobUnit(r, q.i, q.l, dureza(q.l) * (1 + (DIFICULTAD[dif].k - 1) * .7))) : bossGroup(r, G.party.length, DIFICULTAD[dif].k);
+const enemigosSala = (r, sala, dif, n = G.party.length, rnd = Math.random) => sala < 3 ? genGroup(r, regHi(r) - 4, regHi(r) - 1, n, rnd).map(q => mobUnit(r, q.i, q.l, dureza(q.l) * (1 + (DIFICULTAD[dif].k - 1) * .7))) : bossGroup(r, n, DIFICULTAD[dif].k);
 
 // ---- Recompensas de un combate ----
 const RETO_PREMIO = 1.25, REPARTO = .5; // REPARTO: cuánto se divide la experiencia por cada compañero
