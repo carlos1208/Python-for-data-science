@@ -85,7 +85,14 @@ class Compartido { // un combate de la mesa: su motor, siempre al día y sin dib
 }
 
 // ---- Mesas. Cada aparato publica en la sala lo suyo: quién es, sus héroes, si está listo, por dónde va. El anfitrión publica además la mesa y el guion ----
-const LETRAS_MESA = 'abcdefghjkmnpqrstuvwxyz23456789', codigoMesa = () => Array.from({ length: 4 }, () => LETRAS_MESA[Math.random() * LETRAS_MESA.length | 0]).join(''), limpiaCodigo = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4), salaMesa = c => 'aldrun-m-' + c, POSADA = 'aldrun-posada';
+const LETRAS_MESA = 'abcdefghjkmnpqrstuvwxyz23456789', codigoMesa = () => Array.from({ length: 4 }, () => LETRAS_MESA[Math.random() * LETRAS_MESA.length | 0]).join(''), limpiaCodigo = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4);
+class CanalMesa { // La sala es una sola para todo el que tiene el juego abierto. Quien se sienta a una mesa lleva escrito su código (en), y así la mesa solo ve a los suyos. Hay salas aparte con nombre, pero la plataforma no se las da a todo el mundo
+  constructor(sala, codigo) { Object.assign(this, { sala, codigo, puse: new Set(), todos: null, mios: [] }); }
+  peers() { const l = this.sala.peers(); if (l !== this.todos) { this.todos = l; this.mios = l.filter(p => p.sameTab || p.presence.en === this.codigo); } return this.mios; }
+  connected() { return this.sala.connected(); }
+  presence(o) { for (const k in o) this.puse.add(k); return this.sala.presence({ en: this.codigo, ...o }); }
+  leave() { const o = { en: null }; for (const k of this.puse) if (k !== 'v') o[k] = null; return Promise.resolve(this.sala.presence(o)); }
+}
 const esEntero = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, esTexto = (s, n, re) => typeof s === 'string' && s.length <= n && re.test(s), semilla = () => Math.random() * 4294967296 >>> 0;
 const okSitios = (p, n) => esTexto(p, n * 2, /^[0-9a-z]+$/) && p.length === n * 2 && p.match(/../g).every(deCasilla), okGuion = g => esTexto(g, 6000, /^(\.\.\.|[M0-9a-z][0-9a-z]{2}|R[0-3]\.)*$/);
 const okCartas = l => Array.isArray(l) ? l.slice(0, 3).filter(c => typeof c === 'string' && c.length < 220 && deCarta(c)) : [];

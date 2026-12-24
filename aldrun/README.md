@@ -8,6 +8,7 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Niveles 1 a 200**, 10 regiones de 9 mapas, 40 monstruos y 10 mazmorras de 3 salas con jefe, en tres dificultades.
 - **Combate en cuadrícula**: PA y PM, línea de visión, empujes, trampas, glifos, invocaciones, escudos, venenos y estados que se combinan entre clases.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
+- **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos con 1, 2 o 3 héroes por bando. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
 
 ## Controles
 
@@ -16,6 +17,17 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Cámara**: rueda o dos dedos para acercar, y arrastrar para moverla.
 - **Fichas**: pasa el ratón por encima de cualquier cosa. En pantalla táctil, tócala o mantenla pulsada.
 - **Teclado en combate**: `1`–`0`, `Q`, `W` y `E` eligen hechizo, `Espacio` pasa el turno, `Esc` suelta el hechizo y `A` activa el combate automático.
+
+## Jugar con más gente
+
+1. Todos abren el juego desde el mismo enlace, con la sesión de Claude iniciada. El dueño del artefacto tiene que haberlos invitado (o ser de su organización): con un enlace público no hay conexión entre jugadores.
+2. Una persona abre **Compañía** en el menú (tecla `J`), o **Ir con más gente** en la ventana de una mazmorra, y crea una mesa.
+3. Las demás la ven en **Mesas abiertas** o entran con su código de cuatro letras o cifras.
+4. Cada cual elige con qué héroes va y pulsa **¡Listo!**; quien dirige la mesa pulsa **¡Empezar!**
+
+Cada persona lleva a los suyos y tiene 60 segundos por turno. Si alguien se va o pierde la conexión, en una mazmorra sus héroes siguen en automático y puede volver con el mismo código; en un duelo, si no vuelve en 90 segundos, pierde. Cada uno cobra su botín en su partida.
+
+Por dentro no hay servidor: todos los aparatos juegan el mismo combate con la misma semilla y solo se reparten las órdenes. Quien dirige la mesa las pone en fila, y si se va, dirige otra persona.
 
 ## Archivos
 
@@ -28,6 +40,7 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 | `modelos.js`, `aspecto.js`, `modelos/` | Personajes y monstruos animados |
 | `efectos.js` | Efectos de los hechizos |
 | `interfaz.js`, `tablero.js`, `lucha.js`, `viaje.js`, `paneles.js`, `portada.js`, `juego.js`, `style.css` | Pantallas, controles y bucle del juego |
+| `vivo.js`, `sala.js` | Jugar en compañía: reglas de las mesas y del combate compartido, sin pantalla (`vivo.js`), y conexión, ventanas y recompensas (`sala.js`) |
 | `iconos.js`, `retratos.js`, `sonido.js`, `textos.js` | Iconos, retratos, música y efectos de sonido, textos |
 | `tools/` | Programas que generaron `modelos/`, `img/`, `audio/muestras.js` y `lib/three.js`; el juego no los necesita |
 
@@ -39,6 +52,9 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - `node tests/campana.js [clase:senda,…] [héroes] [semilla]`: la campaña entera del nivel 1 al 200, solo con el equipo y el oro que da el juego. Dice cuántos combates y jefes se pierden en cada tramo.
 - `node tests/play.js [pc|movil|tumbado|panel|todo|ANCHOxALTO] [carpeta de capturas]`: una partida real en Chromium. Necesita Playwright.
 - `node tests/aguante.js [sendas|fallos|todo] [semilla]`: ningún combate puede quedarse parado. Juega las 30 sendas tocando la pantalla y termina en automático; después estropea cosas a propósito (figuras que no llegan, efectos rotos, descargas colgadas) y comprueba que se puede seguir. Necesita Playwright.
+- `node tests/vivo.js [partidas] [semilla]`: duelos y mazmorras entre varios aparatos simulados con una red que pierde, retrasa y corta mensajes; todos tienen que acabar viendo lo mismo.
+- `node tests/juntos.js [duelo|mazmorra|corte|todo] [carpeta de capturas]`: lo mismo con el juego entero en dos o tres navegadores a la vez: mesas, colocación, turnos, recargas, cortes y recompensas. Necesita Playwright.
+- `node tests/duelos.js <héroes por bando> <nivel> [vueltas]`: equilibrio de los duelos: qué sendas ganan, cuánto duran y si empezar decide.
 - `node tests/figuras.js`: cada monstruo, vecino e invocación tiene su modelo cargado en todas las regiones.
 - `node tests/nombres.js`: ningún nombre global se repite entre archivos.
 - `node tests/imposibles.js [navegadores] [semilla] [regiones]`: ningún sombreador hace cuentas que en un móvil salgan en negro (potencias de negativos, normalizar cero…). Recorre las 10 regiones con un chivato en cada sombreador.

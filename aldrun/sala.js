@@ -3,36 +3,35 @@
 const CLAVE_MESA = 'aldrun-mesa', FRASES = ['¡Hola!', '¡Vamos!', 'Necesito cura', 'Yo aguanto', '¡Todos al jefe!', 'Espera un momento', '¡Bien jugado!', '¡Gracias!'];
 const cajon = { lee: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, pon: (k, v) => { try { if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch { } } }; // lo que dura mientras la pestaña esté abierta
 const SENAL = (() => { let s = cajon.lee('aldrun-senal'); if (!/^[a-z0-9]{12}$/.test(s || '')) { s = Array.from({ length: 12 }, () => CIFRAS[Math.random() * 36 | 0]).join(''); cajon.pon('aldrun-senal', s); } return s; })(); // reconoce a esta pestaña cuando recarga
-const EV = { est: 'nada', api: null, pide: null, prom: null, posada: null, vuelta: 0, env: '', mesa: null, turno: 0, va: '', error: '', hs: [], cod: '', firma: '', sillas: null, dichos: new Map(), sinMesa: 0, sinSitio: 0, no: -1, tm: 0, reloj: 0 }; // est: nada · busca · lista · corta (se puede reintentar) · sin (aquí no se puede)
+const EV = { est: 'nada', api: null, pide: null, prom: null, env: '', vistas: new Set(), mesa: null, turno: 0, va: '', error: '', hs: [], cod: '', firma: '', sillas: null, dichos: new Map(), sinMesa: 0, sinSitio: 0, no: -1, tm: 0, reloj: 0 }; // est: nada · busca · lista · corta (se puede reintentar) · sin (aquí no se puede)
 
-// ---- Conexión. Pedir la sala no molesta a nadie; entrar en ella puede pedir permiso, así que se hace solo cuando se abre la ventana de compañía o al volver a una mesa ----
-const iniciaSala = () => { if (window.claude && claude.use) EV.pide = claude.use('room').catch(() => null); }, sinRemedio = e => /not_permitted|not_granted|revoked|capability|transform/.test(e && e.code || '');
+// ---- Conexión. Todo el que abre el juego está ya en la sala y ve las mesas que hay; no publica nada de lo suyo hasta que abre la ventana de compañía ----
+function iniciaSala() {
+  if (EV.pide || !(window.claude && claude.use)) return; EV.pide = claude.use('room').then(r => { if (r) { EV.api = r; r.onPeers(() => { if (EV.mesa) pulsoSala(); else protege('la posada', () => { miraPanel(); avisaMesas(); if (G) pintaCorro(); }); }, sinSala); } return r; }).catch(() => null);
+}
+function sinSala() { EV.api = null; EV.est = 'sin'; if (EV.mesa || EV.va) dejaMesa('Se ha perdido la conexión con la mesa'); repintaSala(); } // la plataforma ha cerrado la puerta: no hay reintento que valga
+const enSala = () => !!EV.api && EV.api.connected() && EV.api.peers().some(p => p.sameTab);
 function conecta() {
   if (EV.est === 'lista') return Promise.resolve(true); if (EV.est === 'busca') return EV.prom; EV.est = 'busca'; EV.error = '';
   return EV.prom = (async () => {
-    try { EV.api = await (EV.pide || (iniciaSala(), EV.pide)); if (!EV.api) { EV.est = 'sin'; return false; } await entraPosada(); EV.est = 'lista'; if (!EV.reloj) EV.reloj = setInterval(pulsoSala, 200); return true; }
-    catch (e) { EV.est = sinRemedio(e) ? 'sin' : 'corta'; return false; } finally { repintaSala(); }
+    iniciaSala(); if (!await EV.pide || !EV.api) EV.est = 'sin'; else { for (let i = 0; i < 120 && EV.api && !enSala(); i++) await pausa(100); if (EV.api) EV.est = enSala() ? 'lista' : 'corta'; if (!EV.reloj) EV.reloj = setInterval(pulsoSala, 200); }
+    repintaSala(); return EV.est === 'lista';
   })();
 }
-async function entraPosada() { // la sala común, donde cada anfitrión cuelga su mesa
-  const c = await EV.api.join(POSADA); EV.posada = c; EV.env = ''; c.onPeers(() => protege('la posada', miraPanel), e => { if (EV.posada !== c) return; EV.posada = null; if (sinRemedio(e) && !EV.mesa) { EV.est = 'sin'; repintaSala(); } });
+function anuncia() { const p = EV.api, z = EV.mesa; if (!p || EV.est !== 'lista') return; const o = { v: VIVO.ver, a: z && z.m && z.soyHost && z.m.o ? anuncioMesa(z) : null }, j = JSON.stringify(o); if (j === EV.env) return; EV.env = j; const no = () => { EV.env = ''; }; try { Promise.resolve(p.presence(o)).catch(no); } catch { no(); } }
+const cabe = a => !a.j && a.g < VIVO.gente[a.k] ? 1 : 0, genteEn = () => new Set((EV.api ? EV.api.peers() : []).filter(p => p.kind === 'viewer' && !p.isMe).map(p => p.by || p.peer)).size, otroMio = () => !!EV.api && EV.api.peers().some(p => p.kind === 'viewer' && p.isMe && !p.sameTab);
+function mesasAbiertas() { const l = new Map(); for (const p of EV.api ? EV.api.peers() : []) { const a = !p.sameTab && p.kind === 'viewer' && p.presence.v === VIVO.ver && leeAnuncio(p.presence.a); if (a && !l.has(a.c)) l.set(a.c, a); } return [...l.values()].sort((a, b) => cabe(b) - cabe(a)); }
+function avisaMesas() { // quien anda por el mapa se entera de que alguien busca compañía, una vez por mesa
+  if (!G || modo !== 'mundo' || ocupado || PN || EV.mesa || EV.va) return; for (const a of mesasAbiertas()) if (cabe(a) && !EV.vistas.has(a.c)) { EV.vistas.add(a.c); aviso(`<b>${escapa(a.n)}</b> busca compañía: ${quePlan(a)}`); suena('bien', .5); }
 }
-function anuncia() { const p = EV.posada, z = EV.mesa; if (!p) return; const o = { v: VIVO.ver, a: z && z.m && z.soyHost && z.m.o ? anuncioMesa(z) : null }, j = JSON.stringify(o); if (j === EV.env) return; EV.env = j; const no = () => { EV.env = ''; }; try { Promise.resolve(p.presence(o)).catch(no); } catch { no(); } }
-const cabe = a => !a.j && a.g < VIVO.gente[a.k] ? 1 : 0, genteEn = l => new Set(l.filter(p => p.kind === 'viewer' && !p.isMe && p.presence.v === VIVO.ver).map(p => p.by || p.peer)).size;
-function mesasAbiertas() { const l = new Map(); for (const p of EV.posada ? EV.posada.peers() : []) { const a = !p.sameTab && p.kind === 'viewer' && p.presence.v === VIVO.ver && leeAnuncio(p.presence.a); if (a && !l.has(a.c)) l.set(a.c, a); } return [...l.values()].sort((a, b) => cabe(b) - cabe(a)); }
 
 // ---- Sentarse a una mesa y dejarla ----
 function misHeroes() { const l = EV.hs.filter(h => G.heroes.includes(h)), g = grupo(); return [...l, ...g.filter(h => !l.includes(h)), ...G.heroes.filter(h => !l.includes(h) && !g.includes(h))]; } // por orden de preferencia: luchan los primeros
 const YO = { u: SENAL, get n() { return limpiaNombre(lider().name); }, h: () => misHeroes().slice(0, 3).map(aCarta) };
 async function aLaMesa(codigo, { abre: o, memoria } = {}) { // o: lo que se juega, si la mesa es nueva; memoria: lo guardado antes de recargar
   if (EV.mesa || EV.va) dejaMesa(); const id = ++EV.turno; EV.va = codigo; EV.error = ''; EV.no = -1; repintaSala(); if (!await conecta()) { if (id === EV.turno) EV.va = ''; return repintaSala(); } if (id !== EV.turno) return;
-  try {
-    const c = await EV.api.join(salaMesa(codigo)); for (let i = 0; i < 90 && id === EV.turno && !c.peers().some(p => p.sameTab); i++) await pausa(100); if (id !== EV.turno) { if (!EV.mesa || EV.mesa.codigo !== codigo) c.leave().catch(() => { }); return; } if (!c.peers().some(p => p.sameTab)) throw Error('La sala no contesta');
-    EV.va = ''; EV.sillas = null; EV.sinMesa = EV.sinSitio = 0; EV.dichos.clear(); const z = EV.mesa = new Mesa(c, codigo, YO, { avisa: avisaMesa, memoria, guarda: j => cajon.pon(CLAVE_MESA, j) }); oyeMesa(c, z); if (o) z.abre(o); pulsoSala();
-  } catch (e) { if (id === EV.turno) { EV.va = ''; EV.error = 'No se ha podido entrar en la mesa. Inténtalo otra vez.'; cajon.pon(CLAVE_MESA, null); } } repintaSala();
+  EV.va = ''; EV.sillas = null; EV.sinMesa = EV.sinSitio = 0; EV.dichos.clear(); EV.vistas.add(codigo); const z = EV.mesa = new Mesa(new CanalMesa(EV.api, codigo), codigo, YO, { avisa: avisaMesa, memoria, guarda: j => cajon.pon(CLAVE_MESA, j) }); if (o) z.abre(o); pulsoSala(); repintaSala();
 }
-function oyeMesa(c, z) { c.onPeers(() => { if (EV.mesa === z) pulsoSala(); }, e => { if (EV.mesa !== z || z.canal !== c) return; if (sinRemedio(e)) dejaMesa('Se ha perdido la conexión con la mesa'); else vuelveCanal(z); }); }
-async function vuelveCanal(z) { for (let i = 1; i < 8 && EV.mesa === z; i++) { try { const c = await EV.api.join(salaMesa(z.codigo)); if (EV.mesa !== z) return void c.leave().catch(() => { }); z.canal = c; z.env = {}; return oyeMesa(c, z); } catch (e) { if (sinRemedio(e)) break; } await pausa(i * 1500); } if (EV.mesa === z) dejaMesa('Se ha perdido la conexión con la mesa'); }
 function dejaMesa(t) { const z = EV.mesa; EV.turno++; EV.va = ''; EV.mesa = null; cajon.pon(CLAVE_MESA, null); if (z) z.vete(); if (t) { EV.error = t; if (!PN || PN.id !== 'sala') aviso(t, 'mal'); } anuncia(); pintaCorro(); repintaSala(); }
 function creaMesa(k, r = G.r, d = G.maz[r] || 0) { const n = nivelMax(), o = { k, r: +r, d: Math.min(2, +d), l: NIVELES_DUELO.find((l, i) => l && (n < l * 1.5 || i === 4)), f: 1, o: 1 }; let c; do c = codigoMesa(); while (mesasAbiertas().some(a => a.c === c)); return aLaMesa(c, { abre: o }); }
 function vuelveMesa() { // después de recargar a mitad de una mesa, se vuelve a ella
@@ -42,7 +41,7 @@ function vuelveMesa() { // después de recargar a mitad de una mesa, se vuelve a
 // ---- Latido: varias veces por segundo y cada vez que cambia algo en la mesa ----
 function pulsoSala() {
   const t = Date.now(), z = EV.mesa; if (z) protege('la mesa', () => { z.late(); if (EV.mesa === z) miraMesa(z, t); if (EV.mesa && t - EV.tm > 5e3) { EV.tm = t; cajon.pon(CLAVE_MESA + '-t', String(t)); } }); if (G) protege('el combate en compañía', () => concilia(t)); if (LU && LU.vivo) protege('el reloj del turno', () => relojVivo(t));
-  protege('la posada', () => { if (EV.est === 'lista' && !EV.posada && t > EV.vuelta) { EV.vuelta = t + 8e3; entraPosada().catch(() => { }); } anuncia(); pintaCorro(); miraPanel(); });
+  protege('la posada', () => { if (EV.est === 'corta' && enSala()) { EV.est = 'lista'; repintaSala(); } anuncia(); pintaCorro(); avisaMesas(); miraPanel(); });
 }
 function avisaMesa(q, d) { if (q === 'hereda') { if (modo === 'mundo') aviso('Ahora diriges tú la mesa'); } else if (q === 'distinto') anota(Error('Dos aparatos veían combates distintos desde la orden ' + d), 'el combate en compañía'); }
 const dice = (z, p, k) => p === z.mi ? z.mis[k] : (z.de(p) || { presence: {} }).presence[k], juntaNombres = l => l.length < 2 ? l[0] || '' : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
@@ -149,11 +148,11 @@ AC.dejamaz = () => { suena('clic'); LU.vivo.fuera = 1; dejaMesa(); cierra(1); re
 // ---- Ventana: la posada y la mesa ----
 const quePlan = a => a.k === 'maz' ? `Guarida ${jefeDe(a.r)}` : `Duelo ${a.f} contra ${a.f}`, queNivel = a => a.k === 'maz' ? `${DIFICULTAD[a.d].n}, nivel ${regHi(a.r)}` : a.l ? `Todos con nivel ${a.l}` : 'Cada cual con su nivel';
 function listaMesas() {
-  const l = mesasAbiertas(), n = genteEn(EV.posada ? EV.posada.peers() : []), pie = `<p class="mut">${n ? `Hay ${plural(n, 'persona más conectada', 'personas más conectadas')}.` : 'Ahora mismo no hay nadie más conectado. Quien vaya a jugar contigo tiene que abrir este mismo juego en su aparato.'}</p>`; if (!l.length) return `<p>Todavía no hay ninguna. Abre la tuya y pásale el código a quien quieras.</p>${pie}`;
+  const l = mesasAbiertas(), n = genteEn(), pie = `<p class="mut">${n ? `Hay ${plural(n, 'persona más', 'personas más')} con el juego abierto.` : otroMio() ? 'Tienes el juego abierto en otro aparato: con él puedes probar un duelo contra ti o una mazmorra a medias.' : 'Ahora mismo no hay nadie más con el juego abierto. Quien vaya a jugar contigo tiene que abrir este mismo juego en su aparato.'}</p>`; if (!l.length) return `<p>Todavía no hay ninguna. Abre la tuya y pásale el código a quien quieras.</p>${pie}`;
   return l.slice(0, 20).map(a => `<button class="mesa" data-a="sientate:${a.c}" ${cabe(a) ? '' : 'disabled'}>${a.k === 'maz' ? `<i class="vista" style="${fondoRegion(a.r)}"></i>` : `<span class="ran">${icoUi('duelo')}</span>`}<span><b>${quePlan(a)}</b><small>${queNivel(a)} · mesa de ${escapa(a.n)}</small></span><em>${a.j ? 'Jugando' : `${a.g} de ${VIVO.gente[a.k]}`}</em></button>`).join('') + pie;
 }
 function posadaHtml() {
-  if (EV.est === 'sin') return '<p class="lema">Jugar con más gente solo funciona al abrir el juego desde su enlace de Claude, con la sesión iniciada y dando permiso si lo pide.</p><p class="lema mut">Todo lo demás sigue igual que siempre.</p>'; if (EV.est === 'corta') return `<p class="lema">No se ha podido conectar con los demás.</p><div class="fila fin">${boton('Intentarlo otra vez', 'data-a="reconecta"', 'oro')}</div>`; if (EV.est !== 'lista') return '<p class="lema">Buscando a otros jugadores…</p>'; const d = G.due;
+  if (EV.est === 'sin') return '<p class="lema">Para jugar con más gente hay que abrir el juego desde Claude con la sesión iniciada.</p><p class="lema mut">Si el juego es de otra persona, tiene que haberte invitado: con un enlace público se puede jugar, pero cada cual por su lado.</p>'; if (EV.est === 'corta') return `<p class="lema">No se ha podido conectar con los demás.</p><div class="fila fin">${boton('Intentarlo otra vez', 'data-a="reconecta"', 'oro')}</div>`; if (EV.est !== 'lista') return '<p class="lema">Buscando a otros jugadores…</p>'; const d = G.due;
   return `${EV.error ? `<p class="lema no">${escapa(EV.error)}</p>` : ''}<div class="dos"><div class="col"><h3>Abrir una mesa</h3><button class="mesa" data-a="mesa:maz"><span class="ran">${icoUi('dun')}</span><span><b>Mazmorra</b><small>De dos a cuatro personas contra tres salas y un jefe. Cada cual se lleva su botín.</small></span></button><button class="mesa" data-a="mesa:due"><span class="ran">${icoUi('duelo')}</span><span><b>Duelo</b><small>Uno contra uno, con un héroe por bando o hasta tres.${d ? ` Llevas ${plural(d.g, 'ganado')} y ${plural(d.p, 'perdido')}.` : ''}</small></span></button>
     <h3>Entrar con un código</h3><div class="codigo"><input id="codmesa" maxlength="8" value="${escapa(EV.cod)}" placeholder="Cuatro letras o cifras" aria-label="Código de la mesa" autocomplete="off" autocapitalize="characters" spellcheck="false">${boton('Entrar', 'data-a="codmesa"', 'oro')}</div></div><div class="col"><h3>Mesas abiertas</h3><div id="mesas">${listaMesas()}</div></div></div>`;
 }
@@ -178,12 +177,12 @@ P.sala = {
   t: () => EV.mesa && EV.mesa.m ? quePlan(EV.mesa.m) : 'En compañía', h: () => EV.mesa && EV.mesa.m ? mesaHtml(EV.mesa) : EV.mesa || EV.va ? `<p class="lema">Entrando en la mesa <b class="oro">${(EV.va || EV.mesa.codigo).toUpperCase()}</b>…</p><div class="fila fin">${boton('Cancelar', 'data-a="dejamesa"')}</div>` : posadaHtml(), alCerrar: () => { EV.error = ''; pideSenda(); },
   tras(b, st) { st.firma = firmaSala(); const i = b.querySelector('#codmesa'); if (i) { i.oninput = () => { EV.cod = limpiaCodigo(i.value); }; i.onkeydown = e => { if (e.key === 'Enter') conRed(AC.codmesa); }; } if (EV.est === 'nada') conecta(); },
 };
-function firmaSala() { const z = EV.mesa, m = z && z.m; return JSON.stringify([EV.est, EV.va, EV.error, m ? [m, z.host, z.mi, z.listo, misHeroes().map(h => h.name + h.lvl), m.s.map(p => [z.nombre(p), z.falta(p) > 0, z.estaListo(p), z.cartas(p)])] : [mesasAbiertas(), genteEn(EV.posada ? EV.posada.peers() : [])]]); }
+function firmaSala() { const z = EV.mesa, m = z && z.m; return JSON.stringify([EV.est, EV.va, EV.error, m ? [m, z.host, z.mi, z.listo, misHeroes().map(h => h.name + h.lvl), m.s.map(p => [z.nombre(p), z.falta(p) > 0, z.estaListo(p), z.cartas(p)])] : [mesasAbiertas(), genteEn(), otroMio()]]); }
 function miraPanel() { if (PN && PN.id === 'sala' && PN.firma !== firmaSala()) repintaSala(); }
 function repintaSala() { // mientras se escribe un código no se toca el campo: en el móvil se cerraría el teclado
   if (!PN || PN.id !== 'sala') return; const a = document.activeElement, l = $('mesas'); if (a && a.id === 'codmesa' && l && EV.est === 'lista' && !EV.mesa && !EV.va) { l.innerHTML = listaMesas(); PN.firma = firmaSala(); } else pintaPanel();
 }
-AC.mesa = (k, r, d) => { const z = EV.mesa; suena('clic'); if (r !== undefined) abre('sala'); if (!z) return creaMesa(k, r, d); if (r !== undefined && z.soyHost && !z.enJuego) z.ajusta({ k, r: +r, d: +d }); repintaSala(); }; AC.sientate = c => { suena('clic'); return aLaMesa(limpiaCodigo(c)); }; AC.reconecta = () => { suena('clic'); EV.est = 'nada'; if (EV.pide) EV.pide = null; pintaPanel(); };
+AC.mesa = (k, r, d) => { const z = EV.mesa; suena('clic'); if (r !== undefined) abre('sala'); if (!z) return creaMesa(k, r, d); if (r !== undefined && z.soyHost && !z.enJuego) z.ajusta({ k, r: +r, d: +d }); repintaSala(); }; AC.sientate = c => { suena('clic'); return aLaMesa(limpiaCodigo(c)); }; AC.reconecta = () => { suena('clic'); EV.est = 'nada'; if (!EV.api) EV.pide = null; pintaPanel(); };
 AC.codmesa = () => { const c = limpiaCodigo(EV.cod); if (c.length < 4) return aviso('El código tiene cuatro letras o números', 'mal'); EV.cod = ''; suena('clic'); return aLaMesa(c); }; AC.dejamesa = () => { suena('clic'); dejaMesa(); }; AC.copiacod = () => { const c = EV.mesa.codigo.toUpperCase(), no = () => aviso(`El código es <b>${c}</b>`); suena('clic'); if (navigator.clipboard) navigator.clipboard.writeText(c).then(() => aviso('Código copiado'), no); else no(); };
 AC.listo = () => { const z = EV.mesa; if (!z || !z.m) return; const si = z.listo !== z.m.w; suena(si ? 'confirma' : 'clic'); z.preparado(si); pintaPanel(); }; AC.vamos = () => { const z = EV.mesa; if (z && z.empieza()) { suena('confirma'); pulsoSala(); } else miraPanel(); }; AC.echa = k => { const z = EV.mesa; if (!z || !z.m || !z.m.s[k]) return; suena('clic'); z.echa(z.m.s[k]); pintaPanel(); };
 AC.lleva = i => { const h = G.heroes[i]; if (!h) return; EV.hs = [h, ...misHeroes().filter(q => q !== h)]; suena('elige'); if (EV.mesa) EV.mesa.late(); pintaPanel(); };
@@ -192,7 +191,7 @@ AC.frase = i => { const z = EV.mesa; $('frases').hidden = true; if (!z || !z.m) 
 document.addEventListener('pointerdown', e => { const f = $('frases'); if (f && !f.hidden && !(e.target.closest && e.target.closest('#frases,[data-a=frases]'))) f.hidden = true; });
 
 // ---- En el mapa: la ficha de la mesa y el aviso del menú ----
-pendiente.sala = () => { const z = EV.mesa; return z && z.m ? !z.enJuego && z.m.s.length > 1 && (z.soyHost ? z.puede() : z.asiento >= 0 && !z.estaListo(z.mi)) : EV.est === 'lista' && mesasAbiertas().some(cabe); };
+pendiente.sala = () => { const z = EV.mesa; return z && z.m ? !z.enJuego && z.m.s.length > 1 && (z.soyHost ? z.puede() : z.asiento >= 0 && !z.estaListo(z.mi)) : mesasAbiertas().some(cabe); };
 function pintaCorro() {
   const e = $('corro'), z = EV.mesa, ver = !!(z && z.m) && modo === 'mundo'; if (e.hidden === ver) e.hidden = !ver; if (ver) ponH('corro', `${icoUi('sala')}<b>${z.codigo.toUpperCase()}</b><span>${z.enJuego ? 'jugando' : `${z.m.s.length} de ${VIVO.gente[z.m.k]}`}</span>`); if (modo !== 'mundo' || !G) return; const b = document.querySelector('#menu [data-a="abre:sala"]'), av = pendiente.sala(); if (b && b.classList.contains('avisa') !== av) b.classList.toggle('avisa', av); e.classList.toggle('avisa', av);
 }
