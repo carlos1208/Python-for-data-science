@@ -67,17 +67,23 @@ function heroUnit(h) {
   return mkUnit({ name: h.name, hero: h, cls: h.cls, esp: e && e.id, rol: e && e.rol, el: e ? e.el : c.els[0], elc: e && e.elc || 'f', side: 0, lvl: h.lvl, hp: s.hp, mhp: s.hp, mpa: s.pa, mpm: s.pm, st: { fue: s.fue, int: s.int, sue: s.sue, agi: s.agi }, pow: s.pow, fl: s.fl, crit: s.crit, mcrit: s.mcrit, ran: s.ran,
     res: { t: s.res, f: s.res, a: s.res, v: s.res }, ini: s.ini, du: 2.4 + h.lvl * .048, dan: r.dan, cur: r.cur * (1 + s.cur / 100), esc: r.esc * (1 + s.esc / 100), ame: s.ame, pla: r.pla || 0, maxInv: s.inv, rec: c.rec ? (c.rec.ini || 0) + s.reci : 0, recMax: c.rec ? c.rec.max + s.rec : 0, hk: ganchos(partesDe(h)), spells: heroSpells(h) });
 }
+// Un héroe sin compañeros no debe eternizarse por haber elegido curar o aguantar: a solas pega algo más.
+const SOLO = { sanador: 1.45, tanque: 1.15, apoyo: 1.15 };
+const tropa = hs => { const us = hs.map(heroUnit); if (us.length === 1) us[0].dan *= SOLO[us[0].rol] || 1; return us; };
 // Curvas pensadas a partir de lo que pega y aguanta un héroe equipado a su nivel.
 const expDmg = l => (6 + l / 45) * (2.4 + .048 * l) * (1 + .05 * l);
 const expHp = l => 58 + 5.5 * l + (l < 6 ? 0 : 5.2 * l);
 const MOB_HP = 2.1, MOB_DU = 40;
 const early = l => Math.min(1, .6 + l * .02);
-function mobUnit(r, i, lvl) {
+// Ajuste fino, medido con las 30 sendas jugadas por la IA (tests/curva.js): los grupos se ganan casi siempre a solas; los jefes, unas nueve de cada diez veces en trío.
+const DUREZA = [1.15, 1.2, 1.25, 1.3, 1.3, 1.45, 1.35, 1.35, 1.45, 1.4], JEFE = [1.5, 1.4, 1.8, 1.5, 1.85, 2.1, 2.1, 1.28, 2.1, 1.5], JEFE_N = [.62, .82, 1];
+const dureza = l => { const p = Math.max(0, Math.min(9, (l - 10) / 20)), i = Math.min(8, p | 0); return DUREZA[i] + (DUREZA[i + 1] - DUREZA[i]) * (p - i); };
+function mobUnit(r, i, lvl, k = dureza(lvl)) {
   const boss = i === 'b', R = REGIONS[r], m = boss ? R.b : R.m[i], el = boss ? m[4] : m[5];
   const o = boss ? { hp: 4.2, du: 1.15, pa: 8, pm: 4, agi: 1.5, res: 8 } : ROLES[m[4]];
-  const hp = Math.round(expDmg(lvl) * MOB_HP * o.hp * early(lvl)), res = {};
+  const hp = Math.round(expDmg(lvl) * MOB_HP * o.hp * early(lvl) * k), res = {};
   for (const e in ELS) res[e] = (o.res || 0) + (e === el ? 20 : e === ELS[el].op ? -20 : 0);
-  return mkUnit({ name: m[0], mob: r + '_' + i, art: m[1], c: [m[2], m[3]], boss, side: 1, lvl, el, hp, mhp: hp, mpa: o.pa, mpm: o.pm, res, st: { fue: 0, int: 0, sue: 0, agi: Math.round(lvl * 1.5 * o.agi) }, crit: 5, ini: lvl * 3 + (o.agi * lvl | 0), du: expHp(lvl) / MOB_DU * o.du * early(lvl), spells: boss ? m[6] : o.sp(el), s: boss ? 1.6 : 1, mobflag: 1, role: boss ? 'boss' : m[4] });
+  return mkUnit({ name: m[0], mob: r + '_' + i, art: m[1], c: [m[2], m[3]], boss, side: 1, lvl, el, hp, mhp: hp, mpa: o.pa, mpm: o.pm, res, st: { fue: 0, int: 0, sue: 0, agi: Math.round(lvl * 1.5 * o.agi) }, crit: 5, ini: lvl * 3 + (o.agi * lvl | 0), du: expHp(lvl) / MOB_DU * o.du * early(lvl) * k, spells: boss ? m[6] : o.sp(el), s: boss ? 1.6 : 1, mobflag: 1, role: boss ? 'boss' : m[4] });
 }
 function genGroup(r, lvlLo, lvlHi, nHero, rnd) {
   const mid = (lvlLo + lvlHi) / 2;
@@ -86,9 +92,9 @@ function genGroup(r, lvlLo, lvlHi, nHero, rnd) {
   return Array.from({ length: n }, () => ({ i: rnd() * 4 | 0, l: Math.max(1, Math.min(MAXLV, Math.round(lvlLo + rnd() * (lvlHi - lvlLo)))) }));
 }
 
-function bossGroup(r, n) {
-  const l = regHi(r), b = mobUnit(r, 'b', l); b.hp = b.mhp = Math.round(b.mhp * (.62 + .5 * (n - 1)));
-  return [b, ...Array.from({ length: n * 2 - 1 }, (_, i) => mobUnit(r, i % 4, l - 1))];
+function bossGroup(r, n, dif = 1) { // dif: 1 normal; más en las mazmorras heroicas y míticas
+  const l = regHi(r), k = JEFE[r] * JEFE_N[n - 1] * dif, b = mobUnit(r, 'b', l, k); b.hp = b.mhp = Math.round(b.mhp * (.62 + .5 * (n - 1)));
+  return [b, ...Array.from({ length: n * 2 - 1 }, (_, i) => mobUnit(r, i % 4, l - 1, k))];
 }
 
 function areaCells(a, x, y, from) {
@@ -485,6 +491,7 @@ class Fight {
     if (u.lejos === undefined) { let a = 0, b = 0; for (const s of u.spells) for (const f of s.fx) if (f.k === 'dmg') if (s.r[1] > 3) a += f.p / s.ap; else b += f.p / s.ap; u.lejos = a > b && u.rol !== 'tanque'; } // ¿pelea de lejos o cuerpo a cuerpo?
     const far = u.lejos, tq = u.hero && u.rol !== 'tanque' && pals.find(w => w !== u && w.rol === 'tanque'), espera = tq && nearF(tq) > 2 && nearF(u) > 4; // mientras el tanque no haya entrado, nadie se adelanta
     for (const o of opts.slice(0, 40)) {
+      if (espera && (o.sp.salta || o.sp.fx[0].k === 'tp')) continue; // ni salta en medio antes que el tanque
       let ok = [];
       if (o.from) ok = [reach.find(q => q.x === o.from.x && q.y === o.from.y) || reach[0]];
       else for (const q of reach) if (this.canCast(u, o.sp, o.c.x, o.c.y, q)) ok.push(q);

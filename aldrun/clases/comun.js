@@ -64,7 +64,7 @@ ESTADO('protegido', { n: 'Protegido', t: 2, v: 30, ico: 'guarded-tower', c: '#6f
 function CLASE(c) {
   for (const k in c.estados || {}) ESTADO(k, { cls: c.id, ...c.estados[k] });
   for (const k in c.inv || {}) SUMMONS[k] = { cls: c.id, ...c.inv[k] };
-  c.sp.forEach((s, i) => { s.lv = (c.sp.length > 8 ? [1, 1, 3, 10, 25, 45, 70, 100, 150, 200] : LV_COMUN)[i]; });
+  c.sp.forEach((s, i) => { s.lv = LV_COMUN[i]; });
   (c.esp || []).forEach((e, i) => { e.i = i; e.cls = c.id; e.sp.forEach((s, j) => { s.lv = LV_ESP[j]; s.esp = e.id; }); });
   CLASSES.push(c); CLS[c.id] = c;
 }

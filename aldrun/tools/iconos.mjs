@@ -75,4 +75,7 @@ for (const g in L) {
   const n = `img/${g}.webp`; await sharp({ create: { width: c * w, height: f * w, channels: 3, background: '#101820' } }).composite(capas).webp({ quality: 84, effort: 5 }).toFile(path.join(RAIZ, n));
   L[g] = { f: n, w, c, n: ks.length, i: Object.fromEntries(ks.map((k, i) => [k, i])) }; console.log(n, ks.length, 'iconos', (fs.statSync(path.join(RAIZ, n)).size / 1024 | 0) + ' KB', Date.now() - t0 + ' ms');
 }
+const ahora = {}; try { vm.runInNewContext(fs.readFileSync(fIdx, 'utf8'), { LAMINAS: ahora }); } catch { } // otra copia del programa puede haber pintado otras láminas mientras tanto
+for (const g in L) if (pedidas.length && !pedidas.includes(g) && ahora[g]) L[g] = ahora[g];
+for (const g in ahora) if (!(g in L) && X.CLS[g]) L[g] = ahora[g];
 fs.writeFileSync(fIdx, '// Generado por tools/iconos.mjs: posición de cada icono en su lámina\nObject.assign(LAMINAS, {\n' + Object.entries(L).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`).join('\n') + '\n});\n');

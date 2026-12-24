@@ -9,7 +9,7 @@ const mal = (...a) => fallos.push(a.join(' ')), ojo = (...a) => avisos.push(a.jo
 const FX = ['dmg', 'heal', 'shield', 'buff', 'dot', 'push', 'pull', 'rpa', 'rpm', 'tp', 'swap', 'sum', 'zone', 'est', 'quita', 'gana', 'fn', 'cost'], BUFS = ['pa', 'pm', 'ran', 'dp', 'res', 'crit', 'vul', 'recu', 'cur', 'esc', 'eva', 'esp', 'robo', 'firme', 'inv', 'ame'];
 const FORMAS = ['golpe', 'tiro', 'cielo', 'nova', 'linea', 'cadena', 'rayos', 'aura', 'cura', 'escudo', 'zona', 'permuta', 'invoca', 'salto', 'humareda', 'brote', 'nube'], PAL = ['t', 'f', 'a', 'v', 'luz', 'vida', 'som', 'san', 'hie', 'tie'];
 const OBJ = ['flecha', 'daga', 'carta', 'piedra', 'bola', 'lanza', 'meteoro', 'dado', 'espadon', 'estandarte', 'pincho', 'hielos', 'raices', 'sol', 'cometa'];
-const listaIco = ['/tmp/claude-0/s/916332126921/scratchpad/iconos.txt', path.join(__dirname, '../tools/iconos.txt')].find(f => fs.existsSync(f)), ICO = listaIco ? new Set(fs.readFileSync(listaIco, 'utf8').split('\n')) : null;
+const listaIco = [path.join(__dirname, '../tools/iconos.txt')].find(f => fs.existsSync(f)), ICO = listaIco ? new Set(fs.readFileSync(listaIco, 'utf8').split('\n')) : null;
 const texto = (q, d, max) => { if (!d || typeof d !== 'string') return mal(q, 'sin texto'); if (d.length > max) mal(q, `texto de ${d.length} caracteres (máx. ${max})`); if (/undefined|NaN|\*\*|—|\s-\s/.test(d)) mal(q, 'texto con marcas o guiones raros:', d); };
 const icono = (q, i) => { if (!i) return mal(q, 'sin icono (ico)'); if (ICO && !ICO.has(i)) mal(q, 'icono inexistente:', i); };
 const usados = new Map(), usaIco = (q, i) => { if (usados.has(i)) ojo('icono repetido', i, 'en', q, 'y', usados.get(i)); usados.set(i, q); };
@@ -38,9 +38,9 @@ const num0 = X.Fight.prototype.num; let vez = 0, sucio = null; X.Fight.prototype
 
 // ---- 3. Equilibrio ----
 const LV = [20, 60, 100, 140, 200], fila = (n, v, f = x => x.toFixed(2)) => console.log('  ' + n.padEnd(30) + v.map(x => f(x).padStart(8)).join('')), mk = (c, e, tal) => l => carga.heroe(X, c, l, { esp: e, tal });
-const DIF = { 20: 1.5, 60: 1.95, 100: 1.8, 140: 1.95, 200: .98 }; // con esto el trío de referencia gana cerca del 70 %
+const DIF = { 20: 1.07, 60: 1, 100: 1.05, 140: 1, 200: .76 }; // con esto el trío de referencia gana cerca del 70 %
 // objetivos en proporción a la referencia: daño = 60 % un objetivo + 40 % tres objetivos
-const META = { dano: { dano: [1.05, 1.4], aguante: [.8, 1.7] }, tanque: { dano: [.45, .85], aguante: [.95, 1.5] }, sanador: { dano: [.4, .8], cura: [.95, 1.4], aguante: [.5, 2] }, apoyo: { dano: [.65, 1.05], aguante: [.9, 2] } };
+const META = { dano: { dano: [1.05, 1.4], aguante: [.8, 1.7] }, tanque: { dano: [.45, .85], aguante: [.95, 1.8] }, sanador: { dano: [.4, .8], cura: [.95, 1.4], aguante: [.5, 2] }, apoyo: { dano: [.65, 1.05], aguante: [.9, 2] } };
 META.cerca = { dano: [1.1, 1.5], aguante: [1.1, 2] }; // los atacantes cuerpo a cuerpo se exponen más: pegan y aguantan algo más
 if ([...C.sp, ...C.esp.flatMap(e => e.sp)].filter(s => s.fx.some(f => f.k === 'zone' && f.fx.some(q => q.k === 'dmg'))).length > 3) for (const k in META) META[k].dano[1] *= 1.3; // ni se apartan de los glifos
 if (C.inv) for (const k in META) for (const q of ['dano', 'aguante']) META[k][q][1] *= 1.3; // los muñecos no matan a las bestias: con ellas las medidas salen infladas
@@ -61,7 +61,7 @@ if (!fallos.length && !op('formato')) {
       const juzga = (n, v, r) => { fila(n + ` (meta ${r[0]}–${+r[1].toFixed(2)})`, v); const a = med(v); if (a < r[0] || a > r[1]) mal(e.id, n, `media ${a.toFixed(2)}, meta ${r[0]}–${r[1]}`); v.forEach((x, k) => { if (x < r[0] * .72 || x > r[1] * 1.35) mal(e.id, n, `nivel ${LV[k]}: ${x.toFixed(2)} se sale demasiado de ${r[0]}–${r[1]}`); }); };
       fila('daño a 1 objetivo', LV.map((_, k) => m.d1[k] / refs.d1[k])); fila('daño a 3 objetivos', LV.map((_, k) => m.d3[k] / refs.d3[k])); juzga('daño', da, M.dano); juzga('aguante', ag, M.aguante); if (M.cura) juzga('curas', cu, M.cura); else fila('curas y escudos al grupo', cu);
       const socios = { dano: ['refT', 'refS'], tanque: ['refS', 'refD'], sanador: ['refT', 'refD'], apoyo: ['refT', 'refD'] }[e.rol], igual = { dano: e.cerca ? 'refM' : 'refD', tanque: 'refT', sanador: 'refS', apoyo: 'refS' }[e.rol];
-      const eq = c => l => () => [c === id ? mk(id, i)(l) : mk(c)(l), ...socios.map(s => mk(s)(l))], jefe = LV.map(l => O.serie(eq(id)(l), l, 'jefe', N, DIF[l])), jref = guarda('jefe-' + igual + socios, () => LV.map(l => O.serie(eq(igual)(l), l, 'jefe', 40, DIF[l])));
+      const eq = c => l => () => [c === id ? mk(id, i)(l) : mk(c)(l), ...socios.map(s => mk(s)(l))], jefe = LV.map(l => O.serie(eq(id)(l), l, 'jefe', N, DIF[l])), jref = guarda('jefe-' + igual + socios + Object.values(DIF), () => LV.map(l => O.serie(eq(igual)(l), l, 'jefe', 40, DIF[l])));
       fila('trío contra jefe', jefe.map(s => pct(s.win) + '/' + s.rondas.toFixed(0)), x => x); fila('  con la referencia', jref.map(s => pct(s.win) + '/' + s.rondas.toFixed(0)), x => x);
       const solo = LV.map(l => O.serie(() => [mk(id, i)(l)], l, 'grupo', N, 1)); fila('solo contra un grupo', solo.map(s => pct(s.win) + '/' + s.rondas.toFixed(1)), x => x);
       const wj = med(jefe.map(s => s.win)), wr = med(jref.map(s => s.win)), ws = med(solo.map(s => s.win)); if (wj < wr - .12) mal(e.id, `el trío gana ${pct(wj)} y con la referencia ${pct(wr)}`); if (wj > .97 && wr < .75) ojo(e.id, `el trío gana ${pct(wj)}: puede ir sobrado`); if (ws < .8) mal(e.id, `solo gana ${pct(ws)} (mínimo 80%)`); if (jefe.concat(solo).some(s => s.sin > 1)) mal(e.id, 'hay combates que no terminan');

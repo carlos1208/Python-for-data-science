@@ -25,7 +25,7 @@ module.exports = X => {
       const m = [muneco(l, e * .3, 1), muneco(l, e * .12, 20, { mem: { a: 1 } })], f = new Fight(libre, [u, t, d], m, X.rng32(i * 53 + l)); poner(f, t, 7, 6); poner(f, d, 5, 7); poner(f, u, 4, 9); poner(f, m[0], 8, 6); poner(f, m[1], 11, 1); u.ame = .01; rondas(f, 10, () => t.dead || d.dead); return (u.log.cura + u.log.escudo) / Math.min(10, f.round) / (e * .1); }); },
     // Combate real. eq: lista de héroes; tipo: 'grupo' | 'jefe'; dif multiplica vida y daño de los monstruos
     combate(eq, l, tipo, seed, dif = 1) {
-      const r = X.rng32(seed), reg = Math.min(9, (l - 1) / 20 | 0), us = eq.map(X.heroUnit), foes = tipo === 'jefe' ? X.bossGroup(reg, us.length) : X.genGroup(reg, l, l, us.length, r).map(g => X.mobUnit(reg, g.i, g.l));
+      const r = X.rng32(seed), reg = Math.min(9, (l - 1) / 20 | 0), us = X.tropa(eq), foes = tipo === 'jefe' ? X.bossGroup(reg, us.length) : X.genGroup(reg, l, l, us.length, r).map(g => X.mobUnit(reg, g.i, g.l));
       for (const m of foes) { m.hp = m.mhp = Math.round(m.mhp * dif); m.du *= dif; }
       const f = carga.juega(X, new Fight(X.genMap(seed), us, foes, r)); return { f, us, foes, win: !!(f.over && f.over.win), rondas: f.round, vida: us.reduce((s, u) => s + Math.max(0, u.hp) / u.mhp, 0) / us.length };
     },

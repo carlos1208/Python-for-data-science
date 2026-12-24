@@ -48,10 +48,10 @@
         pas: { n: 'Pólvora en las venas', ico: 'powder', d: 'Sus explosiones salpican a los enemigos de al lado y les dejan 1 de Quemado. Hace un 12 % más de daño a quien esté Quemado o lleve una Carga.', dano: (f, u, c) => c.w && (f.est(c.w, 'quemado') || f.est(c.w, 'mecha')) ? 12 : 0 },
         cum: { n: 'Reacción en cadena', ico: 'mine-explosion', d: 'Cuando cae un enemigo con Cargas, su explosión hace el doble de daño a los demás y les pega 1 Carga nueva.', inicio(f, u) { u.mem.cadena = 1; } },
         sp: [
-          S('Flecha bomba', 3, [2, 8], [D('*', 2.2), PON('mecha', 1, 3)], { pt: 2, gana: 1, ico: 'fire-bomb', vfx: ['tiro', 'f', { obj: 'flecha', gran: .9 }], d: 'Deja una Carga pegada al enemigo.' }),
+          S('Flecha bomba', 3, [2, 8], [D('*', 2.1), PON('mecha', 1, 3)], { pt: 2, gana: 1, ico: 'fire-bomb', vfx: ['tiro', 'f', { obj: 'flecha', gran: .9 }], d: 'Deja una Carga pegada al enemigo.' }),
           S('Detonar', 2, [0, 0], [FN((f, u, w, c) => { for (const q of f.enemigos(u)) { const k = f.quita(q, 'mecha'); if (k) estalla(f, u, q, k, 1 + .1 * c.gastado); } }, { val: (f, u, w, c) => f.enemigos(u).reduce((v, q) => { const k = f.est(q, 'mecha'); return v + k * (1.25 + .6 * f.enemigos(u).filter(o => o !== q && dist(o, q) < 2).length) * (1 + .1 * c.gastado) * (k > 1 ? 1 : .55); }, 0) })], { todo: 8, min: 0, pt: 1, ico: 'explosion-rays', vfx: ['nova', 'f', { clip: 'taunt', s: .6 }], d: 'Vuelan todas las Cargas a la vez. Cada punto de Concentración agranda la explosión un 10 %.' }),
           S('Campo de pólvora', 3, [1, 7], [ZONE('glyph', 2, 2, [D('*', 1.3), PON('mecha', 1, 3), PON('quemado', 1, 2)])], { nl: 1, cd: 3, ico: 'minefield', vfx: ['zona', 'f'], d: 'Quien empiece ahí su turno se lleva una Carga y sale ardiendo.' }),
-          S('Flecha del dragón', 6, [3, 10], [D('*', 4.1), PON('mecha', 1, 3), PON('quemado', 2, 2)], { a: ['c', 3], nl: 1, cd: 4, ico: 'dragon-breath', vfx: ['cielo', 'f', { obj: 'cometa', gran: 2 }], d: 'Arrasa medio mapa y deja a todos cargados y ardiendo.' }),
+          S('Flecha del dragón', 6, [3, 10], [D('*', 3.8), PON('mecha', 1, 3), PON('quemado', 2, 2)], { a: ['c', 3], nl: 1, cd: 4, ico: 'dragon-breath', vfx: ['cielo', 'f', { obj: 'cometa', gran: 2 }], d: 'Arrasa medio mapa y deja a todos cargados y ardiendo.' }),
         ],
       },
       {

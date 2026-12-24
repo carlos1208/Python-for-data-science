@@ -46,9 +46,9 @@
         cum: { n: 'Raíces profundas', ico: 'deku-tree', d: 'Mientras tenga Regeneración nadie puede moverlo, y cada turno sus espinas arañan a los enemigos que tenga pegados.', turno(f, u) { if (!regen(f, u)) return; f.mejora(u, u, 'firme', 1, 1); for (const w of f.enemigos(u, 1)) f.pega(u, w, .9); } },
         sp: [
           S('Abrazo de zarzas', 2, [0, 0], [PON('provocado'), PON('sangrado', 1, 3)], { a: ['c', 3], cd: 2, gana: 1, ico: 'thorn-helix', vfx: ['nova', 'vida', { clip: 'taunt', carga: 0 }], d: 'Las zarzas agarran a todos los enemigos cercanos: sangran y solo pueden ir a por ti.' }),
-          S('Coraza de espinas', 2, [0, 0], [SHV(3.4, 2, { recv: 1.5, self: 1 }), B('esp', 18, 2, ME)], { todo: 4, min: 0, cd: 2, ico: 'spiked-armor', vfx: ['escudo', 'vida', { clip: 'block' }], d: 'Cada Semilla, hasta 4, hace el escudo más grueso. Parte de cada golpe vuelve a quien lo da.' }),
+          S('Coraza de espinas', 2, [0, 0], [SHV(3.4, 2, { recv: 1.25, self: 1 }), B('esp', 18, 2, ME)], { todo: 4, min: 0, cd: 2, ico: 'spiked-armor', vfx: ['escudo', 'vida', { clip: 'block' }], d: 'Cada Semilla, hasta 4, hace el escudo más grueso. Parte de cada golpe vuelve a quien lo da.' }),
           S('Tirón de raíces', 3, [1, 6], [D('*', 1.8, { pv: 1.6 }), PULL(5), PON('enraizado')], { lin: 1, pt: 1, cd: 2, ico: 'vine-whip', vfx: ['cadena', 'vida'], d: 'Una liana trae al enemigo a tus pies y lo deja clavado. Pega según tu vida máxima.' }),
-          S('Árbol madre', 5, [0, 0], [PON('arbol', 1, 2, ME), SHV(7, 2), PON('provocado')], { a: ['c', 3], cd: 6, val: (f, u) => f.enemigos(u, 3).length > 1 || u.hp < u.mhp * .5 ? 3 : -4, ico: 'tree-face', vfx: ['aura', 'vida', { clip: 'summon', piso: 'raices' }], d: 'Echa raíces y se hace árbol: cubre a los suyos, los cura cada turno y nadie pasa por encima.' }),
+          S('Árbol madre', 5, [0, 0], [PON('arbol', 1, 2, ME), SHV(5.5, 2), PON('provocado')], { a: ['c', 3], cd: 6, val: (f, u) => f.enemigos(u, 3).length > 1 || u.hp < u.mhp * .5 ? 3 : -4, ico: 'tree-face', vfx: ['aura', 'vida', { clip: 'summon', piso: 'raices' }], d: 'Echa raíces y se hace árbol: cubre a los suyos, los cura cada turno y nadie pasa por encima.' }),
         ],
       },
       {

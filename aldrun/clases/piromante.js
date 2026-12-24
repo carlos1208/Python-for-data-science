@@ -32,13 +32,13 @@
         id: 'incendiario', n: 'Incendiario', rol: 'dano', el: 'f', rep: { int: 3, vit: 1 }, ico: 'wildfires', tal: [2, 0, 1, 0, 0, 0],
         d: 'Enciende a uno y deja que el fuego haga amigos. A su lado ningún enemigo arde solo.',
         juego: 'Prende con Chispa y Llamarada, pasa el fuego a todo el grupo con Propagar y hazlo estallar con Combustión. Con 6 o más de Calor lanza Sol en miniatura. Llegar a 8 y entrar en ignición solo compensa si estás rodeado.',
-        pas: { n: 'Fuego hambriento', ico: 'burning-forest', d: 'Hace un 4 % más de daño por cada acumulación de Quemado que tenga el objetivo.', dano: (f, u, c) => c.w ? 4 * f.est(c.w, 'quemado') : 0 },
+        pas: { n: 'Fuego hambriento', ico: 'burning-forest', d: 'Hace un 3 % más de daño por cada acumulación de Quemado que tenga el objetivo.', dano: (f, u, c) => c.w ? 3 * f.est(c.w, 'quemado') : 0 },
         cum: { n: 'Mundo en llamas', ico: 'burning-tree', d: 'Cuando cae un enemigo que ardía, estalla sobre los que tenga a 2 casillas y les pasa todo su Quemado.', mata(f, u, c) { const k = f.est(c.w, 'quemado'); if (!k) return; f.ev.push({ t: 'boom', x: c.w.x, y: c.w.y, n: 2, e: 'f' }); for (const q of f.enemigos(u)) if (dist(q, c.w) <= 2) { f.pega(u, q, .6 * k); arde(f, u, q, k); } } },
         sp: [
           S('Propagar', 2, [1, 6], [D('*', .8), FN((f, u, w) => { const k = f.est(w, 'quemado') + (u.mem.piromano || 0); for (const q of f.enemigos(u)) if (q !== w && dist(q, w) <= 2) f.pon(u, q, 'quemado', k, 2); }, { foe: 1, val: (f, u, w) => f.enemigos(u).filter(q => q !== w && dist(q, w) <= 2).reduce((v, q) => v + Math.max(0, Math.min(5, f.est(w, 'quemado') + 1) - f.est(q, 'quemado')) * .7, 0) })], { pt: 1, gana: 1, ico: 'flame-spin', vfx: ['cadena', 'f'], d: 'El fuego salta: los enemigos a 2 casillas del objetivo arden tanto como él.' }),
           S('Sol en miniatura', 4, [1, 6], [D('*', 1.8, { rec: .37 })], { a: ['c', 1], todo: 10, min: 3, pt: 1, ico: 'sun', vfx: ['tiro', 'f', { obj: 'sol', gran: 1.9 }], d: 'Todo tu Calor en una esfera. Cuanto más hayas guardado, más grande revienta.' }),
           S('Avivar', 1, [0, 0], [B('dp', 15, 2, ME)], { cd: 4, gana: 3, ico: 'small-fire', vfx: ['aura', 'f', { clip: 'taunt' }], d: 'Sopla sobre las brasas: Calor de golpe y dos turnos pegando más.' }),
-          S('Corazón del sol', 6, [0, 7], [D('*', 4.5), PON('quemado', 2, 2)], { a: ['c', 3], nl: 1, cd: 4, ico: 'heraldic-sun', vfx: ['cielo', 'f', { obj: 'sol', gran: 2.4 }], d: 'Baja el sol a la tierra. No queda nadie sin quemar.' }),
+          S('Corazón del sol', 6, [0, 7], [D('*', 4.2), PON('quemado', 2, 2)], { a: ['c', 3], nl: 1, cd: 4, ico: 'heraldic-sun', vfx: ['cielo', 'f', { obj: 'sol', gran: 2.4 }], d: 'Baja el sol a la tierra. No queda nadie sin quemar.' }),
         ],
       },
       {

@@ -83,13 +83,23 @@ El daño, las curas y los escudos que nacen de un gancho son **secundarios**: us
 
 No uses `Math.random`: el azar sale de `f.prob` o `f.rnd()`. Limita lo que se dispare muchas veces («una vez por turno») con `u.mem`.
 
+## Reglas del motor que conviene saber
+
+- Los estados con daño en el tiempo toman el elemento de quien los pone.
+- `min: 0` deja lanzar un remate (`todo`) sin recurso; `recv` en curas y escudos suma % de vida por punto gastado.
+- `salta: 1` marca los hechizos que acercan de un brinco: la IA los guarda hasta que el tanque ha entrado. `cerca: 1` en la senda da un poco más de aguante a quien pega cuerpo a cuerpo sin ser tanque.
+- Nadie pierde más de la mitad de sus PA en un turno (los jefes, el 30 %) ni dos turnos seguidos.
+- Con el recurso lleno, la IA lo gasta casi sin pensarlo.
+- Un héroe sin compañeros que sea sanador, tanque o apoyo pega más (`SOLO` en `engine.js`).
+- Desde la ronda 21 se pega más y se cura menos: ningún combate es eterno.
+
 ## IA
 
 La IA lanza lo que más vale por PA. Mide sola el daño, las curas, los escudos y los estados con daño en el tiempo; lo demás hay que decírselo, en puntos de potencia (1 = lo que vale un PA de daño): `val` de un estado (por acumulación), `rec.val` (cuánto vale guardar un punto de recurso) y `val` de un hechizo o de `FN`, que puede ser un número o `(f, u, c) => número` (o `(f, u, w, c)` en `FN`) según la situación. Ejemplo: `val: (f, u, c) => u.rec >= 4 ? 1 : -2` para que no malgaste un remate.
 
 ## Iconos y efectos visuales
 
-`ico` es un nombre de game-icons.net; la lista completa está en `/tmp/claude-0/s/916332126921/scratchpad/iconos.txt` (búscalos con grep: `grep -i flame …`). Elige uno distinto y reconocible para cada hechizo; los talentos, también.
+`ico` es un nombre de game-icons.net; la lista completa está en `tools/iconos.txt` (búscalos con grep: `grep -i flame tools/iconos.txt`). Después de cambiar uno hay que pintar la lámina de la clase: `node tools/iconos.mjs filo`. Elige uno distinto y reconocible para cada hechizo; los talentos, también.
 
 `vfx: [forma, paleta, opciones]`. **Formas:** `golpe` cuerpo a cuerpo · `tiro` proyectil · `cielo` cae de arriba · `nova` onda desde quien lanza · `linea` aliento o grieta · `cadena` · `rayos` · `aura` · `cura` · `escudo` · `zona` glifo o trampa · `permuta` · `invoca` · `salto` · `humareda` · `brote` sale del suelo · `nube`. **Paletas:** `'*'` la del elemento, `t f a v`, `luz` dorada, `vida` verde y rosa, `som` sombra, `san` sangre, `hie` hielo, `tie` tiempo. **Opciones:** `s` tamaño del tajo, `n` número de golpes o proyectiles, `obj` o `lluvia` (`flecha daga carta piedra bola lanza meteoro dado espadon estandarte sol cometa raices`), `gran` tamaño de la explosión, `esc` escala, `gira`, `h` altura del arco, `piso` elemento que queda en el suelo, `clip` animación (`slice chop chop2 stab spin dual dual2 kick punch block shoot throw cast raise long summon taunt cheer use leap`).
 

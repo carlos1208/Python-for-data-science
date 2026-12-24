@@ -1,7 +1,7 @@
 // Carga las reglas del juego en Node, sin navegador. Uso: const X = require('./carga')();
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const IDS = ['baluarte', 'saeta', 'filo', 'piromante', 'savia', 'domador', 'cronista', 'sanguino', 'tahur', 'runico'];
-const VER = 'CLASE,CLASSES,CLS,SUMMONS,EST,ROL,HOOKS,LV_COMUN,LV_ESP,LV_TAL,LV_SENDA,LV_CUMBRE,sendaDe,talentosDe,partesDe,opcion,contra,REGIONS,TIERS,SLOTS,SETS,ELS,QUAL,MAXLV,Fight,genMap,bossGroup,genGroup,heroUnit,mobUnit,mkUnit,rng32,autoStats,repartoDe,newHero,xpNeed,fightXp,gainXp,CELLS,EXITS,heroStats,heroSpells,itemStats,areaCells,dist,bfs,DIRS,K,inGrid,resName,recipe,expDmg,expHp,ROLES,S,D,H,HV,SH,SHV,B,PON,QUITA,FN,PUSH,PULL,RPA,RPM,ZONE,ME,TP';
+const VER = 'CLASE,CLASSES,CLS,SUMMONS,EST,ROL,HOOKS,LV_COMUN,LV_ESP,LV_TAL,LV_SENDA,LV_CUMBRE,sendaDe,talentosDe,partesDe,opcion,contra,REGIONS,TIERS,SLOTS,SETS,ELS,QUAL,MAXLV,Fight,genMap,bossGroup,genGroup,heroUnit,tropa,mobUnit,mkUnit,rng32,autoStats,repartoDe,newHero,xpNeed,fightXp,gainXp,CELLS,EXITS,heroStats,heroSpells,itemStats,areaCells,dist,bfs,DIRS,K,inGrid,resName,recipe,expDmg,expHp,ROLES,S,D,H,HV,SH,SHV,B,PON,QUITA,FN,PUSH,PULL,RPA,RPM,ZONE,ME,TP';
 module.exports = (solo) => {
   const leer = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ids = solo ? [].concat(solo) : IDS, X = {};
   const src = ['clases/comun.js', 'data.js', 'engine.js', ...ids.map(i => `clases/${i}.js`)].map(f => leer(f)).join('\n');
