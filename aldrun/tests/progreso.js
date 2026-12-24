@@ -2,7 +2,7 @@
 const assert = require('assert'), carga = require('./carga'), X = carga(), r = X.rng32(7);
 for (const n of [1, 3]) {
   const h = X.newHero('x', 'saeta'); let f = 0;
-  while (h.lvl < 200 && f < 5000) { const reg = Math.min(9, (h.lvl - 1) / 20 | 0), foes = X.genGroup(reg, h.lvl, h.lvl, n, r).map(g => X.mobUnit(reg, g.i, g.l)); X.gainXp(h, X.fightXp(foes, h.lvl, 0) / (1 + .35 * (n - 1))); f++; }
+  while (h.lvl < 200 && f < 5000) { const reg = Math.min(9, (h.lvl - 1) / 20 | 0), foes = X.genGroup(reg, h.lvl, h.lvl, n, r).map(g => X.mobUnit(reg, g.i, g.l)); X.gainXp(h, X.fightXp(foes, h.lvl, 0) / (1 + X.REPARTO * (n - 1))); f++; }
   assert.equal(h.lvl, 200); assert.equal(h.pts, 995); X.gainXp(h, 1e12); assert.equal(h.lvl, 200); X.autoStats(h); assert.equal(h.pts, 0);
   assert.equal(X.heroSpells(h).length, 12); console.log(`Nivel 200 con ${n} héroe(s): ${f} combates (sin misiones, retos ni jefes)`);
 }
@@ -37,6 +37,12 @@ console.log('Datos y mapas correctos');
   assert(g.inv.length && g.inv.length <= 200); X.armadoRecomendado(h); assert.equal(h.pts, 0); assert(!X.hayMejor(h));
   for (const m of X.misiones(0)) if (m.done) { X.cobraMision(m); assert.equal(X.misiones(0)[m.i].got, true); }
   assert(X.validaPartida(JSON.parse(JSON.stringify(g)))); assert.equal(X.CRONICA.length, 10);
+  // vitrina: el género no cambia al recargar ni al mover el grupo, solo con las victorias; y no se puede comprar dos veces lo mismo
+  const verV = () => JSON.stringify(X.vitrina().map(a => a.it)), v0 = verV(); g.heroes.push(X.newHero('Otra', 'savia')); g.party = [1, 0]; assert.equal(verV(), v0); g.gold = 1e7; g.inv.length = 0; const p0 = X.vitrina()[2].p; assert(X.compraVitrina(2)); assert.equal(g.gold, 1e7 - p0); assert.equal(X.compraVitrina(2), null); assert.equal(g.inv.length, 1);
+  X.G = X.validaPartida(JSON.parse(JSON.stringify(g))); assert.equal(verV(), v0); assert(X.vitrina()[2].ido && !X.vitrina()[0].ido); X.G.wins += 5; assert.notEqual(verV(), v0); assert(X.vitrina().every(a => !a.ido && X.TIERS[a.it.t] <= h.lvl && new Set(X.vitrina().map(b => b.it.s)).size === 4)); X.G = g; g.party = [0];
+  // mejorar en la forja: sube de grado, cobra lo que dice y el último grado pide un trofeo del jefe
+  const pieza = { t: 8, s: 'casco', e: 'f', q: 1 }, da = () => { for (const [k, n] of X.costeMejora(pieza).res) g.res[k] = n; g.gold = X.costeMejora(pieza).gold; }; g.res = {}; g.gold = 1e7; assert(!X.mejorable(pieza)); da(); assert(X.mejorable(pieza)); g.gold--; assert(!X.mejorable(pieza)); g.gold++; X.mejora(pieza); assert(pieza.q === 2 && g.gold === 0 && Object.values(g.res).every(n => !n));
+  assert(X.costeMejora(pieza).res.some(([k]) => k === '3_b')); da(); X.mejora(pieza); assert.equal(pieza.q, 3); assert(!X.mejorable(pieza));
 }
 // ---- El armado cambia el papel: la misma clase aguanta, cura o pega más según la senda y los puntos ----
 for (const c of X.CLASSES.filter(c => c.esp.some(e => e.rol === 'tanque') && c.esp.some(e => e.rol === 'dano'))) {

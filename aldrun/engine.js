@@ -76,7 +76,7 @@ const expHp = l => 58 + 5.5 * l + (l < 6 ? 0 : 5.2 * l);
 const MOB_HP = 2.1, MOB_DU = 40;
 const early = l => Math.min(1, .6 + l * .02);
 // Ajuste fino, medido con las 30 sendas jugadas por la IA (tests/curva.js): los grupos se ganan casi siempre a solas; los jefes, unas nueve de cada diez veces en trío.
-const DUREZA = [1.15, 1.2, 1.25, 1.3, 1.3, 1.45, 1.35, 1.35, 1.45, 1.4], JEFE = [1.5, 1.4, 1.8, 1.5, 1.85, 2.1, 2.1, 1.28, 2.1, 1.5], JEFE_N = [.62, .82, 1];
+const DUREZA = [1.15, 1.2, 1.25, 1.3, 1.3, 1.45, 1.35, 1.35, 1.45, 1.4], JEFE = [1.5, 1.4, 1.65, 1.5, 1.85, 2.1, 2.1, 1.28, 2.1, 1.5], JEFE_N = [.62, .82, 1];
 const dureza = l => { const p = Math.max(0, Math.min(9, (l - 10) / 20)), i = Math.min(8, p | 0); return DUREZA[i] + (DUREZA[i + 1] - DUREZA[i]) * (p - i); };
 function mobUnit(r, i, lvl, k = dureza(lvl)) {
   const boss = i === 'b', R = REGIONS[r], m = boss ? R.b : R.m[i], el = boss ? m[4] : m[5];

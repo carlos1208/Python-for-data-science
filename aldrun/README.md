@@ -5,9 +5,9 @@ RPG táctico por turnos en 3D para el navegador, con el estilo de combate de Dof
 Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y funciona sin conexión.
 
 - **10 clases con 3 sendas cada una** (30 maneras de jugar): la misma clase puede ser tanque, sanador, apoyo o atacante según la senda y la característica que subas. Cada senda tiene 4 hechizos propios además de los 8 de su clase, 18 talentos a elegir en 6 filas y una cumbre a nivel 200.
-- **Niveles 1 a 200**, 10 regiones de 9 mapas, 40 monstruos y 10 mazmorras de 3 salas con jefe.
+- **Niveles 1 a 200**, 10 regiones de 9 mapas, 40 monstruos y 10 mazmorras de 3 salas con jefe, en tres dificultades.
 - **Combate en cuadrícula**: PA y PM, línea de visión, empujes, trampas, glifos, invocaciones, escudos, venenos y estados que se combinan entre clases.
-- Equipo en 8 huecos, 21 conjuntos, forja, mercado, misiones, retos y grupo de hasta 3 héroes.
+- Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
 
 ## Archivos
 
@@ -28,6 +28,7 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - `node tests/progreso.js`: progresión hasta el nivel 200, datos, mapas y partidas guardadas.
 - `node tests/clase.js <clase>`: formato, textos y equilibrio de las tres sendas de una clase.
 - `node tests/sim.js`: combates simulados por toda la progresión.
+- `node tests/campana.js [clase:senda,…] [héroes] [semilla]`: la campaña entera del nivel 1 al 200, solo con el equipo y el oro que da el juego. Dice cuántos combates y jefes se pierden en cada tramo.
 - `node tests/play.js [pc|movil|panel|todo] [carpeta de capturas]`: una partida real en Chromium. Necesita Playwright.
 
 Las licencias de los modelos, iconos, sonidos y letras están en [CREDITOS.md](CREDITOS.md).

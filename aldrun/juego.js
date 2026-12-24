@@ -24,14 +24,14 @@ function enfoca(p, s = 1) { // lleva la cámara a un plano corto { a, b, z, y, e
   const c = M3.cine, id = ++nPlano, de = { ...c }, hasta = p && { a: 0, b: 0, z: 1, y: 0, el: M3.C.el, az: 0, ...p }; if (hasta && de.k < .01) Object.assign(c, hasta);
   return tween(s, e => { if (id !== nPlano) return; if (!hasta) { c.k = de.k * (1 - e); return; } if (de.k >= .01) for (const q in hasta) c[q] = (de[q] ?? M3.C.el) + (hasta[q] - (de[q] ?? M3.C.el)) * e; c.k = de.k + (1 - de.k) * e; });
 }
-// En combate la cámara encuadra sola a quienes luchan; si alguien la mueve a mano, se queda quieta hasta que pulse el botón de centrar
+// En combate la cámara encuadra sola a quienes luchan y las casillas que hay que poder tocar; si alguien la mueve a mano, se queda quieta hasta que pulse el botón de centrar
 const CAM = { libre: 0, z: 1, a: 0, b: 0 };
 function sigueLucha(dt) {
   if (CAM.libre || M3.cine.k > .01) return; const C = M3.C;
   if (!miTurno() || CAM.u !== F.cur) { // el encuadre no cambia mientras se piensa la jugada
-    CAM.u = miTurno() ? F.cur : null; let a0 = 99, a1 = -99, b0 = 99, b1 = -99; const mete = (u, k) => { const a = (u.v.x - u.v.y) * Math.SQRT1_2, b = (u.v.x + u.v.y - 14) * Math.SQRT1_2; a0 = Math.min(a0, a - k); a1 = Math.max(a1, a + k); b0 = Math.min(b0, b - k - .8); b1 = Math.max(b1, b + k); }; for (const u of F.units) if (!u.dead && u.v && u.v.act) mete(u, u === (F.cur || LU.u) ? 2.9 : 1.5); if (a0 > a1) return;
-    const [x0, y0] = M3.pantalla(7, 0, 7), [x1] = M3.pantalla(7.707, 0, 6.293), [, y1] = M3.pantalla(7.707, 0, 7.707), m = margenes(), sw = Math.abs(x1 - x0) / C.zoom, sh = Math.abs(y1 - y0) / C.zoom, W = innerWidth - (estrecho() ? 8 : 470), H = innerHeight - m[0] - m[1] - 26;
-    CAM.z = Math.max(1, Math.min(estrecho() ? 2 : 1.5, W / sw / (a1 - a0), H / sh / (b1 - b0))); CAM.a = (a0 + a1) / 2; CAM.b = (b0 + b1) / 2;
+    CAM.u = miTurno() ? F.cur : null; let a0 = 99, a1 = -99, b0 = 99, b1 = -99; const mete = (v, k) => { const a = (v.x - v.y) * Math.SQRT1_2, b = (v.x + v.y - 14) * Math.SQRT1_2; a0 = Math.min(a0, a - k); a1 = Math.max(a1, a + k); b0 = Math.min(b0, b - k - .8); b1 = Math.max(b1, b + k); }; for (const u of F.units) if (!u.dead && u.v && u.v.act) mete(u.v, u === (F.cur || LU.u) ? 2.9 : 1.5); for (const c of modo === 'previa' ? F.starts[0] : CAM.u ? F.reach(CAM.u).values() : []) mete(c, .9); if (a0 > a1) return;
+    const [x0, y0] = M3.pantalla(7, 0, 7), [x1] = M3.pantalla(7.707, 0, 6.293), [, y1] = M3.pantalla(7.707, 0, 7.707), m = margenes(), sw = Math.abs(x1 - x0) / C.zoom, sh = Math.abs(y1 - y0) / C.zoom, W = innerWidth - (estrecho() ? 8 : 470), H = innerHeight - m[0] - m[1] - (estrecho() ? 26 : 64);
+    CAM.z = Math.max(.8, Math.min(estrecho() ? 2 : 1.5, W / sw / (a1 - a0), H / sh / (b1 - b0))); CAM.a = (a0 + a1) / 2; CAM.b = (b0 + b1) / 2;
   }
   const k = 1 - Math.exp(-dt * 2.4); C.zoom += (CAM.z - C.zoom) * k; C.pa += (CAM.a - C.pa) * k; C.pb += (CAM.b - (C.fb || 0) / C.zoom - C.pb) * k;
 }

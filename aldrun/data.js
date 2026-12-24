@@ -107,7 +107,7 @@ const resName = id => { const [r, i] = id.split('_'); return i === 'b' ? REGIONS
 
 // ---- Progresión ----
 const mobXp = l => 10 * Math.pow(l, 1.6);
-const xpNeed = l => l >= MAXLV ? Infinity : Math.round(mobXp(l) * 2.1 * (1.2 + l / 85));
+const xpNeed = l => l >= MAXLV ? Infinity : Math.round(mobXp(l) * 2.1 * (1.2 + l / 85) * (1 + .5 * Math.min(1, l / 40)));
 const statCost = v => v < 200 ? 1 : v < 400 ? 2 : 3;
 const CHALLENGES = [
   { id: 'rapido', n: 'Relámpago', d: 'Gana en 5 rondas o menos' },

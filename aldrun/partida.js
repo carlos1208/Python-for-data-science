@@ -29,6 +29,7 @@ function validaPartida(o) {
   g.party = [...new Set((o.party || []).filter(i => g.heroes[i]))].slice(0, 3); if (!g.party.length) g.party = [0];
   g.inv = (o.inv || []).map(okObjeto).filter(Boolean).slice(0, MAX_BOLSA);
   const cuenta = v => Math.max(0, aNum(v) | 0); copia(o.res, g.res, /^\d_[0-3b]$/, cuenta); copia(o.kills, g.kills, /^\d_[0-3b]$/, cuenta); copia(o.claimed, g.claimed, /^\d_\d$/, () => 1); copia(o.visto, g.visto, /^[a-z0-9_]{1,16}$/, () => 1); copia(o.maz, g.maz, /^\d$/, v => entre(cuenta(v), 0, 3));
+  if (o.vit && Array.isArray(o.vit.c) && Array.isArray(o.vit.g)) { const v = o.vit.g.map(okObjeto); if (v.length === 4 && v.every(Boolean)) g.vit = { k: cuenta(o.vit.k), g: v, c: [0, 1, 2, 3].filter(i => o.vit.c.includes(i)) }; }
   g.gold = cuenta(o.gold); g.ts = aNum(o.ts); g.wins = cuenta(o.wins); g.r = entre(aNum(o.r) | 0, 0, 9); g.mx = entre(aNum(o.mx, 1) | 0, 0, 2); g.my = entre(aNum(o.my, 1) | 0, 0, 2); g.x = aNum(o.x, 8) | 0; g.y = aNum(o.y, 10) | 0;
   g.opt = { snd: op.snd === 0 ? 0 : 1, mus: op.mus === 0 ? 0 : 1, spd: entre(aNum(op.spd, 1) | 0, 1, 3), gfx: entre(aNum(op.gfx) | 0, 0, 3), log: op.log === 0 ? 0 : 1 };
   return g;
@@ -80,15 +81,16 @@ function nivelZona(r, mx, my) { const k = ORDEN.findIndex(o => o[0] === mx && o[
 const nivelMax = () => Math.max(...grupo().map(h => h.lvl)), regionAbierta = r => nivelMax() >= needLv(r);
 
 // ---- Mazmorras: normal, heroica y mítica; cada una se abre al vencer la anterior ----
+// Fuerza medida con el equipo que se tiene de verdad al llegar (tests/campana.js). Jefes ganados por la IA en normal, heroica y mítica: tres atacantes 45, 0 y 0 %; con tanque y sanador 100, 79 y 33 %
 const DIFICULTAD = [
-  { n: 'Normal', k: 1, q: [2, 1], x: 1, d: 'Un objeto épico y otro raro, como mínimo.' },
-  { n: 'Heroica', k: 1.3, q: [2, 2], x: 1.5, d: 'Dos objetos épicos y un 50 % más de recompensas.' },
-  { n: 'Mítica', k: 1.6, q: [3, 2], x: 2.2, d: 'Un legendario, un épico y más del doble de recompensas.' },
+  { n: 'Normal', k: .82, q: [2, 1], x: 1, d: 'Un objeto épico y otro raro, como mínimo.' },
+  { n: 'Heroica', k: 1.15, q: [2, 2], x: 1.5, d: 'Dos objetos épicos y un 50 % más de recompensas.' },
+  { n: 'Mítica', k: 1.45, q: [3, 2], x: 2.2, d: 'Un legendario, un épico y más del doble de recompensas.' },
 ];
 const enemigosSala = (r, sala, dif) => sala < 3 ? genGroup(r, regHi(r) - 4, regHi(r) - 1, G.party.length, Math.random).map(q => mobUnit(r, q.i, q.l, dureza(q.l) * (1 + (DIFICULTAD[dif].k - 1) * .7))) : bossGroup(r, G.party.length, DIFICULTAD[dif].k);
 
 // ---- Recompensas de un combate ----
-const RETO_PREMIO = 1.25;
+const RETO_PREMIO = 1.25, REPARTO = .5; // REPARTO: cuánto se divide la experiencia por cada compañero
 function cumpleReto(id, f, hs) { const tot = hs.reduce((a, u) => a + u.hp, 0) / hs.reduce((a, u) => a + u.mhp, 0); return id === 'rapido' ? f.round <= 5 : id === 'sano' ? tot > .6 : f.round <= 8 && hs.every(u => !u.dead); }
 function cobra(foes, { reto = false, dif = 0 } = {}) { // apunta el botín en la partida y cuenta qué ha pasado
   const D = DIFICULTAD[dif], k = (reto ? RETO_PREMIO : 1) * (dif ? D.x : 1), res = {}, loot = []; let oro = 0; G.wins++;
@@ -100,7 +102,7 @@ function cobra(foes, { reto = false, dif = 0 } = {}) { // apunta el botín en la
   oro = Math.round(oro); G.gold += oro; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i];
   for (const it of loot) if (G.inv.length < MAX_BOLSA) G.inv.push(it); else G.gold += Math.round(itemPrice(it) / 4);
   const hs = grupo(), filas = hs.map(h => {
-    const l0 = h.lvl, x0 = h.xp / xpNeed(l0) || 0, x = Math.round(fightXp(foes, l0, heroStats(h).sab) * k / (1 + .35 * (hs.length - 1))), sube = gainXp(h, x), c = CLS[h.cls], e = sendaDe(h), entra = lv => lv > l0 && lv <= h.lvl;
+    const l0 = h.lvl, x0 = h.xp / xpNeed(l0) || 0, x = Math.round(fightXp(foes, l0, heroStats(h).sab) * k / (1 + REPARTO * (hs.length - 1))), sube = gainXp(h, x), c = CLS[h.cls], e = sendaDe(h), entra = lv => lv > l0 && lv <= h.lvl;
     const nuevo = [...c.sp, ...(e ? e.sp : [])].filter(s => entra(s.lv)).map(s => ({ t: 'hechizo', s })); LV_TAL.forEach(lv => { if (entra(lv)) nuevo.push({ t: 'talento', lv }); }); if (entra(LV_SENDA)) nuevo.push({ t: 'senda' }); if (entra(LV_CUMBRE)) nuevo.push({ t: 'cumbre' });
     return { h, l0, x0, x, sube, nuevo };
   });
@@ -109,6 +111,20 @@ function cobra(foes, { reto = false, dif = 0 } = {}) { // apunta el botín en la
 const vendeObjeto = i => { const v = Math.round(itemPrice(G.inv.splice(i, 1)[0]) / 4); G.gold += v; return v; };
 function forja(t, s, e) { const c = recipe(t, s); G.gold -= c.gold; for (const [k, n] of c.res) G.res[k] -= n; const r = Math.random(), it = { t, s, e, q: r < .08 ? 3 : r < .35 ? 2 : 1 }; G.inv.push(it); return it; }
 const puedeForjar = (t, s) => { const c = recipe(t, s); return G.gold >= c.gold && c.res.every(([k, n]) => (G.res[k] || 0) >= n); };
+
+// Mejorar una pieza: sube un grado de calidad a cambio de oro y de materiales de su conjunto; el último grado pide además un trofeo del jefe de la región
+const costeMejora = it => { const r = recipe(it.t, it.s).res; return { gold: Math.round(itemPrice({ ...it, q: it.q + 1 }) * .45), res: [...r.map(([k, n]) => [k, Math.ceil(n * (it.q + 1) / 2)]), ...(it.q === 2 ? [[r[0][0].split('_')[0] + '_b', 1]] : [])] }; };
+const mejorable = it => { if (!it || it.q >= 3) return false; const c = costeMejora(it); return G.gold >= c.gold && c.res.every(([k, n]) => (G.res[k] || 0) >= n); };
+function mejora(it) { const c = costeMejora(it); G.gold -= c.gold; for (const [k, n] of c.res) G.res[k] -= n; it.q++; return it; }
+
+// Vitrina del mercado: cuatro piezas buenas y caras que se renuevan cada cinco victorias. El género se guarda con la partida para que no cambie al recargar ni al mover el grupo
+const GENERO = 5;
+function vitrina() {
+  const k = G.wins / GENERO | 0; if (G.vit && G.vit.k === k) return G.vit.g.map((it, i) => ({ it, p: Math.round(itemPrice(it) * .9), ido: G.vit.c.includes(i) }));
+  const h = lider(), top = TIERS.reduce((a, T, i) => T <= h.lvl ? i : a, 0), els = grupo().map(h => (sendaDe(h) || { el: CLS[h.cls].els[0] }).el), hay = Object.keys(SLOTS), r = Math.random;
+  G.vit = { k, c: [], g: Array.from({ length: 4 }, (_, i) => ({ t: Math.max(0, top - (r() < .25)), s: hay.splice(r() * hay.length | 0, 1)[0], e: r() < .72 ? els[r() * els.length | 0] : 'x', q: i === 3 ? 3 : r() < .6 ? 2 : 1 })) }; return vitrina();
+}
+function compraVitrina(i) { const a = vitrina()[i]; if (!a || a.ido || G.gold < a.p || G.inv.length >= MAX_BOLSA) return null; G.gold -= a.p; G.vit.c.push(i); G.inv.push(a.it); return a.it; }
 
 // ---- Misiones de la región ----
 const ARTICULO = ['el', '', 'el', 'el', 'la', 'el', 'el', '', '', ''], jefeEl = r => (ARTICULO[r] ? ARTICULO[r] + ' ' : '') + REGIONS[r].b[0], jefeDe = r => ('de ' + jefeEl(r)).replace('de el ', 'del '); // «el Rey Jalatín», «del Rey Jalatín»
