@@ -33,7 +33,7 @@ async function montaMapa(desde, { sinTelon } = {}) { // monta el mapa actual de 
   modo = 'mundo'; pintaHud(); ponMusica('mundo', r); if (!sinTelon) await telon(0); ocupado = false; protege('la posada', avisaMesas); const c0 = cercana({ x: p.x + dx * 2, y: p.y + dy * 2 }); if (desde && c0) camina(c0.x, c0.y);
 }
 function revisteGrupo() { // tras cambiar de equipo o de aspecto, las figuras del mapa se visten igual
-  if (!MUN || !MUN.lider) return; for (const u of [MUN.lider, ...MUN.siguen]) { const a = u.v && u.v.act; if (!a || !G.heroes.includes(u.hero) || a.look.key === lookHeroe(u.hero).key) continue; const { x, y, ox, oz } = u.v, rot = a.rot; desencarna(u); encarna(u, rot); Object.assign(u.v, { x, y, ox, oz }); }
+  if (!MUN || !MUN.lider) return; for (const u of [MUN.lider, ...MUN.siguen]) { const a = u.v && u.v.act; if (!a || !G.heroes.includes(u.hero) || a.look.key === lookHeroe(u.hero).key) continue; const { x, y, ox, oz, mas } = u.v, rot = a.rot; u.v.mas = null; desencarna(u); encarna(u, rot); Object.assign(u.v, { x, y, ox, oz, mas }); }
 }
 function hayCaza([lo, hi]) { // si la historia pide un bicho, en cada mapa hay al menos un grupo que lo lleva
   const q = capAbierto(G.r) && pasoDe(G.r); if (!q || q.t !== 'caza' || esMazmorra() || MUN.grupos.some(cazaAqui)) return; const g = MUN.grupos.find(g => !g.hist); if (!g) return; for (const u of g.cuerpos) desencarna(u); MUN.grupos = MUN.grupos.filter(x => x !== g); const foes = g.foes.slice(); foes[0] = { i: q.i, l: Math.max(lo, Math.min(hi, foes[0].l)) }; nuevoGrupo(foes, g);

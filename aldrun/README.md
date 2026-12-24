@@ -9,7 +9,8 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Combate en cuadrícula**: PA y PM, línea de visión, empujes, trampas, glifos, invocaciones, escudos, venenos y estados que se combinan entre clases.
 - **Ventajas entre elementos**: agua vence a fuego, fuego a tierra, tierra a aire y aire a agua. Un golpe al elemento que vences hace un 25 % más de daño, y al que te vence, un 20 % menos. Cuenta el elemento del monstruo o el de la senda del héroe. Quien lucha en solitario sufre solo la mitad de cada desventaja.
 - **Historia en diez capítulos**, uno por región: personajes con los que hablar, respuestas que se recuerdan, pistas que buscar, combates con objetivo y un final que depende de lo que se elija. Cada jefe tiene su porqué.
-- **42 logros** con 106 grados, puntos, cofres y títulos.
+- **20 mascotas** que nacen de huevos, crecen, siguen a su dueño por el mapa y le ayudan en combate, con cuatro pelajes cada una.
+- **48 logros** con 124 grados, puntos, cofres y títulos.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
 - **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos con 1, 2 o 3 héroes por bando. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
 - **Arena**: combates contra los grupos de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
@@ -76,9 +77,19 @@ En pantalla, el recuadro del objetivo dice qué toca. Al tocarlo, el grupo va so
 - `historia.js` son las reglas, sin pantalla: en qué paso va cada capítulo, qué cuenta para cumplirlo, los combates con objetivo y el premio.
 - `trama.js` la pone en el mapa y en la ventana de misiones, y `dialogo.js` lleva las conversaciones.
 
+## Mascotas
+
+Se abren con **Mascotas** en el menú (tecla `B`). Ganar combates deja huevos en el nido: cada región tiene una especie común, y su jefe guarda una rara que la primera vez cae seguro. Los tres primeros huevos se abren ganando combates. Un huevo de una especie que ya se tiene trae un pelaje que falte.
+
+Cada héroe lleva una. Crece con las victorias, la comida (los materiales de los monstruos; prefiere los de su tierra) y una caricia por combate, en tres etapas: cría, joven y adulta. Con cada etapa se hace más grande y su truco vale más, y desde joven puede cambiarlo por otro. Ayuda en los combates contra monstruos, también en compañía; en los duelos y en la arena solo acompaña.
+
+- `mascotas.js` son las reglas, sin pantalla: especies, trucos, huevos y crecimiento. Un truco es un gancho como los de las clases, y con una adulta vale más o menos lo que un 5 % más de vida y de daño.
+- `crias.js` son las figuras: los modelos de los monstruos con otras proporciones y colores, los huevos y cómo siguen a su dueño.
+- `nido.js` es la ventana.
+
 ## Logros
 
-Están en **Misiones → Logros**, en siete ramas. Cada grado da puntos y oro; los puntos abren cofres con una pieza épica o legendaria y un vestuario completo, y el último grado de algunos da un título que se lee sobre el grupo. Hay uno por jefe que pide responder bien a su mecánica. Se cuentan también los que ya estaban cumplidos en partidas anteriores. Las reglas están en `logros.js`.
+Están en **Misiones → Logros**, en ocho ramas. Cada grado da puntos y oro; los puntos abren cofres con una pieza épica o legendaria y un vestuario completo, y el último grado de algunos da un título que se lee sobre el grupo. Hay uno por jefe que pide responder bien a su mecánica. Se cuentan también los que ya estaban cumplidos en partidas anteriores. Las reglas están en `logros.js`.
 
 ## Arena
 
@@ -101,6 +112,7 @@ Permisos que necesita el artefacto: `db: { rules: [{ path: 'arena', read: 'view'
 | `guion.js`, `historia.js` | La historia: textos y diálogos, y reglas de los capítulos y de los combates con objetivo |
 | `trama.js`, `dialogo.js` | La historia en el mapa, la ventana de misiones y logros, y las conversaciones |
 | `logros.js` | Logros, puntos, cofres y títulos |
+| `mascotas.js`, `crias.js`, `nido.js` | Mascotas: reglas, figuras y ventana |
 | `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
 | `modelos.js`, `aspecto.js`, `modelos/` | Personajes y monstruos animados |
 | `gente.js` | Las figuras de la gente de la historia y de lo que se recoge en el mapa |
@@ -117,9 +129,11 @@ Permisos que necesita el artefacto: `db: { rules: [{ path: 'arena', read: 'view'
 - `node tests/progreso.js`: progresión hasta el nivel 200, datos, mapas y partidas guardadas.
 - `node tests/clase.js <clase>`: formato, textos y equilibrio de las tres sendas de una clase.
 - `node tests/sim.js`: combates simulados por toda la progresión.
-- `node tests/campana.js [clase:senda,…] [héroes] [semilla] [detalle|resumen] [sin]`: la campaña entera del nivel 1 al 200, solo con el equipo y el oro que da el juego. Dice cuántos combates y jefes se pierden en cada tramo y cuándo se cierra cada capítulo. Con `sin` se salta la historia y los logros, para comparar.
+- `node tests/campana.js [clase:senda,…] [héroes] [semilla] [detalle|resumen] [sin|solos]`: la campaña entera del nivel 1 al 200, solo con el equipo y el oro que da el juego. Dice cuántos combates y jefes se pierden en cada tramo y cuándo se cierra cada capítulo. Para comparar, `sin` se salta la historia, los logros y las mascotas, y `solos`, únicamente las mascotas.
 - `node tests/historia.js`: el guion no tiene cabos sueltos, los diez capítulos se cierran por cualquier camino y los combates con objetivo se pueden ganar.
 - `node tests/logros.js`: contadores, grados, premios y cofres; los de los jefes se consiguen, pero no solos.
+- `node tests/mascotas.js`: huevos, crecimiento, comida, guardado y los quince trucos en combate.
+- `node tests/nido.js [pc|movil|tumbado|todo] [carpeta de capturas]`: la ventana de mascotas tocándola de verdad, del primer huevo a la colección completa. Necesita Playwright.
 - `node tests/trama.js [movil|pc|tumbado] [capítulos: 0,1,2] [carpeta de capturas]`: la historia jugada en un navegador, con todas sus conversaciones, perdiendo un combate y cortando un diálogo a medias. Cada capítulo tarda alrededor de medio minuto. Necesita Playwright.
 - `node tests/play.js [pc|movil|tumbado|panel|todo|ANCHOxALTO] [carpeta de capturas]`: una partida real en Chromium. Necesita Playwright.
 - `node tests/jefes.js`: cada mecánica castiga a quien no responde y perdona a quien sí. Con `mide <región> <héroes> <dificultad> <combates>` dice cuánto se gana respondiendo y sin responder.
@@ -130,7 +144,7 @@ Permisos que necesita el artefacto: `db: { rules: [{ path: 'arena', read: 'view'
 - `node tests/ruedo.js [reto|invitado|pestanas|todo] [carpeta de capturas]`: la arena entre varias personas, cada una en su navegador, con los datos compartidos y los permisos simulados. Necesita Playwright.
 - `tests/motores.html`: ábrela en varios navegadores o aparatos; si el código que enseña coincide, todos calculan los combates igual.
 - `node tests/duelos.js <héroes por bando> <nivel> [vueltas]`: equilibrio de los duelos: qué sendas ganan, cuánto duran y si empezar decide.
-- `node tests/figuras.js`: cada monstruo, vecino, personaje de la historia e invocación tiene su modelo cargado en todas las regiones.
+- `node tests/figuras.js`: cada monstruo, vecino, personaje de la historia e invocación tiene su modelo cargado en todas las regiones, y las mascotas, el suyo.
 - `node tests/ropero.js [reglas|pc|movil|tumbado|todo] [carpeta de capturas]`: qué aspecto toca con cada equipo, los 20 conjuntos en las diez clases y el vestidor en pantalla. Necesita Playwright.
 - `node tests/nombres.js`: ningún nombre global se repite entre archivos.
 - `node tests/imposibles.js [navegadores] [semilla] [regiones]`: ningún sombreador hace cuentas que en un móvil salgan en negro (potencias de negativos, normalizar cero…). Recorre las 10 regiones con un chivato en cada sombreador.

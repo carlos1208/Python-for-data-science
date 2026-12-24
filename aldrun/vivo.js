@@ -2,7 +2,7 @@
 // No hay servidor del juego: cada aparato monta el mismo combate con la misma semilla y juega la misma lista de órdenes, el guion, así que todos ven lo mismo.
 // Quien tiene el turno propone sus órdenes; el anfitrión las comprueba, las añade al guion y lo reparte. Si se va, sigue otra persona con el mismo guion.
 // Lo que se publica es siempre el estado completo («esto es lo que hay»), nunca la novedad: si algo se pierde, lo siguiente lo arregla, y quien vuelve se pone al día solo.
-const VIVO = { ver: 1, turno: 60, coloca: 45, espera: 100, cierre: 45, fuera: 5, mudo: 16, pulso: 5, abandono: 90, pasmo: 8, tope: 1800, gente: { maz: 4, due: 2 } }; // tope: letras de guion que se publican; lo demás, en segundos
+const VIVO = { ver: 2, turno: 60, coloca: 45, espera: 100, cierre: 45, fuera: 5, mudo: 16, pulso: 5, abandono: 90, pasmo: 8, tope: 1800, gente: { maz: 4, due: 2 } }; // tope: letras de guion que se publican; lo demás, en segundos
 const NIVELES_DUELO = [0, 20, 60, 120, 200], CIFRAS = '0123456789abcdefghijklmnopqrstuvwxyz', CARACT = ['vit', 'sab', 'fue', 'int', 'sue', 'agi'];
 
 // ---- Órdenes: tres letras cada una. «...» pasa el turno, «M» y una casilla mueve, el número del hechizo y una casilla lanza, «R» y un asiento lo retira del combate ----
@@ -31,13 +31,13 @@ function huella(f) { // resumen del estado: si dos aparatos dan el mismo número
 
 // ---- Cartas: un héroe en una línea de texto. Lo que llega de fuera no se da por bueno: se limpia y se ajusta a lo que permite su nivel ----
 const limpiaNombre = s => Array.from(String(s).normalize('NFC').replace(/[^\p{L}\p{N} '’.-]/gu, '')).slice(0, 16).join('').trim() || 'Héroe';
-const aCarta = h => { const c = (k, d) => aColor(h[k], d).slice(1).toLowerCase(), v = aspectoDe(h), i = s => { const x = h.eq[s]; return x ? CIFRAS[x.t] + x.e + x.q : '---'; }; return [limpiaNombre(h.name), CIFRAS[CLASSES.findIndex(q => q.id === h.cls)], h.lvl, h.esp | 0, CARACT.map(k => h.base[k] | 0).join('.'), Array.from({ length: 6 }, (_, n) => h.tal[n] ?? '-').join(''), Object.keys(SLOTS).map(i).join(''), c('col', CLS[h.cls].col) + c('hair', '#5a3825') + c('skin', '#f2c39b')].join('|') + (v && '|' + v); }; // el aspecto va al final y no cuenta para el combate
+const aCarta = h => { const m = cartaMascota(h), c = (k, d) => aColor(h[k], d).slice(1).toLowerCase(), v = aspectoDe(h), i = s => { const x = h.eq[s]; return x ? CIFRAS[x.t] + x.e + x.q : '---'; }; return [limpiaNombre(h.name), CIFRAS[CLASSES.findIndex(q => q.id === h.cls)], h.lvl, h.esp | 0, CARACT.map(k => h.base[k] | 0).join('.'), Array.from({ length: 6 }, (_, n) => h.tal[n] ?? '-').join(''), Object.keys(SLOTS).map(i).join(''), c('col', CLS[h.cls].col) + c('hair', '#5a3825') + c('skin', '#f2c39b')].join('|') + (v || m ? '|' + v : '') + (m && '|' + m); }; // el aspecto y la mascota van al final
 const costePuntos = b => CARACT.reduce((a, k) => a + (k === 'vit' || k === 'sab' ? b[k] : b[k] + Math.max(0, b[k] - 200) + Math.max(0, b[k] - 400)), 0);
 function deCarta(s) {
-  const p = String(s).split('|'), c = (p.length === 8 || p.length === 9 && ES_ASPECTO.test(p[8])) && CLASSES[CIFRAS.indexOf(p[1])]; if (!c || p[1].length !== 1) return null; const eq = {}, b = p[4].split('.'), col = i => '#' + p[7].slice(i, i + 6);
+  const p = String(s).split('|'), c = (p.length === 8 || p.length === 9 && ES_ASPECTO.test(p[8]) || p.length === 10 && (!p[8] || ES_ASPECTO.test(p[8])) && ES_MASCOTA.test(p[9])) && CLASSES[CIFRAS.indexOf(p[1])]; if (!c || p[1].length !== 1) return null; const eq = {}, b = p[4].split('.'), col = i => '#' + p[7].slice(i, i + 6);
   Object.keys(SLOTS).forEach((k, i) => { const q = p[6].slice(i * 3, i * 3 + 3); if (/^[0-9a-k][tfavx][0-3]$/.test(q)) eq[k] = { t: CIFRAS.indexOf(q[0]), s: k, e: q[1], q: +q[2] }; });
   const h = validaHeroe({ name: limpiaNombre(p[0]), cls: c.id, lvl: p[2], esp: p[3], base: Object.fromEntries(CARACT.map((k, i) => [k, b[i]])), tal: [...p[5]].map(x => x === '-' ? null : +x), eq, col: col(0), hair: col(6), skin: col(12) });
-  for (const k in h.eq) if (TIERS[h.eq[k].t] > h.lvl) delete h.eq[k]; if (costePuntos(h.base) > (h.lvl - 1) * 5) { reiniciaPuntos(h); autoStats(h); } h.xp = h.pts = 0; h.asp = p[8] || ''; return h;
+  for (const k in h.eq) if (TIERS[h.eq[k].t] > h.lvl) delete h.eq[k]; if (costePuntos(h.base) > (h.lvl - 1) * 5) { reiniciaPuntos(h); autoStats(h); } h.xp = h.pts = 0; h.asp = p[8] || ''; h.masc = leeMascota(p[9] || ''); return h;
 }
 const equipoPrestado = (h, q) => { const e = sendaDe(h); let t = 0; TIERS.forEach((T, i) => { if (T <= h.lvl) t = i; }); return Object.fromEntries(Object.keys(SLOTS).map(s => [s, { t, s, e: e ? e.el : CLS[h.cls].els[0], q }])); };
 function aNivel(h, min, max, q, mio) { // copia del héroe con el nivel que pide la mesa. Lo que le falte se le presta: puntos, talentos y equipo de calidad q. mio: conserva lo suyo donde sea mejor
@@ -52,7 +52,7 @@ const VENTAJA = { guardian: .7, templario: .9, campeon: .7, artificiera: 1.1, vi
 const tableroMesa = (m, x) => m.k === 'maz' ? [0, 0, x.q] : [...[[0, 2], [2, 2], [0, 0], [2, 1], [1, 2], [0, 1]][x.s % 6], 0]; // mapa: mx, my y sala. La arena tiene sus propias pistas (arena.js)
 function montaCombate(m, x) {
   const azar = rng32(x.s), [mx, my, q] = tableroMesa(m, x); let n = 0; const tira = () => { n++; return azar(); };
-  const us = x.h.map((l, i) => { const u = heroUnit(deCarta(l.slice(4))); u.amo = +l[0]; u.side = +l[2]; u.num = i; return u; }), l0 = us.filter(u => !u.side), l1 = us.filter(u => u.side); if (m.k !== 'maz' && l0.length === 1 && l1.length === 1) for (const u of us) u.dan *= VENTAJA[u.esp] || 1;
+  const us = x.h.map((l, i) => { const u = heroUnit(deCarta(l.slice(4))); u.amo = +l[0]; u.side = +l[2]; u.num = i; if (m.k === 'maz') acompana(u); return u; }), l0 = us.filter(u => !u.side), l1 = us.filter(u => u.side); if (m.k !== 'maz' && l0.length === 1 && l1.length === 1) for (const u of us) u.dan *= VENTAJA[u.esp] || 1;
   const are = m.k === 'are', f = new Fight(are ? mapaArena(x.s) : genMap(q ? 5000 + m.r * 11 + q : semillaDe(m.r, mx, my), !!q), l0, m.k === 'maz' ? enemigosSala(m.r, q, m.d, us.length, tira) : l1, tira); f.nt = f.nia = 0; Object.defineProperty(f, 'tiradas', { get: () => n }); if (m.k !== 'maz') Object.assign(f, DUELO, { primero: x.b || 0, kd: ALIVIO(us.reduce((a, u) => a + u.lvl, 0) / us.length) });
   if (are) { const k = m.d / 100; if (k !== 1) for (const u of l1) { u.hp = u.mhp = Math.round(u.mhp * k); u.dan *= k; u.cur *= k; u.esc *= k; } formaArena(f); } return f; // m.d: fuerza de los rivales de la casa, en tanto por ciento
 }

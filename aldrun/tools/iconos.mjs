@@ -64,7 +64,7 @@ for (const c of X.CLASSES) {
   const o = L[c.id] = {}; if (!c.esp) continue; mete(o, c.pas.ico, 'luz'); if (c.rec) mete(o, c.rec.ico, c.rec.c);
   for (const e of c.esp) { mete(o, e.ico, e.el); mete(o, e.pas.ico, e.el); if (e.cum) mete(o, e.cum.ico, 'luz'); for (const s of [...c.sp, ...e.sp]) mete(o, s.ico, I.paletaDe(s, e.el)); (c.tal || []).forEach((f, i) => f.forEach(t => { const q = X.opcion(t, e); if (q) mete(o, q.ico, i < 5 ? I.FILA_TAL[i] : I.PAL_ROL[e.rol]); })); }
 }
-{ const o = L.comun = {}; for (const k in I.INTERFAZ) mete(o, ...I.INTERFAZ[k]); for (const k in X.ROL) mete(o, X.ROL[k].ico, X.ROL[k].c); for (const k in X.EST) mete(o, X.EST[k].ico, X.EST[k].c); }
+{ const o = L.comun = {}; for (const k in I.INTERFAZ) mete(o, ...I.INTERFAZ[k]); for (const k in X.ROL) mete(o, X.ROL[k].ico, X.ROL[k].c); for (const k in X.EST) mete(o, X.EST[k].ico, X.EST[k].c); for (const k in X.TRUCOS) mete(o, X.TRUCOS[k].ico, X.TRUCOS[k].c); }
 { const o = L.objetos = {}; for (const s in I.OBJETOS) for (const n of new Set(I.OBJETOS[s])) for (const p of ['t', 'f', 'a', 'v', 'ace']) mete(o, n, p); for (const r of I.RECURSOS) for (const q of r) mete(o, ...q); }
 
 const pedidas = process.argv.slice(2), fIdx = RAIZ + '/img/indice.js', previo = {}; try { vm.runInNewContext(fs.readFileSync(fIdx, 'utf8'), { LAMINAS: previo }); } catch { }

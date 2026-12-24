@@ -28,7 +28,7 @@ const figura = look => { try { return new Actor(look); } catch (e) { anota(e, 'u
 function encarna(u, rot = TOPE) { // le da cuerpo a una unidad en su casilla
   const a = M3.mas(figura(lookDe(u))); if (u.owner && u.mob) a.g.scale.setScalar(.8); u.v = Object.assign(u.v || {}, { x: u.x, y: u.y, act: a, hp: u.hp, ox: 0, oz: 0, oy: 0, fin: 0, al: 1 }); a.rot = a.ang = rot; a.g.position.set(u.x, 0, u.y); return a;
 }
-const desencarna = u => { if (u.v && u.v.act) { EF.burbuja(u, false); M3.menos(u.v.act); u.v.act = null; } };
+const desencarna = u => { if (u.v && u.v.act) { EF.burbuja(u, false); M3.menos(u.v.act); u.v.act = null; quitaMascota(u); } };
 const mira_ = (u, x, y) => { const dx = x - u.v.x, dz = y - u.v.y; if (u.v.act && (Math.abs(dx) > .01 || Math.abs(dz) > .01)) u.v.act.rot = Math.atan2(dx, dz); };
 async function anda(u, camino, v = 5.2) { // recorre el camino casilla a casilla
   const a = u.v.act; if (!a || !camino.length) return; a.base(camino.length > 2 || v > 5 ? 'run' : 'walk', .1); let paso = 0;

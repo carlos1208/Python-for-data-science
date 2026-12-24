@@ -2,7 +2,7 @@
 // G.lg = { c: cuentas que no salen de otro sitio, v: grados conseguidos, g: grados cobrados, k: cofres abiertos, t: logro cuyo título se lleva }. Un grado conseguido no se pierde aunque la cuenta baje.
 const lgNuevo = () => ({ c: {}, v: {}, g: {}, k: 0, t: '' }), lg = () => G.lg || (G.lg = lgNuevo()), cta = k => (G.lg && G.lg.c[k]) || 0;
 const suma = (k, n = 1) => { const c = lg().c; c[k] = (c[k] || 0) + n; }, tope = (k, v) => { const c = lg().c; if (v > (c[k] || 0)) c[k] = Math.round(v); }, marcaBit = (k, i) => { const c = lg().c; c[k] = (c[k] || 0) | 1 << i; };
-const RAMAS_LOGRO = [['historia', 'Historia', 'quests'], ['combate', 'Combate', 'duelo'], ['jefes', 'Jefes', 'mazmorra'], ['mundo', 'Mundo', 'map'], ['equipo', 'Equipo', 'inv'], ['grupo', 'Grupo', 'team'], ['otros', 'Con otros', 'sala']];
+const RAMAS_LOGRO = [['historia', 'Historia', 'quests'], ['combate', 'Combate', 'duelo'], ['jefes', 'Jefes', 'mazmorra'], ['mundo', 'Mundo', 'map'], ['equipo', 'Equipo', 'inv'], ['grupo', 'Grupo', 'team'], ['mascotas', 'Mascotas', 'mas'], ['otros', 'Con otros', 'sala']];
 const PUNTOS = [5, 10, 20, 40], sumaDe = (o, f = v => v) => Object.values(o).reduce((a, v) => a + f(v), 0), especies = () => Object.keys(G.kills).filter(k => !k.endsWith('b') && G.kills[k]).length, jefesA = d => Object.values(G.maz).filter(v => v > d).length;
 // id: [rama, nombre, qué hay que hacer ({g} es la cifra), grados, por dónde va, título al completarlo, puntos]
 const LOGROS = Object.entries({
@@ -44,12 +44,18 @@ const LOGROS = Object.entries({
   g_tre: ['grupo', 'Los tres a una', 'Ten 3 héroes de nivel {g} o más', [20, 100, 200], () => [...G.heroes].sort((a, b) => b.lvl - a.lvl).map(h => h.lvl)[2] || 0],
   g_cla: ['grupo', 'De todos los oficios', 'Reúne héroes de {g} clases distintas', [3, 6, 10], () => new Set(G.heroes.map(h => h.cls)).size, 'De todos los oficios'],
   g_rol: ['grupo', 'Cada cual a lo suyo', 'Gana {g} combates con tanque, sanador y atacante', [10, 100, 400], () => cta('rol')],
+  p_nac: ['mascotas', 'Algo se mueve', 'Abre {g} {huevo|huevos}', [1, 5, 20], () => cta('nac'), 'Calor de nido'],
+  p_esp: ['mascotas', 'Arca de Aldrún', 'Reúne {g} mascotas distintas', [3, 10, 20], () => cuantasMascotas(), 'Arca de Aldrún'],
+  p_adu: ['mascotas', 'Cómo pasa el tiempo', 'Cría {g} {mascota|mascotas} hasta que {sea adulta|sean adultas}', [1, 5, 15], () => adultas()],
+  p_pel: ['mascotas', 'De todos los colores', 'Consigue {g} pelajes', [5, 20, 50], () => pelajes(), 'De todos los colores'],
+  p_rac: ['mascotas', 'Otra más y ya', 'Da de comer {g} veces', [5, 60, 300], () => cta('rac')],
+  p_mim: ['mascotas', '¿Quién es buenísimo?', 'Acaricia a tus mascotas {g} veces', [3, 30, 120], () => cta('mim'), 'Mano suave'],
   a_com: ['otros', 'Buena compañía', 'Gana {g} {combate|combates} de mazmorra con otras personas', [1, 15, 60], () => cta('com'), 'Buena compañía'],
   a_due: ['otros', 'Sin rencores', 'Gana {g} {duelo|duelos} en directo', [1, 10, 50], () => (G.due || {}).g || 0, 'Sin rencores'],
   a_are: ['otros', 'Que ruja la arena', 'Gana {g} {combate|combates} en la arena', [1, 25, 100], () => cta('are')],
   a_lig: ['otros', 'Escalafón', 'Llega a la liga {g}', [1, 2, 3, 5], () => Math.max(cta('lig'), G.ar ? ligaDe(G.ar.b) : 0), 'Leyenda de la arena'],
 }).map(([id, [c, n, d, g, v, t, p]]) => ({ id, c, n, d, g, v, t, p: p || (g.length < 2 ? [15] : PUNTOS) })), LOGRO = Object.fromEntries(LOGROS.map(l => [l.id, l]));
-const textoLogro = (l, i) => l.d.replace('{g}', l.id === 'a_lig' ? LIGAS[l.g[i]].n : l.g[i].toLocaleString('es')).replace(/\{([^|{}]*)\|([^}]*)\}/, l.g[i] === 1 ? '$1' : '$2');
+const textoLogro = (l, i) => l.d.replace('{g}', l.id === 'a_lig' ? LIGAS[l.g[i]].n : l.g[i].toLocaleString('es')).replace(/\{([^|{}]*)\|([^}]*)\}/g, l.g[i] === 1 ? '$1' : '$2');
 function validaLg(o) {
   if (!o || typeof o !== 'object') return null; const a = lgNuevo(), n = v => Math.max(0, Math.min(1e9, aNum(v) | 0)); for (const k in o.c || {}) if (/^[a-z]{1,3}\d?$/.test(k) && n(o.c[k])) a.c[k] = n(o.c[k]);
   for (const l of LOGROS) { const v = Math.min(l.g.length, n(o.v && o.v[l.id])), g = Math.min(v, n(o.g && o.g[l.id])); if (v) a.v[l.id] = v; if (g) a.g[l.id] = g; } a.k = Math.min(COFRES.length, n(o.k)); if (LOGRO[o.t] && LOGRO[o.t].t && a.g[o.t] === LOGRO[o.t].g.length) a.t = o.t; return a;

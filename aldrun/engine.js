@@ -71,7 +71,7 @@ function heroUnit(h) {
 }
 // Un héroe sin compañeros no debe eternizarse por haber elegido curar o aguantar: a solas pega algo más.
 const SOLO = { sanador: 1.45, tanque: 1.15, apoyo: 1.15 };
-const tropa = hs => { const us = hs.map(heroUnit); if (us.length === 1) { us[0].dan *= SOLO[us[0].rol] || 1; us[0].solo = 1; } return us; }; // solo: las desventajas de elemento le cuentan la mitad, porque no tiene a quién ceder el sitio
+const tropa = hs => { const us = hs.map(heroUnit); if (us.length === 1) { us[0].dan *= SOLO[us[0].rol] || 1; us[0].solo = 1; } us.forEach(acompana); return us; }; // solo: las desventajas de elemento le cuentan la mitad, porque no tiene a quién ceder el sitio
 // Curvas pensadas a partir de lo que pega y aguanta un héroe equipado a su nivel.
 const expDmg = l => (6 + l / 45) * (2.4 + .048 * l) * (1 + .05 * l);
 const expHp = l => 58 + 5.5 * l + (l < 6 ? 0 : 5.2 * l);

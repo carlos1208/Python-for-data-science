@@ -67,14 +67,15 @@ function avanza(dt, v) { // adelanta el juego un paso corto, sin dibujar
 }
 function cuadro(dt, pinta = 1) { // pinta = 0 avanza sin dibujar (lo usan las pruebas). Cada parte va por su cuenta: si una falla, las demás siguen
   const v = /previa|lucha|fin/.test(modo) ? ritmo() : 1, vivos = []; EF.vel = v; for (let q = dt; q > 0; q -= .05) protege('el paso del juego', () => avanza(Math.min(.05, q), v)); // un cuadro largo se reparte: en un aparato lento se ve a saltos, pero no a cámara lenta
-  protege('las marcas', () => { if (modo === 'mundo' && MUN) marcasMundo(dt); else if (F && LU && /previa|lucha|fin/.test(modo)) { sigueLucha(dt); marcasLucha(); } }); protege('las figuras', () => coloca(vivos));
+  protege('las marcas', () => { if (modo === 'mundo' && MUN) marcasMundo(dt); else if (F && LU && /previa|lucha|fin/.test(modo)) { sigueLucha(dt); marcasLucha(); } }); protege('las figuras', () => coloca(vivos, dt * v));
   if (pinta) protege('los retratos', () => RETRATO.cuadro(dt)); protege('el dibujo', () => M3.cuadro(dt, vivos, v, pinta));
   protege('los rótulos', () => { OV.limpia(); if ($('velo').hidden && !CH) { if (modo === 'mundo' && MUN) rotulosMundo(); else if (F && LU && /previa|lucha/.test(modo)) rotulosLucha(); } OV.numeros(dt * v); });
 }
-function coloca(vivos) { // lleva cada figura a su sitio
+function coloca(vivos, dt = 0) { // lleva cada figura a su sitio
   for (const u of presentes()) {
-    const w = u.v, a = w && w.act; if (!a) continue; const oc = !!(F && u.buffs) && oculto(u); a.g.visible = !oc; a.g.position.set(w.x + w.ox, w.oy || 0, w.y + w.oz); if (!w.fin && !oc) vivos.push({ x: a.g.position.x, z: a.g.position.z, h: a.alto });
+    const w = u.v, a = w && w.act; if (!a) { if (w && w.mas) quitaMascota(u, 1); continue; } const oc = !!(F && u.buffs) && oculto(u); a.g.visible = !oc; a.g.position.set(w.x + w.ox, w.oy || 0, w.y + w.oz); if (!w.fin && !oc) vivos.push({ x: a.g.position.x, z: a.g.position.z, h: a.alto });
     if (F && u.buffs && !w.fin) { const sh = F.sum(u, 'sh') > 0, inv = F.sum(u, 'inv') > 0; if (sh !== !!w.bur) EF.burbuja(u, sh); w.inv = inv; const al = inv ? .42 : LU && LU.paso && LU.paso.u === u ? .34 : 1; if (al !== (w.al ?? 1)) { w.al = al; a.u.uAlfa.value = al; } }
+    if (u.hero && !u.k && !u.owner && modo !== 'titulo' && modo !== 'crear') protege('una mascota', () => cuidaMascota(u, dt));
   }
 }
 function bucle(t) { requestAnimationFrame(bucle); const ms = t - antes; antes = t; if (modo === 'carga' || __aldrun.quieto) return; protege('la medida', () => mide(ms)); cuadro(Math.min(.3, Math.max(0, ms / 1000))); } // primero se mide: cambiar de calidad borra el lienzo y, al revés, ese cuadro saldría en negro

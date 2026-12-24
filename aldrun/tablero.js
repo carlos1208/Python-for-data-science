@@ -1,7 +1,7 @@
 // Tablero: lo que rodea al mundo mientras se juega. Muelle de hechizos con su orbe, orden de turnos, grupo, menú y minimapa.
 const puesto_ = {}, ponH = (id, h) => { if (puesto_[id] !== h) { puesto_[id] = h; $(id).innerHTML = h; } };
-const MENU = [['pj', 'Personaje', 'C', 'pj'], ['spells', 'Hechizos', 'H', 'spells'], ['tal', 'Senda y talentos', 'N', 'tal'], ['inv', 'Inventario', 'I', 'inv'], ['quests', 'Misiones y crónica', 'M', 'quests'], ['map', 'Mapa del mundo', 'P', 'map'], ['team', 'Grupo', 'G', 'team'], ['sala', 'Compañía', 'J', 'sala'], ['arena', 'Arena', 'A', 'arena'], ['cfg', 'Ajustes', 'O', 'cfg']];
-const pendiente = { pj: () => grupo().some(h => h.pts > 0), tal: () => grupo().some(h => talentosPorElegir(h) || h.lvl >= LV_SENDA && !h.ele), inv: () => grupo().some(hayMejor), quests: () => misiones().some(q => q.done && !q.got) || logrosPendientes() > 0 };
+const MENU = [['pj', 'Personaje', 'C', 'pj'], ['spells', 'Hechizos', 'H', 'spells'], ['tal', 'Senda y talentos', 'N', 'tal'], ['inv', 'Inventario', 'I', 'inv'], ['mas', 'Mascotas', 'B', 'mas'], ['quests', 'Misiones y crónica', 'M', 'quests'], ['map', 'Mapa del mundo', 'P', 'map'], ['team', 'Grupo', 'G', 'team'], ['sala', 'Compañía', 'J', 'sala'], ['arena', 'Arena', 'A', 'arena'], ['cfg', 'Ajustes', 'O', 'cfg']];
+const pendiente = { pj: () => grupo().some(h => h.pts > 0), tal: () => grupo().some(h => talentosPorElegir(h) || h.lvl >= LV_SENDA && !h.ele), inv: () => grupo().some(hayMejor), mas: () => huevosListos() > 0, quests: () => misiones().some(q => q.done && !q.got) || logrosPendientes() > 0 };
 
 function pintaHud() { // rehace el tablero al cambiar de modo
   const m = modo, lucha = m !== 'mundo'; document.body.dataset.modo = m; $('hud').hidden = !/mundo|previa|lucha|fin/.test(m); if ($('hud').hidden) return;

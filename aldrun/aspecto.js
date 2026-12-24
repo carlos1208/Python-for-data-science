@@ -147,7 +147,7 @@ const VECINOS = {
 };
 // Aspecto de cualquier unidad: vecino, invocación (un aliado, un monstruo o la copia de quien la llama), monstruo o héroe
 function lookDe(u) {
-  if (u.k && VECINOS[u.k]) return VECINOS[u.k]; const l = u.look || u.sum;
+  if (u.cria) return lookCria(u.cria); if (u.k && VECINOS[u.k]) return VECINOS[u.k]; const l = u.look || u.sum;
   if (l) return l === 'copia' ? { ...lookHeroe(u.owner.hero), rim: 2.6 } : ALIADOS[l] || BICHOS[l] || ALIADOS.lobo;
   return u.mob ? BICHOS[u.mob] : lookHeroe(u.hero || u);
 }
@@ -159,4 +159,4 @@ const PAQUETES = {
 }, EN_PAQUETE = {}; for (const p in PAQUETES) for (const m of PAQUETES[p].split(' ')) EN_PAQUETE[m] = p;
 const paqueteDe = u => u.look === 'copia' ? undefined : EN_PAQUETE[lookDe(u).m];
 // Los que hacen falta en una región: los de sus monstruos y los de todo lo que puedan invocar esos héroes
-const paquetesDe = (r, hs = []) => [...new Set([...[...'0123b'].map(i => ({ mob: r + '_' + i })), ...hs.flatMap(h => Object.values(CLS[h.cls].inv || {}))].map(paqueteDe).filter(Boolean))];
+const paquetesDe = (r, hs = []) => [...new Set([...[...'0123b'].map(i => ({ mob: r + '_' + i })), ...hs.flatMap(h => Object.values(CLS[h.cls].inv || {}))].map(paqueteDe).concat(hs.map(h => { const m = mascotaDe(h); return m && EN_PAQUETE[FIGURA[m.id].m]; })).filter(Boolean))];
