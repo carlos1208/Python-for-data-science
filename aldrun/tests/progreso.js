@@ -14,9 +14,16 @@ for (const c of X.CLASSES) {
   for (const l of [1, 5, 9, 10, 15, 30, 77, 150, 200]) for (let i = 0; i < 3; i++) { const h = X.newHero('x', c.id); h.lvl = l; h.esp = i; h.tal = [0, 1, 2, 0, 1, 2]; const u = X.heroUnit(h); assert(u.mhp > 0 && u.spells.length >= 2, c.id + l); }
 }
 for (let t = 0; t < 21; t++) for (const s in X.SLOTS) { const c = X.recipe(t, s); assert(c.res.every(([k]) => X.resName(k))); assert.notEqual(c.res[0][0], c.res[1][0]); }
-// en cada mapa, las salidas y los edificios se pueden alcanzar
+// en cada mapa se puede ir de cualquier salida a las demás y a la puerta de cada edificio; en cada sala, los dos bandos se alcanzan
 const { K, bfs, DIRS } = X;
-for (let reg = 0; reg < 10; reg++) for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) { const camp = x === 1 && y === 1, dun = x === 2 && !y, m = X.genMap(1000 + reg * 97 + x * 13 + y * 31, camp || dun), ob = camp ? [[7, 4], [4, 7], [10, 5], [5, 10]] : dun ? [[7, 5]] : []; for (const o of ob) m.set(K(...o), 1); const q = bfs({ x: 0, y: 0 }, (a, b, k) => !!m.get(k)); for (const e of Object.values(X.EXITS)) assert(q.has(K(e.x, e.y)), `salida ${reg} ${x} ${y}`); for (const o of ob) assert(DIRS.some(d => q.has(K(o[0] + d[0], o[1] + d[1]))), `edificio ${reg}`); }
+for (let reg = 0; reg < 10; reg++) {
+  for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) {
+    const camp = x === 1 && y === 1, maz = x === 2 && !y, esp = camp ? X.campamento(reg) : maz ? X.entradaMazmorra(reg) : null, m = X.genMap(X.semillaDe(reg, x, y), camp || maz); if (camp) m.clear(); if (esp) for (const c of X.tapadas(esp)) m.set(K(c.x, c.y), 3);
+    const sal = Object.entries(X.EXITS).filter(([d]) => d === 'oeste' ? x > 0 : d === 'este' ? x < 2 : d === 'norte' ? y > 0 : y < 2).map(e => e[1]), q = bfs(sal[0], (a, b) => !!m.get(K(a, b))); for (const e of sal) assert(q.has(K(e.x, e.y)), `salida ${reg} ${x} ${y}`);
+    if (esp) for (const o of esp.objs) assert([...q.keys()].some(k => { const n = q.get(k); return Math.abs(n.x - o.x) + Math.abs(n.y - o.y) <= 2; }), `edificio ${o.k} de la región ${reg}`);
+  }
+  for (let s = 1; s < 4; s++) { const m = X.genMap(5000 + reg * 11 + s, true), f = new X.Fight(m, X.tropa([X.newHero('a', 'saeta')]), X.genGroup(reg, 5, 9, 1, r).map(g => X.mobUnit(reg, g.i, g.l))), q = bfs(f.starts[0][0], (a, b) => !!m.get(K(a, b))); for (const c of [...f.starts[0], ...f.starts[1]]) assert(q.has(K(c.x, c.y)), `sala ${s} de la región ${reg}`); }
+}
 console.log('Datos y mapas correctos');
 
 // ---- Partida: guardar y cargar, partidas antiguas, botín, armado y misiones ----

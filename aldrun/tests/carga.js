@@ -1,10 +1,10 @@
 // Carga las reglas del juego en Node, sin navegador. Uso: const X = require('./carga')();
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const IDS = ['baluarte', 'saeta', 'filo', 'piromante', 'savia', 'domador', 'cronista', 'sanguino', 'tahur', 'runico'];
-const VER = 'CLASE,CLASSES,CLS,SUMMONS,EST,ROL,HOOKS,LV_COMUN,LV_ESP,LV_TAL,LV_SENDA,LV_CUMBRE,sendaDe,talentosDe,partesDe,opcion,contra,REGIONS,TIERS,SLOTS,SETS,ELS,QUAL,MAXLV,Fight,genMap,bossGroup,genGroup,heroUnit,tropa,mobUnit,mkUnit,rng32,autoStats,repartoDe,newHero,xpNeed,fightXp,gainXp,CELLS,EXITS,heroStats,heroSpells,itemStats,areaCells,dist,bfs,DIRS,K,inGrid,resName,recipe,expDmg,expHp,ROLES,S,D,H,HV,SH,SHV,B,PON,QUITA,FN,PUSH,PULL,RPA,RPM,ZONE,ME,TP', PARTIDA = 'partidaNueva,validaPartida,aCodigo,deCodigo,pesos,mejorEquipo,hayMejor,armadoRecomendado,perfil,talentosPorElegir,nivelZona,semillaDe,DIFICULTAD,enemigosSala,cobra,misiones,cobraMision,CRONICA,recipe,forja,puedeForjar';
+const VER = 'CLASE,CLASSES,CLS,SUMMONS,EST,ROL,HOOKS,LV_COMUN,LV_ESP,LV_TAL,LV_SENDA,LV_CUMBRE,sendaDe,talentosDe,partesDe,opcion,contra,REGIONS,TIERS,SLOTS,SETS,ELS,QUAL,MAXLV,Fight,genMap,bossGroup,genGroup,heroUnit,tropa,mobUnit,mkUnit,rng32,autoStats,repartoDe,newHero,xpNeed,fightXp,gainXp,CELLS,EXITS,heroStats,heroSpells,itemStats,areaCells,dist,bfs,DIRS,K,inGrid,resName,recipe,expDmg,expHp,ROLES,S,D,H,HV,SH,SHV,B,PON,QUITA,FN,PUSH,PULL,RPA,RPM,ZONE,ME,TP', PARTIDA = 'semillaDe,haySalida,jefeDe,campamento,entradaMazmorra,tapadas,partidaNueva,validaPartida,aCodigo,deCodigo,pesos,mejorEquipo,hayMejor,armadoRecomendado,perfil,talentosPorElegir,nivelZona,semillaDe,DIFICULTAD,enemigosSala,cobra,misiones,cobraMision,CRONICA,recipe,forja,puedeForjar';
 module.exports = (solo) => {
   const leer = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ids = solo ? [].concat(solo) : IDS, X = {};
-  const src = ['clases/comun.js', 'data.js', 'engine.js', ...ids.map(i => `clases/${i}.js`), ...(solo ? [] : ['partida.js'])].map(f => leer(f)).join('\n');
+  const src = ['clases/comun.js', 'data.js', 'engine.js', ...ids.map(i => `clases/${i}.js`), ...(solo ? [] : ['partida.js', 'paletas.js'])].map(f => leer(f)).join('\n');
   vm.runInThisContext(`(X=>{${src}\n;Object.assign(X,{${VER}${solo ? '' : ',' + PARTIDA}});${solo ? '' : 'Object.defineProperty(X,"G",{get:()=>G,set:v=>{G=v}})'}})`, { filename: 'aldrun' })(X); X.IDS = ids; return X;
 };
 // Equipo del nivel del héroe, con el elemento de su senda.

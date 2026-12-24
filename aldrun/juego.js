@@ -108,7 +108,7 @@ async function empieza() { // entra en el mundo con la partida G
 async function arranca(d) {
   const L = leeLocal(), barra = $('carga').querySelector('i'), di = (k, t) => { barra.style.width = k * 100 + '%'; if (t) $('carga').querySelector('p').textContent = t; }; if (d && d.s) nube.otra = validaPartida(d.s); if (nube.otra && L && L.ts >= nube.otra.ts) nube.otra = null;
   try {
-    di(.08); MED.auto = calInicial(); let n = 0; const va = p => p.then(() => di(.1 + .3 * ++n)); await Promise.all([va(MODELOS.carga('heroes')), va(MODELOS.carga('decorado'))]); di(.75, 'Levantando el campamento…'); await pausa(30);
+    di(.08); MED.auto = calInicial(); let n = 0; const va = p => p.then(() => di(.1 + .3 * ++n)); for (const w of [700, 800]) document.fonts.load(w + ' 20px "Texto Aldrun"').catch(() => { }); await Promise.all([va(MODELOS.carga('heroes')), va(MODELOS.carga('decorado'))]); di(.75, 'Levantando el campamento…'); await pausa(30);
     M3.inicia($('cv'), L && L.opt.gfx ? L.opt.gfx - 1 : MED.auto); OV.inicia(); talla(); ponEntrada(); await portada(1); EF.inicia(); EF.en = (x, y) => F ? F.at(x, y) : null; di(1); cuadro(.016); await pausa(60); $('carga').classList.add('fuera'); setTimeout(() => $('carga').remove(), 700); antes = performance.now(); requestAnimationFrame(bucle); iniciaNube();
   } catch (e) { console.error(e); di(1, /webgl/i.test(e.message) || !document.createElement('canvas').getContext('webgl2') ? 'Este juego necesita WebGL 2 y tu navegador no lo tiene activado. Prueba con otro navegador o activa la aceleración gráfica.' : 'No se ha podido cargar el juego. Vuelve a abrir la página.'); }
 }

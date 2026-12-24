@@ -46,7 +46,7 @@ TIP.txt = (...t) => `<div class="ficha"><p>${t.join(':')}</p></div>`;
 
 // ---- Lo que se dibuja encima del mundo: vidas, estados, nombres y números ----
 const OV = (() => {
-  let x, W = 1, H = 1, e = 1; const img = {}, num = [], FU = '"Alegreya Sans",sans-serif';
+  let x, W = 1, H = 1, e = 1; const img = {}, num = [], FU = '"Texto Aldrun","Alegreya Sans",sans-serif';
   const lamina = g => { if (!img[g]) { img[g] = new Image(); img[g].src = LAMINAS[g].f; } return img[g]; };
   function ico(g, k, px, py, t, borde = '#0b0e1a') { const q = casilla(g, k); if (!q) return; const [L, i] = q, im = lamina(g); x.fillStyle = borde; x.beginPath(); x.roundRect(px - 1.5, py - 1.5, t + 3, t + 3, 4); x.fill(); if (im.complete && im.naturalWidth) { const w = im.naturalWidth / L.c; x.drawImage(im, i % L.c * w + w * .06, (i / L.c | 0) * w + w * .06, w * .88, w * .88, px, py, t, t); } }
   function texto(s, px, py, t, c, o = {}) { x.font = `${o.peso || 800} ${t}px ${FU}`; x.textAlign = o.al || 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.lineWidth = o.borde || Math.max(3, t * .2); x.strokeStyle = o.fondo || 'rgba(8,8,18,.92)'; x.strokeText(s, px, py); x.fillStyle = c; x.fillText(s, px, py); }

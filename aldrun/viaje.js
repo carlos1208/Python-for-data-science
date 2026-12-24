@@ -14,7 +14,7 @@ function vacia() { for (const a of [...M3.actores]) M3.menos(a); MUN = null; foc
 const DENTRO = { oeste: [1, -1], este: [-1, 1], norte: [1, 1], sur: [-1, -1] };
 
 async function llega(desde, { sinTelon } = {}) { // monta el mapa actual de la partida y pone al grupo en él
-  ocupado = true; if (!sinTelon) await telon(1); await cargaRegion(G.r); vacia(); F = null; const r = G.r, esp = escenario(r, G.mx, G.my), camp = esCampamento(), rnd = Math.random, nz = nivelZona(r, G.mx, G.my);
+  ocupado = true; if (!sinTelon) await telon(1); await cargaRegion(G.r); vacia(); F = null; M3.rejilla.value = 0; const r = G.r, esp = escenario(r, G.mx, G.my), camp = esCampamento(), rnd = Math.random, nz = nivelZona(r, G.mx, G.my);
   let p = desde ? EXITS[desde] : { x: G.x, y: G.y }; if (!libre(p.x, p.y)) p = cercana({ x: 8, y: 10 }); MUN = { vecinos: [], grupos: [], camino: [], rastro: [], alLlegar: null, t: 0 }; const hs = grupo();
   const cuerpo = (h, i) => { const u = { hero: h, x: p.x, y: p.y }; encarna(u); return u; }; MUN.lider = cuerpo(hs[0]); MUN.siguen = hs.slice(1).map(cuerpo); const [dx, dy] = desde ? DENTRO[desde] : [-1, 1]; for (let i = 40; i >= 0; i--) MUN.rastro.push([p.x - dx * i * .06, p.y - dy * i * .06]); MUN.lider.v.act.rot = MUN.lider.v.act.ang = desde ? Math.atan2(dx, dy) : TOPE;
   for (const o of esp.objs) { const u = { ...o, name: PUESTOS[o.k][0] }; encarna(u, TOPE); MUN.vecinos.push(u); }

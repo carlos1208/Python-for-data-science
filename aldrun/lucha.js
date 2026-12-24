@@ -4,7 +4,7 @@ const TECLAS = '1234567890qwe', miTurno = () => modo === 'lucha' && !ocupado && 
 const PERFIL = [1.75, -.2]; // hacia dónde mira cada bando al empezar
 
 async function empiezaLucha(foes, o = {}) {
-  ocupado = true; cierra(1); suena('cuerno'); await telon(1); await cargaRegion(o.r ?? G.r); vacia(); if (o.sala) escenario(o.r, 0, 0, o.sala); CAM.libre = 0; CAM.u = null;
+  ocupado = true; cierra(1); suena('cuerno'); await telon(1); await cargaRegion(o.r ?? G.r); vacia(); if (o.sala) escenario(o.r, 0, 0, o.sala); M3.rejilla.value = o.sala ? 0 : .6; CAM.libre = 0; CAM.u = null;
   F = new Fight(mapa, tropa(grupo()), foes); LU = { r: G.r, sala: 0, dif: 0, ...o, foes, reto: CHALLENGES[Math.random() * CHALLENGES.length | 0], auto: 0, hz: null, alc: null, u: F.units[0], jefe: foes.find(u => u.boss) };
   for (const u of F.units) { encarna(u, PERFIL[u.side]); u.v.reposo = 'combat'; u.v.act.base('combat', 0); } $('diario').innerHTML = ''; modo = 'previa'; pintaHud(); ponMusica(LU.jefe ? 'jefe' : 'lucha', LU.r); await telon(0);
   if (LU.jefe) await presenta(LU.jefe, o.dif ? 'Mazmorra ' + DIFICULTAD[o.dif].n.toLowerCase() : 'Jefe de mazmorra'); else cartel('Coloca a tu grupo');
