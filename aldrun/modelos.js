@@ -37,6 +37,7 @@ function geoDe(m, partes, tinta = {}, cod = () => 0, clave) {
 }
 
 // ---- Material único del juego: luz física + color por vértice, contraluz, destello de golpe, disolución y capa de nieve, musgo o ceniza ----
+// En los sombreadores, nunca pow() de algo que pueda ser negativo: en muchos móviles no da un número y acaba en manchas negras (en los bordes, el suavizado saca un color por debajo de cero). Lo vigila tests/imposibles.js
 const RELOJ = { value: 0 }, CIMA = { value: new THREE.Color(1, 1, 1) }, CIMAK = { value: 0 }, VIENTO = { value: 1 };
 function material({ hoja = 0, cima = 0, std = {}, rim = 0, brizna = 0 } = {}) { // brizna: la cara de atrás no invierte la luz
   const u = { uT: RELOJ, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uRim: { value: new THREE.Color(1, .95, .85) }, uRimK: { value: rim }, uAlfa: { value: 1 }, uLuz: { value: 1.7 }, uCima: CIMA, uCimaK: cima ? CIMAK : { value: 0 }, uViento: VIENTO };
@@ -54,7 +55,7 @@ function material({ hoja = 0, cima = 0, std = {}, rim = 0, brizna = 0 } = {}) { 
       #endif
       float f=uT*1.7+w.x*.55+w.z*.75;transformed.xz+=vec2(sin(f+position.y*1.2),cos(f*.83+position.x*1.5))*.036*uViento*min(position.y,2.4);}` : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vC;varying vec4 vI;uniform vec4 uFlash;uniform vec3 uRim,uCima;uniform float uRimK,uAlfa,uLuz,uCimaK;\nfloat b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}\nfloat b4(vec2 a){return b2(.5*a)*.25+b2(a);}')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat alf=uAlfa*vI.a;if(alf<.995&&b4(gl_FragCoord.xy)>=alf)discard;float cod=floor(vC.a*255.+.5);diffuseColor.rgb*=pow(vC.rgb,vec3(2.2))*vI.rgb;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat alf=uAlfa*vI.a;if(alf<.995&&b4(gl_FragCoord.xy)>=alf)discard;float cod=floor(vC.a*255.+.5);diffuseColor.rgb*=pow(max(vC.rgb,0.),vec3(2.2))*vI.rgb;')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>' + (brizna ? '\nnormal=normalize(vNormal);nonPerturbedNormal=normal;' : ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif(cod==1.)roughnessFactor=.36;else if(cod==3.||cod==5.)roughnessFactor=.18;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(cod==1.)metalnessFactor=.72;')
