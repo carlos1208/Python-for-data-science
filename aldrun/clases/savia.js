@@ -73,7 +73,7 @@
       ],
       [ // 35: aguante
         TAL('Madera noble', 'Un 12 % más de vida máxima y 3 % más de resistencia.', 'oak', { stats(s) { s.hp *= 1.12; s.res += 3; } }),
-        TAL('Resina', 'Corteza dura 1 turno más y recarga 1 turno antes.', 'honey-jar', { hech: { 'Corteza': s => ({ ...s, cd: 1, fx: [{ ...s.fx[0], t: 3 }, { ...s.fx[1], t: 3 }] }) } }),
+        TAL('Resina', 'Corteza dura 1 turno más y recarga 1 turno antes.', 'amber-mosquito', { hech: { 'Corteza': s => ({ ...s, cd: 1, fx: [{ ...s.fx[0], t: 3 }, { ...s.fx[1], t: 3 }] }) } }),
         TAL('Polen dulce', 'Raíz viva cura casi el doble.', 'dandelion-flower', { inicio(f, u) { u.mem.polen = 1; } }),
       ],
       [ // 60: movilidad y control

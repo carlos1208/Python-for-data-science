@@ -58,7 +58,7 @@
         id: 'restaurador', n: 'Restaurador', rol: 'sanador', el: 'f', rep: { int: 3, vit: 1 }, ico: 'solar-time', tal: [2, 0, 0, 0, 0, 1],
         d: 'No cierra las heridas: las deshace. Devuelve a cada aliado al momento de antes del golpe.',
         juego: 'Tu fuerza depende de lo que haya pasado desde tu último turno: cuanto más daño haya recibido un aliado, más le devuelve Rebobinar. Instante perfecto es tu cura normal, y Estasis protege a quien vaya a llevarse lo peor.',
-        pas: { n: 'Memoria del cuerpo', ico: 'remedy', d: 'Al empezar su turno, cada aliado recupera un 8 % del daño directo que haya recibido desde el turno anterior del cronista. Él, la mitad.', inicio(f, u) { u.mem.ahora = new Map(); }, turno(f, u) { u.mem.antes = u.mem.ahora || new Map(); u.mem.ahora = new Map(); for (const w of f.aliados(u)) eras(f, u, w, 8); }, aliado(f, u, c) { if (u.mem.ahora) u.mem.ahora.set(c.w, (u.mem.ahora.get(c.w) || 0) + c.d); }, herido(f, u, c) { if (u.mem.ahora) u.mem.ahora.set(u, (u.mem.ahora.get(u) || 0) + c.d); } },
+        pas: { n: 'Memoria del cuerpo', ico: 'aura', d: 'Al empezar su turno, cada aliado recupera un 8 % del daño directo que haya recibido desde el turno anterior del cronista. Él, la mitad.', inicio(f, u) { u.mem.ahora = new Map(); }, turno(f, u) { u.mem.antes = u.mem.ahora || new Map(); u.mem.ahora = new Map(); for (const w of f.aliados(u)) eras(f, u, w, 8); }, aliado(f, u, c) { if (u.mem.ahora) u.mem.ahora.set(c.w, (u.mem.ahora.get(c.w) || 0) + c.d); }, herido(f, u, c) { if (u.mem.ahora) u.mem.ahora.set(u, (u.mem.ahora.get(u) || 0) + c.d); } },
         cum: { n: 'Segunda oportunidad', ico: 'anchor', d: 'Una vez por combate, el primer aliado que fuera a caer vuelve atrás y se queda con un 40 % de vida.', inicio(f, u) { for (const w of f.aliados(u)) if (!w.owner) f.pon(u, w, 'ancla', 1, 999); } },
         sp: [
           S('Rebobinar', 2, [0, 7], [H(1.4), FN((f, u, w) => { if (eras(f, u, w, u.mem.cinta ? 58 : 40)) f.texto(w, 'Rebobinado', '#f6e2a8'); }, { ally: 1, val: (f, u, w) => Math.min(w.mhp - w.hp, ((u.mem.antes && u.mem.antes.get(w)) || 0) * (w === u ? .2 : .4) * u.cur) / (u.du * f.best(u)) * 1.2 })], { nl: 1, cd: 1, ico: 'fast-backward-button', vfx: ['cura', 'tie'], d: 'Deshace un 40 % del daño directo que el aliado haya recibido desde tu turno anterior. En ti mismo, un 20 %.' }),
@@ -85,8 +85,8 @@
         TAL('Plomo en las botas', 'Ralentizar puede usarse 2 veces por turno.', 'leg-armor', { hech: { 'Ralentizar': s => ({ ...s, pt: 2 }) } }),
       ],
       [ // 85: arena
-        TAL('Reloj de bolsillo', 'Empieza cada combate con 4 de Arena.', 'watch', { stats(s) { s.reci += 4; } }),
-        TAL('Ampolla grande', 'Su Arena máxima sube en 2.', 'full-wood-bucket', { stats(s) { s.rec += 2; } }),
+        TAL('Bolsillo de arena', 'Empieza cada combate con 4 de Arena.', 'powder-bag', { stats(s) { s.reci += 4; } }),
+        TAL('Ampolla grande', 'Su Arena máxima sube en 2.', 'round-bottom-flask', { stats(s) { s.rec += 2; } }),
         TAL('Tiempo robado', 'Al gastar 4 de Arena o más de una vez, recupera 2 PA.', 'robber-hand', { lanza(f, u, c) { if (c.gastado >= 4) f.pa(u, 2); } }),
       ],
       [ // 110: combinación

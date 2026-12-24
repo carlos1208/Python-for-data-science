@@ -22,7 +22,7 @@
       S('Llamarada', 4, [1, 5], [D('*', 2.6)], { a: ['x', 1], pt: 1, gana: 2, ico: 'fire-wave', vfx: ['tiro', '*', { obj: 'bola', gran: 1.5 }], d: 'Da mucho Calor y prende a todos los que pilla en cruz.' }),
       S('Cortina de humo', 2, [0, 0], [SH(3.4, 2, { self: 1, rec: .6 }), PUSH(2)], { a: ['c', 1], todo: 3, min: 0, cd: 3, val: (f, u) => f.enemigos(u, 1).length ? .6 : 0, ico: 'heat-haze', vfx: ['humareda', 't'], d: 'Suelta hasta 3 de Calor en forma de humo: te cubre y aparta a quien tengas pegado.' }),
       S('Círculo ígneo', 3, [1, 6], [ZONE('glyph', 2, 3, [D('*', 1.5), PON('quemado', 1, 2)])], { nl: 1, cd: 3, gana: 1, ico: 'fire-ring', vfx: ['zona', '*'], d: 'Un corro de llamas en el suelo. Quien empiece ahí su turno sale ardiendo.' }),
-      S('Combustión', 2, [1, 7], [FN((f, u, w) => { const k = f.quita(w, 'quemado'); if (!k) return; f.ev.push({ t: 'boom', x: w.x, y: w.y, n: 1, e: 'f' }); f.pega(u, w, .9 * k); for (const q of f.enemigos(u)) if (q !== w && dist(q, w) === 1) f.pega(u, q, .4 * k); if (u.mem.cauteriza) f.heal(u, u.mhp * .015 * k, u, { sec: 1 }); }, { foe: 1, val: (f, u, w) => { const k = f.est(w, 'quemado'); return k < 2 ? 0 : k * (.7 + .4 * f.enemigos(u).filter(q => q !== w && dist(q, w) === 1).length); } })], { pt: 1, ico: 'burn', vfx: ['brote', '*', { gran: 1.2 }], d: 'Todo el Quemado del objetivo estalla de golpe y salpica a los que tenga al lado.' }),
+      S('Combustión', 2, [1, 7], [FN((f, u, w) => { const k = f.quita(w, 'quemado'); if (!k) return; f.ev.push({ t: 'boom', x: w.x, y: w.y, n: 1, e: 'f' }); f.pega(u, w, .9 * k); for (const q of f.enemigos(u)) if (q !== w && dist(q, w) === 1) f.pega(u, q, .4 * k); if (u.mem.cauteriza) f.heal(u, u.mhp * .015 * k, u, { sec: 1 }); }, { foe: 1, val: (f, u, w) => { const k = f.est(w, 'quemado'); return k < 2 ? 0 : k * (.7 + .4 * f.enemigos(u).filter(q => q !== w && dist(q, w) === 1).length); } })], { pt: 1, ico: 'spiky-explosion', vfx: ['brote', '*', { gran: 1.2 }], d: 'Todo el Quemado del objetivo estalla de golpe y salpica a los que tenga al lado.' }),
       S('Lengua de dragón', 4, [1, 1], [D('*', 2.8, { con: 'quemado', cada: 6 })], { a: ['l', 5], lin: 1, pt: 1, gana: 1, ico: 'dragon-breath', vfx: ['linea', '*', { clip: 'cast' }], d: 'Un aliento en línea recta. Duele más a quien ya arde.' }),
       S('Erupción', 4, [1, 6], [D('*', 2.6), PUSH(2)], { a: ['c', 1], nl: 1, cd: 2, gana: 1, ico: 'volcano', vfx: ['brote', '*', { gran: 1.5 }], d: 'El suelo revienta y lanza a los enemigos hacia fuera.' }),
       S('Meteoro', 5, [2, 8], [D('*', 3, { rec: .32 }), PON('quemado', 1, 2)], { a: ['c', 2], nl: 1, cd: 3, todo: 4, min: 0, ico: 'burning-meteor', vfx: ['cielo', '*', { obj: 'meteoro', gran: 1.8 }], d: 'Cae donde quieras. Gasta hasta 4 de Calor para que caiga más grande.' }),
@@ -50,7 +50,7 @@
         sp: [
           S('Rugido del volcán', 2, [0, 0], [PON('provocado'), PON('quemado', 1, 2)], { a: ['c', 3], cd: 2, gana: 1, ico: 'fire-breath', vfx: ['nova', 'f', { clip: 'taunt', carga: 0 }], d: 'Tiembla el suelo y todos los enemigos cercanos van a por ti, ya chamuscados.' }),
           S('Coraza de magma', 2, [0, 0], [SHV(7.5, 2, ME), B('esp', 20, 2, ME)], { cd: 3, ico: 'layered-armor', vfx: ['escudo', 'f', { clip: 'block' }], d: 'Roca que se enfría sobre la piel: para los golpes y devuelve una parte.' }),
-          S('Colada', 3, [1, 1], [D('*', 1.7, { pv: 2.6 }), { k: 'heal', p: 0, recv: 1.5, self: 1 }], { todo: 6, min: 2, pt: 1, ico: 'boiling-bubbles', vfx: ['golpe', 'f', { s: 1.4, clip: 'chop2' }], d: 'Pega según tu vida máxima, y cada punto de Calor que gastes, hasta 6, te cura un 1,5 %.' }),
+          S('Colada', 3, [1, 1], [D('*', 1.7, { pv: 2.6 }), { k: 'heal', p: 0, recv: 1.5, self: 1 }], { todo: 6, min: 2, pt: 1, ico: 'melting-metal', vfx: ['golpe', 'f', { s: 1.4, clip: 'chop2' }], d: 'Pega según tu vida máxima, y cada punto de Calor que gastes, hasta 6, te cura un 1,5 %.' }),
           S('Despertar', 6, [0, 0], [D('*', 2.6, { pv: 2.5 }), PON('quemado', 2, 2), PON('enraizado'), SHV(8, 2, ME)], { a: ['c', 3], cd: 5, ico: 'fire-zone', vfx: ['nova', 'f', { clip: 'chop2', s: 1.4, sac: .9 }], d: 'La montaña abre los ojos. Los enemigos quedan clavados en la lava y tú, cubierto de roca.' }),
         ],
       },
@@ -71,7 +71,7 @@
     tal: [
       [ // 15: técnica
         TAL('Chispa saltarina', 'Chispa salta a otro enemigo a 2 casillas y le hace la mitad de daño.', 'ember-shot', { golpe(f, u, c) { if (!c.sp || c.sp.n !== 'Chispa') return; const q = f.enemigos(u).filter(q => q !== c.w && dist(q, c.w) <= 2)[0]; if (q) { f.pega(u, q, 1.3); arde(f, u, q); } } }),
-        TAL('Yesca', 'Chispa deja 1 de Quemado más.', 'matchbox', { hech: { 'Chispa': s => ({ ...s, fx: [...s.fx, PON('quemado', 1, 2)] }) } }),
+        TAL('Yesca', 'Chispa deja 1 de Quemado más.', 'flint-spark', { hech: { 'Chispa': s => ({ ...s, fx: [...s.fx, PON('quemado', 1, 2)] }) } }),
         TAL('Dos fuegos', 'Llamarada puede usarse 2 veces por turno.', 'double-dragon', { hech: { 'Llamarada': s => ({ ...s, pt: 2 }) } }),
       ],
       [ // 35: aguante
@@ -86,7 +86,7 @@
       ],
       [ // 85: calor
         TAL('Horno encendido', 'Empieza cada combate con 4 de Calor.', 'furnace', { stats(s) { s.reci += 4; } }),
-        TAL('Válvula', 'Cada vez que entra en ignición gana 3 PA para ese turno.', 'pressure-cooker', { turno(f, u) { if (u.mem.ignicion === f.round) f.pa(u, 3); } }),
+        TAL('Golpe de vapor', 'Cada vez que entra en ignición gana 3 PA para ese turno.', 'steam-blast', { turno(f, u) { if (u.mem.ignicion === f.round) f.pa(u, 3); } }),
         TAL('Caldera honda', 'Su Calor máximo sube a 10.', 'fire-bowl', { stats(s) { s.rec += 2; } }),
       ],
       [ // 110: combinación

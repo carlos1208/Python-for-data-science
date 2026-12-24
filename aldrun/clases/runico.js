@@ -90,12 +90,12 @@
       [ // 85: tinta
         TAL('Tintero lleno', 'Empieza cada combate con 4 de Tinta.', 'square-bottle', { stats(s) { s.reci += 4; } }),
         TAL('Pozo hondo', 'Su Tinta máxima sube en 3.', 'well', { stats(s) { s.rec += 3; } }),
-        TAL('Reciclar', 'Punto final devuelve 1 PA por cada glifo que haga estallar, hasta 2.', 'recycle', { inicio(f, u) { u.mem.recicla = 1; } }),
+        TAL('Nada se pierde', 'Punto final devuelve 1 PA por cada glifo que haga estallar, hasta 2.', 'star-cycle', { inicio(f, u) { u.mem.recicla = 1; } }),
       ],
       [ // 110: combinación
         TAL('Reacción en cadena', 'Si Punto final hace estallar 3 glifos o más, la fuerza extra pasa del 50 % al 95 %.', 'domino-tiles', { inicio(f, u) { u.mem.cadena = 1; } }),
         TAL('Posdata', 'Después de Punto final, el siguiente Glifo de poder o Gran glifo cuesta 2 PA menos.', 'love-letter', { coste: (f, u, c) => u.mem.posdata && /^(Glifo de poder|Gran glifo)$/.test(c.sp.n) ? -2 : 0, lanza(f, u, c) { if (/^(Glifo de poder|Gran glifo)$/.test(c.sp.n)) u.mem.posdata = 0; } }),
-        TAL('Gran formato', 'Gran glifo recarga 1 turno antes y Glifo de poder dura 1 turno más.', 'expand', { hech: { 'Gran glifo': s => ({ ...s, cd: 3 }), 'Glifo de poder': s => ({ ...s, fx: [{ ...s.fx[0], t: 4 }] }) } }),
+        TAL('Gran formato', 'Gran glifo recarga 1 turno antes y Glifo de poder dura 1 turno más.', 'pentagram-rose', { hech: { 'Gran glifo': s => ({ ...s, cd: 3 }), 'Glifo de poder': s => ({ ...s, fx: [{ ...s.fx[0], t: 4 }] }) } }),
       ],
       [ // 170: maestría de cada senda
         { glifomante: TAL('Tinta ardiente', 'Sus glifos dejan 2 de Quemado en vez de 1.', 'fire-bottle', { inicio(f, u) { u.mem.arde = 1; } }),
