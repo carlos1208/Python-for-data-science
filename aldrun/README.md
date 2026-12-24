@@ -147,6 +147,6 @@ Permisos que necesita el artefacto: `db: { rules: [{ path: 'arena', read: 'view'
 - `node tests/figuras.js`: cada monstruo, vecino, personaje de la historia e invocación tiene su modelo cargado en todas las regiones, y las mascotas, el suyo.
 - `node tests/ropero.js [reglas|pc|movil|tumbado|todo] [carpeta de capturas]`: qué aspecto toca con cada equipo, los 20 conjuntos en las diez clases y el vestidor en pantalla. Necesita Playwright.
 - `node tests/nombres.js`: ningún nombre global se repite entre archivos.
-- `node tests/imposibles.js [navegadores] [semilla] [regiones]`: ningún sombreador hace cuentas que en un móvil salgan en negro (potencias de negativos, normalizar cero…). Recorre las 10 regiones con un chivato en cada sombreador.
+- `node tests/imposibles.js [navegadores] [semilla] [regiones]`: ningún sombreador hace cuentas que en un móvil salgan en negro (potencias de negativos, normalizar cero…). Recorre las 10 regiones con un chivato en cada sombreador. También avisa si alguna pieza del mundo tiene triángulos enormes, que según la cámara tapan lo que tienen encima.
 
 Las licencias de los modelos, iconos, sonidos y letras están en [CREDITOS.md](CREDITOS.md).
