@@ -3,7 +3,7 @@
   // Hace estallar las cargas de w: a él le da de lleno y salpica a los enemigos de alrededor.
   const estalla = (f, u, w, k, m = 1) => {
     const cum = w.dead && u.mem.cadena; f.ev.push({ t: 'boom', x: w.x, y: w.y, n: u.mem.onda ? 2 : 1, e: 'f' }); if (!w.dead) f.pega(u, w, 1.25 * k * m);
-    for (const q of f.enemigos(u).filter(q => q !== w && dist(q, w) <= (u.mem.onda ? 2 : 1))) { f.pega(u, q, .6 * k * m * (cum ? 2 : 1)); f.pon(u, q, 'quemado', 1, 2); if (cum) f.pon(u, q, 'mecha', 1, 3); }
+    for (const q of f.enemigos(u).filter(q => q !== w && dist(q, w) <= (u.mem.onda ? 2 : 1))) { f.pega(u, q, .5 * k * m * (cum ? 2 : 1)); f.pon(u, q, 'quemado', 1, 2); if (cum) f.pon(u, q, 'mecha', 1, 3); }
   };
   CLASE({
     id: 'saeta', n: 'Saeta', els: ['v', 'f'], col: '#4f9e4a', dif: 1,
@@ -49,7 +49,7 @@
         cum: { n: 'Reacción en cadena', ico: 'mine-explosion', d: 'Cuando cae un enemigo con Cargas, su explosión hace el doble de daño a los demás y les pega 1 Carga nueva.', inicio(f, u) { u.mem.cadena = 1; } },
         sp: [
           S('Flecha bomba', 3, [2, 8], [D('*', 2.1), PON('mecha', 1, 3)], { pt: 2, gana: 1, ico: 'fire-bomb', vfx: ['tiro', 'f', { obj: 'flecha', gran: .9 }], d: 'Deja una Carga pegada al enemigo.' }),
-          S('Detonar', 2, [0, 0], [FN((f, u, w, c) => { for (const q of f.enemigos(u)) { const k = f.quita(q, 'mecha'); if (k) estalla(f, u, q, k, 1 + .1 * c.gastado); } }, { val: (f, u, w, c) => f.enemigos(u).reduce((v, q) => { const k = f.est(q, 'mecha'); return v + k * (1.25 + .6 * f.enemigos(u).filter(o => o !== q && dist(o, q) < 2).length) * (1 + .1 * c.gastado) * (k > 1 ? 1 : .55); }, 0) })], { todo: 8, min: 0, pt: 1, ico: 'explosion-rays', vfx: ['nova', 'f', { clip: 'taunt', s: .6 }], d: 'Vuelan todas las Cargas a la vez. Cada punto de Concentración agranda la explosión un 10 %.' }),
+          S('Detonar', 2, [0, 0], [FN((f, u, w, c) => { for (const q of f.enemigos(u)) { const k = f.quita(q, 'mecha'); if (k) estalla(f, u, q, k, 1 + .1 * c.gastado); } }, { val: (f, u, w, c) => f.enemigos(u).reduce((v, q) => { const k = f.est(q, 'mecha'); return v + k * (1.25 + .5 * f.enemigos(u).filter(o => o !== q && dist(o, q) < 2).length) * (1 + .1 * c.gastado) * (k > 1 ? 1 : .55); }, 0) })], { todo: 8, min: 0, pt: 1, ico: 'explosion-rays', vfx: ['nova', 'f', { clip: 'taunt', s: .6 }], d: 'Vuelan todas las Cargas a la vez. Cada punto de Concentración agranda la explosión un 10 %.' }),
           S('Campo de pólvora', 3, [1, 7], [ZONE('glyph', 2, 2, [D('*', 1.3), PON('mecha', 1, 3), PON('quemado', 1, 2)])], { nl: 1, cd: 3, ico: 'minefield', vfx: ['zona', 'f'], d: 'Quien empiece ahí su turno se lleva una Carga y sale ardiendo.' }),
           S('Flecha del dragón', 6, [3, 10], [D('*', 3.8), PON('mecha', 1, 3), PON('quemado', 2, 2)], { a: ['c', 3], nl: 1, cd: 4, ico: 'dragon-breath', vfx: ['cielo', 'f', { obj: 'cometa', gran: 2 }], d: 'Arrasa medio mapa y deja a todos cargados y ardiendo.' }),
         ],
@@ -58,10 +58,10 @@
         id: 'vigia', n: 'Vigía', rol: 'sanador', el: 'a', elc: 'a', rep: { sue: 3, vit: 1 }, ico: 'falcon-moon', tal: [2, 1, 0, 1, 1, 0],
         d: 'Vela por los suyos desde lejos. Sus flechas curan, y la presa que señala alimenta a quien la golpee.',
         juego: 'Pon la Presa de la luna en el enemigo que vaya a recibir más golpes: todos se curarán al pegarle. Guarda 3 de Concentración para que Flecha de rocío cure de verdad, y suelta la Lluvia de luna donde se mezclen amigos y enemigos.',
-        pas: { n: 'Vela nocturna', ico: 'owl', d: 'La primera vez en cada ronda que hieren a un aliado a 8 casillas o menos, le dispara una flecha de rocío que lo cura, y gana 1 de Concentración.', turno(f, u) { u.mem.vela = 0; }, aliado(f, u, c) { if (u.mem.vela || c.w.owner || dist(u, c.w) > 8) return; u.mem.vela = 1; f.cura(u, c.w, 1.9); f.gana(u, 1); } },
+        pas: { n: 'Vela nocturna', ico: 'owl', d: 'La primera vez en cada ronda que hieren a un aliado a 8 casillas o menos, le dispara una flecha de rocío que lo cura, y gana 1 de Concentración.', turno(f, u) { u.mem.vela = 0; }, aliado(f, u, c) { if (u.mem.vela || c.w.owner || dist(u, c.w) > 8) return; u.mem.vela = 1; f.cura(u, c.w, 2.4); f.gana(u, 1); } },
         cum: { n: 'Luna llena', ico: 'moon-orbit', d: 'Su primera cura de cada turno cuesta 2 PA menos.', turno(f, u) { u.mem.luna = 0; }, coste: (f, u, c) => !u.mem.luna && c.sp.fx.some(q => q.k === 'heal') ? -2 : 0, lanza(f, u, c) { if (c.sp.fx.some(q => q.k === 'heal')) u.mem.luna = 1; } },
         sp: [
-          S('Flecha de rocío', 3, [0, 8], [H(3, { rec: .75 })], { todo: 3, min: 0, pt: 2, ico: 'dew', vfx: ['cura', 'a', { obj: 'flecha' }], d: 'Cura desde lejos. Gasta hasta 3 de Concentración para curar mucho más.' }),
+          S('Flecha de rocío', 3, [0, 8], [H(3.4, { rec: .8 })], { todo: 3, min: 0, pt: 2, ico: 'dew', vfx: ['cura', 'a', { obj: 'flecha' }], d: 'Cura desde lejos. Gasta hasta 3 de Concentración para curar mucho más.' }),
           S('Presa de la luna', 2, [1, 9], [PON('presa', 1, 3), PON('marca', 1, 3)], { cd: 2, gana: 1, ico: 'evil-moon', vfx: ['tiro', 'hie', { obj: 'flecha' }], d: 'Quien golpee a la presa recupera un 25 % del daño que haga.' }),
           S('Lluvia de luna', 4, [0, 8], [H(2.6), PON('regeneracion', 1, 3), D('*', 1.6)], { a: ['c', 2], nl: 1, cd: 2, ico: 'raining', vfx: ['cielo', 'hie', { lluvia: 'flecha', n: 10 }], d: 'Cura a los tuyos y hiere a los demás, todos en la misma lluvia.' }),
           S('Vigilia', 5, [0, 0], [H(5), B('eva', 25, 1), QUITA('malos', 1)], { a: ['c', 7], cd: 5, val: (f, u) => { const n = f.aliados(u, 7).filter(w => !w.owner && w.hp < w.mhp * .65).length; return n > 1 ? 6 : n ? 2 : -4; }, ico: 'star-formation', vfx: ['cura', 'hie', { clip: 'summon' }], d: 'Una noche clara para todo el grupo: cura, limpia y cuesta mucho más acertarles.' }),

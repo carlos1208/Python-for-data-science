@@ -97,6 +97,8 @@ No uses `Math.random`: el azar sale de `f.prob` o `f.rnd()`. Limita lo que se di
 
 La IA lanza lo que más vale por PA. Mide sola el daño, las curas, los escudos y los estados con daño en el tiempo; lo demás hay que decírselo, en puntos de potencia (1 = lo que vale un PA de daño): `val` de un estado (por acumulación), `rec.val` (cuánto vale guardar un punto de recurso) y `val` de un hechizo o de `FN`, que puede ser un número o `(f, u, c) => número` (o `(f, u, w, c)` en `FN`) según la situación. Ejemplo: `val: (f, u, c) => u.rec >= 4 ? 1 : -2` para que no malgaste un remate.
 
+Si el efecto de un `FN` es un golpe (cartas, dados, arrancar un veneno…), añádele `pega: 1`: su `val` se cuenta entonces como daño, con la resistencia del objetivo y si lo remata. Sin eso la IA gasta la mano entera en un jefe protegido y deja vivo a quien estaba a punto de caer.
+
 ## Iconos y efectos visuales
 
 `ico` es un nombre de game-icons.net; la lista completa está en `tools/iconos.txt` (búscalos con grep: `grep -i flame tools/iconos.txt`). Después de cambiar uno hay que pintar la lámina de la clase: `node tools/iconos.mjs filo`. Elige uno distinto y reconocible para cada hechizo; los talentos, también.
@@ -118,6 +120,7 @@ node tests/clase.js <clase>                 todo
 node tests/clase.js <clase> --formato       solo formato y textos (instantáneo)
 node tests/clase.js <clase> --esp=1         una senda
 node tests/clase.js <clase> --esp=1 --talentos   además, cuánto cambia la nota de su rol cada talento
+node tests/balance.js trio 1 1 4 <clase>:1    esa senda en combates de verdad, comparada con lo normal en su puesto
 ```
 
 Compara cada senda con un héroe de referencia de su rol a niveles 20, 60, 100, 140 y 200. Metas (1,00 = la referencia): **daño** 1,05–1,40 para atacantes, 0,45–0,85 para tanques, 0,40–0,80 para sanadores y 0,65–1,05 para apoyo; **aguante** 0,95–1,50 para tanques; **curas** 0,95–1,40 para sanadores; el trío contra un jefe, no peor que con la referencia; y solo contra un grupo, al menos un 80 % de victorias. También avisa de hechizos que la IA no usa, iconos repetidos y talentos que cambian demasiado la nota (los talentos deberían moverla menos de un 25 % arriba o abajo; los de utilidad, movilidad o protección pueden salir a 0 %). Las cifras son una guía: primero la jugabilidad, y luego se ajustan los números.

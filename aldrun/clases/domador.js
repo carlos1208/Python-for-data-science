@@ -11,7 +11,7 @@
     golpe(f, b, c) {
       const u = b.owner; if (b.mem.mordio !== f.round) { b.mem.mordio = f.round; f.gana(u, 1); }
       if (u.mem.colmillos) f.pon(b, c.w, 'sangrado', 1, 3); if (u.mem.lazo) f.heal(u, c.d * .2, u, { sec: 1 });
-      if (u.esp === 'chaman') { const w = f.masHerido(b, 8); if (w) f.heal(w, c.d, u, { sec: 1 }); }
+      if (u.esp === 'chaman') { const w = f.masHerido(b, 8); if (w) f.heal(w, c.d * (w === u ? .5 : 1), u, { sec: 1 }); }
     },
   };
   CLASE({
@@ -56,11 +56,11 @@
         id: 'manada', n: 'Guardián de la manada', rol: 'tanque', el: 't', rep: { vit: 1, fue: 1 }, ico: 'triceratops-head', tal: [0, 0, 2, 0, 1, 0],
         d: 'Él y su tricornio, hombro con hombro. Para llegar al grupo hay que pasar por encima de los dos.',
         juego: 'Llama al tricornio el primer turno: provoca por su cuenta y se lleva parte de tu daño si está a 3 casillas o menos. Rugido junta a los enemigos y Lomo de hierro gasta el Vínculo en un escudo para los dos.',
-        pas: { n: 'Hombro con hombro', ico: 'shaking-hands', d: 'La bestia más sana a 3 casillas o menos se lleva un 15 % del daño que él reciba. El primer golpe que recibe cada ronda le da 1 de Vínculo.', turno(f, u) { u.mem.golpeado = 0; const b = bestias(f, u, 3).sort((p, q) => q.hp - p.hp)[0]; if (b) f.pon(b, u, 'protegido', 1, 1, { v: 15 }); }, herido(f, u) { if (!u.mem.golpeado) { u.mem.golpeado = 1; f.gana(u, 1); } } },
+        pas: { n: 'Hombro con hombro', ico: 'shaking-hands', d: 'La bestia más sana a 3 casillas o menos se lleva un 12 % del daño que él reciba. El primer golpe que recibe cada ronda le da 1 de Vínculo.', turno(f, u) { u.mem.golpeado = 0; const b = bestias(f, u, 3).sort((p, q) => q.hp - p.hp)[0]; if (b) f.pon(b, u, 'protegido', 1, 1, { v: 12 }); }, herido(f, u) { if (!u.mem.golpeado) { u.mem.golpeado = 1; f.gana(u, 1); } } },
         cum: { n: 'Un solo corazón', ico: 'hearts', d: 'Una vez por combate, si fuera a caer, una de sus bestias muere en su lugar y él se levanta con un 14 % de vida.', salva(f, u) { if (u.mem.corazon) return; const b = bestias(f, u).sort((p, q) => p.hp - q.hp)[0]; if (!b) return; u.mem.corazon = 1; u.hp = 1; f.texto(u, 'Un solo corazón', '#ffc27a'); f.kill(b); f.heal(u, u.mhp * .14, null); } },
         sp: [
           S('Llamar al tricornio', 3, [1, 2], [SUM('oso')], { free: 1, cd: 4, vinv: 9, ico: 'triceratops-head', vfx: ['invoca', 't'], d: 'Una mole con tres cuernos. Embiste, provoca a los que tiene cerca y no se aparta.' }),
-          S('Rugido', 2, [0, 0], [PON('provocado'), SHV(4.5, 1, ME)], { a: ['c', 3], cd: 2, gana: 1, ico: 'bear-face', vfx: ['nova', 't', { clip: 'taunt', carga: 0 }], d: 'Más fuerte que el de cualquier bestia. Todos los enemigos cercanos van a por ti.' }),
+          S('Rugido', 2, [0, 0], [PON('provocado'), SHV(4, 1, ME)], { a: ['c', 3], cd: 2, gana: 1, ico: 'bear-face', vfx: ['nova', 't', { clip: 'taunt', carga: 0 }], d: 'Más fuerte que el de cualquier bestia. Todos los enemigos cercanos van a por ti.' }),
           S('Lomo de hierro', 2, [0, 0], [SHV(2.5, 2, { recv: .7, self: 1 }), FN((f, u, w, c) => { for (const b of bestias(f, u)) { f.shield(b, b.mhp * (.03 + .015 * c.gastado), 2, u); f.heal(b, b.mhp * .012 * c.gastado, u, { sec: 1 }); } }, { val: (f, u) => bestias(f, u).length * .5 })], { todo: 5, min: 1, cd: 2, ico: 'animal-hide', vfx: ['escudo', 't', { clip: 'block' }], d: 'Gasta el Vínculo en endurecer tu piel y la de tus bestias, y les cura las heridas.' }),
           S('Cuernos por delante', 5, [0, 0], [D('*', 2, { pv: 2.4 }), PON('enraizado'), PON('debilitado', 2, 2), FN((f, u, w, c) => { const l = f.enemigos(u, 3); if (l.length) for (const b of bestias(f, u)) muerde(f, b, l[f.rnd() * l.length | 0], 2.6); }, { val: (f, u) => bestias(f, u).length * .9 })], { a: ['c', 3], cd: 5, ico: 'bull-horns', vfx: ['nova', 't', { clip: 'chop2', sac: .9 }], d: 'Todos a la vez. Los enemigos quedan clavados en el sitio y cada bestia embiste a uno.' }),
         ],
@@ -69,7 +69,7 @@
         id: 'chaman', n: 'Chamán', rol: 'sanador', el: 'a', elc: 'a', rep: { sue: 3, vit: 1 }, ico: 'totem-mask', tal: [1, 0, 1, 2, 1, 1],
         d: 'Habla con los espíritus del bosque. Mientras la manada muerde, sus heridas y las del grupo se cierran.',
         juego: 'Planta el Tótem el primer turno y llama al lobo: cada mordisco cura al aliado más herido. Gasta el Vínculo en Luz ancestral cuando alguien esté mal. Canto de los ancestros cura al grupo entero si está junto.',
-        pas: { n: 'Espíritu de la manada', ico: 'spark-spirit', d: 'Cada golpe de sus bestias cura al aliado más herido a 8 casillas por el mismo daño que haya hecho. Sus propios golpes, por un 40 %.', golpe(f, u, c) { const w = f.masHerido(u, 8); if (w) f.heal(w, c.d * .4, u, { sec: 1 }); } },
+        pas: { n: 'Espíritu de la manada', ico: 'spark-spirit', d: 'Cada golpe de sus bestias cura al aliado más herido a 8 casillas por el mismo daño que haya hecho. Sus propios golpes, por un 40 %. Si el más herido es él, la mitad.', golpe(f, u, c) { const w = f.masHerido(u, 8); if (w) f.heal(w, c.d * (w === u ? .2 : .4), u, { sec: 1 }); } },
         cum: { n: 'Luna llena', ico: 'moon-bats', d: 'Cada 3 rondas sale la luna llena: todos los aliados recuperan un 9 % de la vida máxima del chamán y él gana 2 de Vínculo.', turno(f, u) { if (f.round % 3) return; f.texto(u, 'Luna llena', '#bfe8ff'); f.gana(u, 2); for (const w of f.aliados(u)) f.heal(w, u.mhp * .09, u, { sec: 1 }); } },
         sp: [
           S('Tótem de la luna', 3, [1, 4], [SUM('totem')], { free: 1, cd: 4, vinv: 8, ico: 'totem', vfx: ['invoca', 'a'], d: 'Madera tallada que cura dos veces por turno a quien más lo necesite.' }),
@@ -107,10 +107,10 @@
       ],
       [ // 170: maestría de cada senda
         { alfa: TAL('Jauría', 'Con «¡Ataca!» sus bestias muerden un 40 % más fuerte.', 'triple-claws', { inicio(f, u) { u.mem.jauria = 1.4; } }),
-          manada: TAL('Piel de tres cuernos', 'Lomo de hierro da un 35 % más de escudo.', 'armor-upgrade', { hech: { 'Lomo de hierro': s => ({ ...s, fx: [SHV(3.4, 2, { recv: 1.15, self: 1 }), s.fx[1]] }) } }),
+          manada: TAL('Piel de tres cuernos', 'Lomo de hierro da un 35 % más de escudo.', 'armor-upgrade', { hech: { 'Lomo de hierro': s => ({ ...s, fx: [SHV(3.4, 2, { recv: .95, self: 1 }), s.fx[1]] }) } }),
           chaman: TAL('Tótem mayor', 'Tótem de la luna recarga 2 turnos antes y al plantarlo cura a todo el grupo.', 'totem-head', { hech: { 'Tótem de la luna': s => ({ ...s, cd: 2 }) }, lanza(f, u, c) { if (c.sp.n === 'Tótem de la luna') for (const w of f.aliados(u, 8)) f.cura(u, w, 1.4); } }) },
         { alfa: TAL('Hambre', 'Dentellada devuelve 2 de Vínculo si mata a la presa.', 'neck-bite', { mata(f, u) { if (f.cur === u) f.gana(u, 2); } }),
-          manada: TAL('Bramido lejano', 'Rugido alcanza 2 casillas más y da el doble de escudo.', 'mighty-horn', { hech: { 'Rugido': s => ({ ...s, a: ['c', 5], fx: [s.fx[0], SHV(9, 1, ME)] }) } }),
+          manada: TAL('Bramido lejano', 'Rugido alcanza 2 casillas más y da el doble de escudo.', 'mighty-horn', { hech: { 'Rugido': s => ({ ...s, a: ['c', 5], fx: [s.fx[0], SHV(8, 1, ME)] }) } }),
           chaman: TAL('Luna creciente', 'Luz ancestral cura un 25 % más y salta la mitad al segundo aliado más herido.', 'moon-orbit', { hech: { 'Luz ancestral': s => ({ ...s, fx: [H(3.75, { rec: .78 }), FN((f, u, w, c) => { const q = f.aliados(u, 8).filter(a => a !== w && a.hp < a.mhp).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)[0]; if (q) f.cura(u, q, 1.9 + .4 * c.gastado); }, { ally: 1, val: 0 })] }) } }) },
         { alfa: TAL('Luna de caza', 'Cacería salvaje recarga 2 turnos antes.', 'falcon-moon', { hech: { 'Cacería salvaje': s => ({ ...s, cd: 4 }) } }),
           manada: TAL('Cicatrices', 'Un 6 % menos de daño recibido por cada bestia a 3 casillas o menos.', 'claw-slashes', { recibe: (f, u) => 6 * bestias(f, u, 3).length }),

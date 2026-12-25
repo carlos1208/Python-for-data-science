@@ -34,9 +34,9 @@ CLASE({
       },
       sp: [
         S('Grito de guerra', 2, [0, 0], [PON('provocado'), PON('debilitado', 1, 2)], { a: ['c', 3], cd: 2, gana: 1, ico: 'shouting', vfx: ['nova', 'luz', { clip: 'taunt', carga: 0 }], d: 'Todos los enemigos cercanos van a por ti, y además pegan peor.' }),
-        S('Represalia', 3, [1, 1], [D('*', 1.8, { pv: 4.2 }), SHV(2.5, 1, ME)], { gasta: 2, pt: 2, val: (f, u) => u.rec >= 4 ? 1.5 : 0, ico: 'shield-echoes', vfx: ['golpe', 'luz', { s: 1.5, clip: 'chop2' }], d: 'Devuelve el golpe con todo su peso: pega según tu vida máxima.' }),
+        S('Represalia', 3, [1, 1], [D('*', 2.4, { pv: 4.8 }), SHV(2.5, 1, ME)], { gasta: 2, pt: 2, val: (f, u) => u.rec >= 4 ? 1.5 : 0, ico: 'shield-echoes', vfx: ['golpe', 'luz', { s: 1.5, clip: 'chop2' }], d: 'Devuelve el golpe con todo su peso: pega según tu vida máxima.' }),
         S('Terremoto', 4, [0, 0], [D('*', 3), PON('helado', 1, 1), FN((f, u, w) => { if (f.est(w, 'provocado')) f.pon(u, w, 'enraizado'); }, { foe: 1, val: (f, u, w) => f.est(w, 'provocado') ? .6 : 0 })], { a: ['c', 2], cd: 2, ico: 'earth-crack', vfx: ['nova', 't', { clip: 'chop2', sac: .9 }], d: 'Sacude el suelo. Los enemigos provocados quedan enraizados.' }),
-        S('Fortaleza', 5, [0, 0], [SHV(16, 2), B('firme', 1, 2), B('res', 12, 2)], { a: ['c', 3], cd: 6, val: (f, u) => f.enemigos(u, 3).length > 1 ? 3 : 0, ico: 'white-tower', vfx: ['escudo', 't', { muro: 1, clip: 'summon' }], d: 'Levanta una fortaleza para todo el grupo: nadie los mueve y los golpes rebotan.' }),
+        S('Fortaleza', 5, [0, 0], [SHV(14, 2), B('firme', 1, 2), B('res', 12, 2)], { a: ['c', 3], cd: 6, val: (f, u) => f.enemigos(u, 3).length > 1 ? 3 : 0, ico: 'white-tower', vfx: ['escudo', 't', { muro: 1, clip: 'summon' }], d: 'Levanta una fortaleza para todo el grupo: nadie los mueve y los golpes rebotan.' }),
       ],
     },
     {
@@ -52,7 +52,7 @@ CLASE({
         curado(f, u, c) { if (c.sobra > 0 && c.w) f.shield(c.w, c.sobra * .5, 2); },
       },
       sp: [
-        S('Luz guardiana', 3, [0, 6], [H(4.6, { rec: 1.1 })], { todo: 5, min: 1, pt: 2, ico: 'hand-of-god', vfx: ['cura', 'luz'], d: 'Gasta todo tu Honor: cada punto hace la cura mucho mayor.' }),
+        S('Luz guardiana', 3, [0, 6], [H(4.4, { rec: 1 })], { todo: 5, min: 1, pt: 2, ico: 'hand-of-god', vfx: ['cura', 'luz'], d: 'Gasta todo tu Honor: cada punto hace la cura mucho mayor.' }),
         S('Consagración', 3, [0, 4], [ZONE('glyph', 2, 3, [H(2), D('*', 1.5)])], { nl: 1, cd: 3, ico: 'sun-radiations', vfx: ['zona', 'luz'], d: 'Tierra sagrada: cura a quien empiece ahí su turno si es de los tuyos, y quema a los demás.' }),
         S('Escudo de fe', 2, [0, 6], [SH(3.6, 2), PON('regeneracion', 2, 3)], { cd: 2, gana: 1, ico: 'healing-shield', vfx: ['escudo', 'luz'], d: 'Escudo ahora y vida poco a poco después.' }),
         S('Milagro', 6, [0, 0], [H(6.5), QUITA('malos', 3), SH(4, 2)], { a: ['c', 6], cd: 5, val: (f, u) => { const n = f.aliados(u, 6).filter(w => !w.owner && w.hp < w.mhp * .6).length; return n > 1 ? 9 : n ? 4 : -4; }, ico: 'angel-wings', vfx: ['cura', 'luz', { clip: 'summon' }], d: 'Cura a todo el grupo, lo limpia de males y lo cubre de luz.' }),
@@ -63,16 +63,16 @@ CLASE({
       d: 'Guarda el Honor para el momento justo. Abre la guardia del rival y lo parte de un solo remate.',
       juego: 'Embestida u Ola de piedra dejan Expuesto al enemigo; el Golpe de escudo llena el Honor. Con 4 o 5 puntos, Juicio lo gasta todo y consume Expuesto. Guarda Ira justa para enlazar dos Juicios seguidos.',
       pas: {
-        n: 'Orgullo del campeón', ico: 'champions', d: 'Hace un 5 % más de daño por cada punto de Honor que tenga guardado.',
-        dano: (f, u, c) => 5 * Math.max(u.rec, c.gastado || 0),
+        n: 'Orgullo del campeón', ico: 'champions', d: 'Hace un 3 % más de daño por cada punto de Honor que tenga guardado.',
+        dano: (f, u, c) => 3 * Math.max(u.rec, c.gastado || 0),
       },
       cum: {
         n: 'Verdugo', ico: 'executioner-hood', d: 'Al matar a un enemigo recupera 3 de Honor y 3 PA (una vez por turno).',
         turno(f, u) { u.mem.verdugo = 0; }, mata(f, u) { if (u.mem.verdugo) return; u.mem.verdugo = 1; f.gana(u, 3); if (f.cur === u) f.pa(u, 3); f.texto(u, 'Verdugo'); },
       },
       sp: [
-        S('Juicio', 4, [1, 1], [D('*', 2.4, { rec: .9, con: 'expuesto', cada: 9, come: 1 })], { todo: 5, min: 2, pt: 1, ico: 'gavel', vfx: ['golpe', 'luz', { s: 1.7, clip: 'chop2', k: .5 }], d: 'El remate: gasta todo el Honor y se come el Expuesto del objetivo.' }),
-        S('Ola de piedra', 3, [1, 1], [D('*', 2.6), PON('expuesto', 1, 2)], { a: ['l', 4], lin: 1, pt: 1, gana: 1, ico: 'stone-spear', vfx: ['linea', 't', { clip: 'chop' }], d: 'Una grieta que corre por el suelo y desarma a todos los que pilla.' }),
+        S('Juicio', 4, [1, 1], [D('*', 2.4, { rec: .73, con: 'expuesto', cada: 9, come: 1 })], { todo: 5, min: 2, pt: 1, ico: 'gavel', vfx: ['golpe', 'luz', { s: 1.7, clip: 'chop2', k: .5 }], d: 'El remate: gasta todo el Honor y se come el Expuesto del objetivo.' }),
+        S('Ola de piedra', 3, [1, 1], [D('*', 2.7), PON('expuesto', 1, 2)], { a: ['l', 4], lin: 1, pt: 1, gana: 1, ico: 'stone-spear', vfx: ['linea', 't', { clip: 'chop' }], d: 'Una grieta que corre por el suelo y desarma a todos los que pilla.' }),
         S('Ira justa', 2, [0, 0], [B('dp', 25, 2, ME), B('crit', 15, 2, ME)], { gana: 3, cd: 4, ico: 'fire-dash', vfx: ['aura', 'f', { clip: 'taunt', ti: 3 }], d: 'Honor de golpe y dos turnos de furia: el momento de rematar.' }),
         S('Juicio de la montaña', 6, [1, 4], [D('*', 8.5, { rem: [35, 40] }), PON('aturdido')], { a: ['x', 1], cd: 4, ico: 'mountain-road', vfx: ['cielo', 't', { obj: 'espadon', gira: 0, gran: 1.6 }], d: 'La montaña entera cae del cielo y deja aturdido a quien sobreviva.' }),
       ],

@@ -152,6 +152,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 
 - `node tests/progreso.js`: progresión hasta el nivel 200, datos, mapas y partidas guardadas.
 - `node tests/clase.js <clase>`: formato, textos y equilibrio de las tres sendas de una clase.
+- `node tests/balance.js [todo|solo|trio|duelo|bando] [tamaño] [semilla] [procesos] [clase:senda,…]`: equilibrio entre las 30 sendas con combates de verdad: en solitario por toda la campaña, en trío contra los jefes, en duelo y tres contra tres. Señala las que se salen de lo previsto: en solitario tienen que ganar el 85 %; en trío, quedar a menos de 12 puntos de la media de su puesto, y entre personas, ganar entre uno y dos de cada tres. Tarda un par de minutos; con `todo 1` hay pocos combates por nivel, así que ante una duda hay que repetir con `2` o `3`.
 - `node tests/sim.js`: combates simulados por toda la progresión.
 - `node tests/campana.js [clase:senda,…] [héroes] [semilla] [detalle|resumen] [sin|solos|oficios]`: la campaña entera del nivel 1 al 200, solo con el equipo y el oro que da el juego. Dice cuántos combates y jefes se pierden en cada tramo y cuándo se cierra cada capítulo. Para comparar, `sin` se salta la historia, los logros y las mascotas, y `solos`, únicamente las mascotas; `oficios` añade recoger, fabricar, cocinar y vender todo lo posible.
 - `node tests/historia.js`: el guion no tiene cabos sueltos, los diez capítulos se cierran por cualquier camino y los combates con objetivo se pueden ganar.

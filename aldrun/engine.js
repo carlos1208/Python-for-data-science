@@ -483,12 +483,12 @@ class Fight {
       }
       if (f.k === 'cost') return u.hp < u.mhp * .35 ? -1e9 : 0;
       if (f.k === 'quita') return f.id === 'malos' ? Math.min(f.n, w.buffs.filter(b => b.s === 'est' && EST[b.id].malo).length) * pw * .6 : 0;
-      if (f.k === 'fn') return (typeof f.val === 'function' ? f.val(this, u, w, c) : f.val || 0) * pw;
+      if (f.k === 'fn') { const p = typeof f.val === 'function' ? f.val(this, u, w, c) : f.val || 0; return f.pega && p > 0 ? uno({ k: 'dmg', e: '*', p }, w) : p * pw; } // pega: su valor es un golpe, y cuentan la resistencia del objetivo y si lo remata
       return 0;
     };
     for (const f of sp.fx) {
       if (f.k === 'sum') v += near < 12 ? pw * (sp.vinv || 5) : 0;
-      else if (f.k === 'zone') { const en = w => Math.abs(w.x - x) + Math.abs(w.y - y) <= f.n; for (const q of f.fx) for (const w of this.units) if (!w.dead && (contra(q) ? w.side !== u.side : w.side === u.side)) v += (f.z === 'trap' ? (en(w) || near < 5 ? .5 / foes.length : 0) : en(w) ? .85 : .04) * uno(q, w); }
+      else if (f.k === 'zone') { const en = w => Math.abs(w.x - x) + Math.abs(w.y - y) <= f.n; for (const q of f.fx) for (const w of this.units) if (!w.dead && (contra(q) ? w.side !== u.side : w.side === u.side)) v += (f.z === 'trap' ? (en(w) || near < 5 ? .8 / foes.length : 0) : en(w) ? .85 : .04) * uno(q, w); }
       else if (f.k === 'fn' && !f.self && !f.foe && !f.ally) v += (typeof f.val === 'function' ? f.val(this, u, null, c) : f.val || 0) * pw;
       else for (const w of f.self ? [u] : hit) if (f.self || (contra(f) ? w.side !== u.side : w.side === u.side)) v += uno(f, w);
     }
@@ -522,9 +522,10 @@ class Fight {
         }
       }
     }
+    if (u.lejos === undefined) { let a = 0, b = 0; for (const s of u.spells) for (const f of s.fx) if (f.k === 'dmg') if (s.r[1] > 3) a += f.p / s.ap; else b += f.p / s.ap; u.lejos = a > b && u.rol !== 'tanque'; } // ¿pelea de lejos o cuerpo a cuerpo?
+    if (u.hero && u.lejos && !foes.some(w => dist(u, w) < 2)) for (const o of opts) if (o.sp.r[1] === 1 && foes.some(w => w.x === o.c.x && w.y === o.c.y)) o.v *= .55; // quien pelea de lejos no se mete entre los enemigos solo por dar un golpe
     opts.sort((a, b) => b.v - a.v);
     const nearF = c => Math.min(...foes.map(w => dist(c, w))), malaZona = c => this.zones.some(z => z.z === 'glyph' && z.owner.side !== u.side && Math.abs(z.x - c.x) + Math.abs(z.y - c.y) <= z.n) ? 3 : 0, pide = this.jefe && !this.jefe.dead && u.side !== this.jefe.side ? c => molestia(this, u, c) : this.meta && !u.side && !u.owner ? c => this.zones.reduce((a, z) => z.z === 'pista' ? Math.min(a, dist(z, c) || -4) : a, 9) * 1.4 : () => 0; // pide: lo que exige el jefe (jefes.js) o el objetivo del combate
-    if (u.lejos === undefined) { let a = 0, b = 0; for (const s of u.spells) for (const f of s.fx) if (f.k === 'dmg') if (s.r[1] > 3) a += f.p / s.ap; else b += f.p / s.ap; u.lejos = a > b && u.rol !== 'tanque'; } // ¿pelea de lejos o cuerpo a cuerpo?
     const far = u.lejos, tq = u.hero && u.rol !== 'tanque' && pals.find(w => w !== u && w.rol === 'tanque'), espera = tq && nearF(tq) > 2 && nearF(u) > 4; // mientras el tanque no haya entrado, nadie se adelanta
     for (const o of opts.slice(0, 40)) {
       if (espera && (o.sp.salta || o.sp.fx[0].k === 'tp')) continue; // ni salta en medio antes que el tanque
