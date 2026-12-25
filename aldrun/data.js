@@ -90,8 +90,8 @@ function itemStats(it) {
   if (it.s === 'capa' && T >= 140) a('pa', 1);
   return o;
 }
-const itemName = it => `${SLOTS[it.s].w} ${SETS[it.t]}`;
-const itemPrice = it => Math.round((15 + TIERS[it.t] * 14) * [1, 2.2, 4, 8][it.q]);
+const itemName = it => esUnico(it) ? nombreObra(it.t, it.s) : `${SLOTS[it.s].w} ${SETS[it.t]}`;
+const itemPrice = it => Math.round((15 + TIERS[it.t] * 14) * [1, 2.2, 4, 8, 11][it.q]);
 function setBonus(t, n) {
   const T = TIERS[t];
   if (n < 3) return null;

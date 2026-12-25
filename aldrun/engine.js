@@ -37,11 +37,11 @@ const pathTo = n => { const p = []; while (n && n.p) { p.unshift({ x: n.x, y: n.
 
 // ---- Héroes y monstruos como unidades ----
 // Ganchos: momentos del combate en los que una pasiva, un talento o un estado puede actuar. Todos reciben (f, u, c); los estados, además, su acumulación b.
-const HOOKS = ['inicio', 'turno', 'fin', 'antes', 'lanza', 'golpe', 'herido', 'esquivo', 'tic', 'mata', 'cae', 'salva', 'aliado', 'mueve', 'empujon', 'curado', 'invoca', 'gano', // hacen cosas
+const HOOKS = ['inicio', 'turno', 'fin', 'antes', 'lanza', 'golpe', 'herido', 'esquivo', 'tic', 'mata', 'cae', 'salva', 'aliado', 'mueve', 'empujon', 'curado', 'invoca', 'gano', 'reac', // hacen cosas
   'dano', 'recibe', 'critico', 'esquiva', 'cura', 'escudo', 'coste', 'alcance', 'valora'];                                                                                                  // solo devuelven un número
 const ganchos = partes => { const h = {}; for (const p of partes) for (const k of HOOKS) if (typeof p[k] === 'function') (h[k] = h[k] || []).push(p[k]); return h; };
 function heroStats(h) {
-  const s = { vit: 0, sab: 0, fue: 0, int: 0, sue: 0, agi: 0, pow: 0, fl: 0, crit: 5, res: 0, pa: 6 + (h.lvl >= 100 ? 1 : 0), pm: 3, ran: 0, ini: h.lvl, cur: 0, esc: 0, mcrit: 1.4, ame: 1, inv: 2, rec: 0, reci: 0 };
+  const s = { vit: 0, sab: 0, fue: 0, int: 0, sue: 0, agi: 0, pow: 0, fl: 0, crit: 5, res: 0, pa: 6 + (h.lvl >= 100 ? 1 : 0), pm: 3, ran: 0, ini: h.lvl, cur: 0, esc: 0, mcrit: 1.4, ame: 1, inv: 2, rec: 0, reci: 0, comp: 0, chis: 0 }; // comp: puntos que suma a cada paso del ritmo; chis: lo que ganan sus reacciones, en tanto por uno
   for (const k in h.base) s[k] += h.base[k];
   const cnt = {}, e = sendaDe(h), r = e ? ROL[e.rol] : SIN_ROL, cerca = e && e.cerca; // quien pega cuerpo a cuerpo sin ser tanque aguanta un poco más
   const add = o => { for (const k in o) s[k] = (s[k] || 0) + o[k]; };
@@ -63,11 +63,11 @@ const heroSpells = h => {
 };
 let UID = 1;
 const mkUnit = o => ({ id: UID++, x: 0, y: 0, st: { fue: 0, int: 0, sue: 0, agi: 0 }, pow: 0, fl: 0, crit: 5, mcrit: 1.4, ran: 0, res: { t: 0, f: 0, a: 0, v: 0 }, buffs: [], cds: {}, uses: {}, hechos: [], racha: [], dead: false, ini: 0, s: 1, el: 't',
-  rec: 0, recMax: 0, hk: {}, mem: {}, rol: null, dan: 1, cur: 1, esc: 1, ame: 1, pla: 0, maxInv: 2, log: { dano: 0, cura: 0, escudo: 0, recibido: 0, mata: 0, reac: 0 }, v: { x: -99, y: 0, hp: 1, a: 0, hit: 0, jump: 0 }, ...o });
+  rec: 0, recMax: 0, hk: {}, mem: {}, rol: null, dan: 1, cur: 1, esc: 1, ame: 1, comp: 0, chis: 0, pla: 0, maxInv: 2, log: { dano: 0, cura: 0, escudo: 0, recibido: 0, mata: 0, reac: 0 }, v: { x: -99, y: 0, hp: 1, a: 0, hit: 0, jump: 0 }, ...o });
 function heroUnit(h) {
   const s = heroStats(h), c = CLS[h.cls], e = sendaDe(h), r = e ? ROL[e.rol] : SIN_ROL;
   return mkUnit({ name: h.name, hero: h, cls: h.cls, esp: e && e.id, rol: e && e.rol, el: e ? e.el : c.els[0], elc: e && e.elc || 'f', side: 0, lvl: h.lvl, hp: s.hp, mhp: s.hp, mpa: s.pa, mpm: s.pm, st: { fue: s.fue, int: s.int, sue: s.sue, agi: s.agi }, pow: s.pow, fl: s.fl, crit: s.crit, mcrit: s.mcrit, ran: s.ran,
-    res: { t: s.res, f: s.res, a: s.res, v: s.res }, ini: s.ini, du: 2.4 + h.lvl * .048, dan: r.dan, cur: r.cur * (1 + s.cur / 100), esc: r.esc * (1 + s.esc / 100), ame: s.ame, pla: r.pla || 0, maxInv: s.inv, rec: c.rec ? (c.rec.ini || 0) + s.reci : 0, recMax: c.rec ? c.rec.max + s.rec : 0, hk: ganchos(partesDe(h)), spells: heroSpells(h) });
+    res: { t: s.res, f: s.res, a: s.res, v: s.res }, ini: s.ini, du: 2.4 + h.lvl * .048, dan: r.dan, cur: r.cur * (1 + s.cur / 100), esc: r.esc * (1 + s.esc / 100), ame: s.ame, pla: r.pla || 0, maxInv: s.inv, rec: c.rec ? (c.rec.ini || 0) + s.reci : 0, recMax: c.rec ? c.rec.max + s.rec : 0, comp: s.comp, chis: s.chis, hk: ganchos(partesDe(h)), spells: heroSpells(h) });
 }
 // Un héroe sin compañeros no debe eternizarse por haber elegido curar o aguantar: a solas pega algo más.
 const SOLO = { sanador: 1.45, tanque: 1.15, apoyo: 1.15 };
@@ -75,17 +75,17 @@ const tropa = hs => { const us = hs.map(heroUnit); if (us.length === 1) { us[0].
 // Curvas pensadas a partir de lo que pega y aguanta un héroe equipado a su nivel.
 const expDmg = l => (6 + l / 45) * (2.4 + .048 * l) * (1 + .05 * l);
 const expHp = l => 58 + 5.5 * l + (l < 6 ? 0 : 5.2 * l);
-const MOB_HP = 2.1, MOB_DU = 40;
+const MOB_HP = 2.1, MOB_DU = 40, aguante = l => 1 + .27 * Math.min(1, l / 50); // aguante: el ritmo y las reacciones suman daño según se aprenden poderes, y los monstruos lo compensan con vida
 const early = l => Math.min(1, .6 + l * .02);
 // Ajuste fino, medido con las 30 sendas jugadas por la IA (tests/curva.js): los grupos se ganan casi siempre a solas; los jefes, unas nueve de cada diez veces en trío.
-const DUREZA = [1.16, 1.23, 1.28, 1.34, 1.34, 1.48, 1.39, 1.42, 1.5, 1.45], JEFE = [1.6, 1.5, 1.76, 1.6, 1.71, 2.21, 2.24, 1.28, 2.22, 1.6], JEFE_N = [.62, .82, 1, 1.05], JEFE_SOLO = { 2: .94, 4: .87 }; // JEFE_SOLO: aquellos cuya mecánica pesa más a quien va sin compañía
+const DUREZA = [1.16, 1.23, 1.28, 1.34, 1.34, 1.48, 1.39, 1.42, 1.5, 1.45], JEFE = [1.6, 1.5, 1.76, 1.6, 1.71, 2.21, 2.24, 1.28, 2.22, 1.6], JEFE_N = [.62, .86, 1.08, 1.13], JEFE_SOLO = { 2: .94, 4: .87 }; // JEFE_SOLO: aquellos cuya mecánica pesa más a quien va sin compañía
 const dureza = l => { const p = Math.max(0, Math.min(9, (l - 10) / 20)), i = Math.min(8, p | 0); return DUREZA[i] + (DUREZA[i + 1] - DUREZA[i]) * (p - i); };
 // Ventajas entre elementos: cuenta el del golpe contra el de quien lo recibe (la senda del héroe, el del monstruo o el de quien lo ha invocado)
 const RUEDA = { mas: 1.25, menos: .8 }, eficacia = (e, el) => !ELS[e] || !ELS[el] ? 1 : ELS[el].op === e ? RUEDA.mas : ELS[e].op === el ? RUEDA.menos : 1, venceA = e => Object.keys(ELS).find(k => ELS[k].op === e);
 function mobUnit(r, i, lvl, k = dureza(lvl)) {
   const boss = i === 'b', R = REGIONS[r], m = boss ? R.b : R.m[i], el = boss ? m[4] : m[5];
   const o = boss ? { hp: 4.2, du: 1.15, pa: 8, pm: 4, agi: 1.5, res: 8 } : ROLES[m[4]];
-  const hp = Math.round(expDmg(lvl) * MOB_HP * o.hp * early(lvl) * k), res = {};
+  const hp = Math.round(expDmg(lvl) * MOB_HP * aguante(lvl) * o.hp * early(lvl) * k), res = {};
   for (const e in ELS) res[e] = o.res || 0;
   return mkUnit({ name: m[0], mob: r + '_' + i, art: m[1], c: [m[2], m[3]], boss, side: 1, lvl, el, hp, mhp: hp, mpa: o.pa, mpm: o.pm, res, st: { fue: 0, int: 0, sue: 0, agi: Math.round(lvl * 1.5 * o.agi) }, crit: 5, ini: lvl * 3 + (o.agi * lvl | 0), du: expHp(lvl) / MOB_DU * o.du * early(lvl) * k, spells: boss ? m[6] : o.sp(el), s: boss ? 1.6 : 1, mobflag: 1, role: boss ? 'boss' : m[4], hk: boss ? ganchos([MECANICAS[r]]) : {} }); // lo propio de cada jefe está en jefes.js
 }

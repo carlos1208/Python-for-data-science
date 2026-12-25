@@ -82,6 +82,6 @@ function partesDe(h) { // todo lo que puede llevar ganchos: pasiva de clase, sen
   const c = CLS[h.cls], e = sendaDe(h), l = [c.pas];
   if (e) { l.push(e.pas); if (h.lvl >= LV_CUMBRE && e.cum) l.push(e.cum); }
   for (const t of talentosDe(h)) if (t.abierto && t.ops[t.sel]) l.push(t.ops[t.sel]);
-  return l.filter(Boolean);
+  return l.concat(poderesDe(h)).filter(Boolean); // y los poderes de los objetos únicos que lleve (obras.js)
 }
 const fijaEl = (o, el) => Array.isArray(o) ? o.map(q => fijaEl(q, el)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === '*' ? el : fijaEl(v, el)])) : o;

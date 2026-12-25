@@ -2,7 +2,7 @@
 // No hay servidor del juego: cada aparato monta el mismo combate con la misma semilla y juega la misma lista de órdenes, el guion, así que todos ven lo mismo.
 // Quien tiene el turno propone sus órdenes; el anfitrión las comprueba, las añade al guion y lo reparte. Si se va, sigue otra persona con el mismo guion.
 // Lo que se publica es siempre el estado completo («esto es lo que hay»), nunca la novedad: si algo se pierde, lo siguiente lo arregla, y quien vuelve se pone al día solo.
-const VIVO = { ver: 2, turno: 60, coloca: 45, espera: 100, cierre: 45, fuera: 5, mudo: 16, pulso: 5, abandono: 90, pasmo: 8, tope: 1800, gente: { maz: 4, due: 2 } }; // tope: letras de guion que se publican; lo demás, en segundos
+const VIVO = { ver: 3, turno: 60, coloca: 45, espera: 100, cierre: 45, fuera: 5, mudo: 16, pulso: 5, abandono: 90, pasmo: 8, tope: 1800, gente: { maz: 4, due: 2 } }; // tope: letras de guion que se publican; lo demás, en segundos
 const NIVELES_DUELO = [0, 20, 60, 120, 200], CIFRAS = '0123456789abcdefghijklmnopqrstuvwxyz', CARACT = ['vit', 'sab', 'fue', 'int', 'sue', 'agi'];
 
 // ---- Órdenes: tres letras cada una. «...» pasa el turno, «M» y una casilla mueve, el número del hechizo y una casilla lanza, «R» y un asiento lo retira del combate ----
@@ -35,7 +35,7 @@ const aCarta = h => { const m = cartaMascota(h), c = (k, d) => aColor(h[k], d).s
 const costePuntos = b => CARACT.reduce((a, k) => a + (k === 'vit' || k === 'sab' ? b[k] : b[k] + Math.max(0, b[k] - 200) + Math.max(0, b[k] - 400)), 0);
 function deCarta(s) {
   const p = String(s).split('|'), c = (p.length === 8 || p.length === 9 && ES_ASPECTO.test(p[8]) || p.length === 10 && (!p[8] || ES_ASPECTO.test(p[8])) && ES_MASCOTA.test(p[9])) && CLASSES[CIFRAS.indexOf(p[1])]; if (!c || p[1].length !== 1) return null; const eq = {}, b = p[4].split('.'), col = i => '#' + p[7].slice(i, i + 6);
-  Object.keys(SLOTS).forEach((k, i) => { const q = p[6].slice(i * 3, i * 3 + 3); if (/^[0-9a-k][tfavx][0-3]$/.test(q)) eq[k] = { t: CIFRAS.indexOf(q[0]), s: k, e: q[1], q: +q[2] }; });
+  Object.keys(SLOTS).forEach((k, i) => { const q = p[6].slice(i * 3, i * 3 + 3); if ((/^[0-9a-k][tfavx][0-3]$/.test(q) || /^[1-9a-k][tfavx]4$/.test(q))) eq[k] = { t: CIFRAS.indexOf(q[0]), s: k, e: q[1], q: +q[2] }; });
   const h = validaHeroe({ name: limpiaNombre(p[0]), cls: c.id, lvl: p[2], esp: p[3], base: Object.fromEntries(CARACT.map((k, i) => [k, b[i]])), tal: [...p[5]].map(x => x === '-' ? null : +x), eq, col: col(0), hair: col(6), skin: col(12) });
   for (const k in h.eq) if (TIERS[h.eq[k].t] > h.lvl) delete h.eq[k]; if (costePuntos(h.base) > (h.lvl - 1) * 5) { reiniciaPuntos(h); autoStats(h); } h.xp = h.pts = 0; h.asp = p[8] || ''; h.masc = leeMascota(p[9] || ''); return h;
 }
@@ -48,7 +48,7 @@ const nivelMesa = m => m.k === 'maz' ? [regHi(m.r) - 2, regHi(m.r)] : m.l ? [m.l
 
 // ---- Combate: sale entero de la mesa m (qué se juega) y de la partida x (semilla, héroes y sitios) ----
 const DUELO = { duelo: 1, desde: 8, final: 22, kc: .75 }, ALIVIO = l => .86 - l * .0008; // un duelo empieza a cansar antes que un combate contra monstruos
-const VENTAJA = { guardian: .78, templario: 1.03, campeon: .78, artificiera: 1.11, vigia: 1.57, asesino: .66, ponzonero: .78, danzante: .91, incendiario: 1.25, magma: .92, fenix: 1.37, floracion: 1.59, zarzal: .94, marchitar: 1.16, alfa: .97, manada: .91, chaman: 1.14, paradoja: .96, relojero: 1.35, restaurador: 1.56, berserker: .84, carmesi: .99, hemomante: .97, fullero: .92, farolero: .82, crupier: 1.61, glifomante: 1.41, custodio: 1.48, escriba: 1.82 }; // uno contra uno: ajuste del daño de cada senda para que todas tengan opciones (medido con la IA, tests/duelos.js)
+const VENTAJA = { guardian: .87, templario: 1.04, campeon: .74, artificiera: 1.20, vigia: 1.64, asesino: .63, ponzonero: .76, danzante: .94, incendiario: 1.28, magma: 1.01, fenix: 1.34, floracion: 1.63, zarzal: .97, marchitar: 1.14, alfa: .88, manada: .96, chaman: .92, paradoja: .94, relojero: 1.32, restaurador: 1.49, berserker: .82, carmesi: .97, hemomante: 1.00, fullero: .90, farolero: .87, crupier: 1.62, glifomante: 1.45, custodio: 1.52, escriba: 1.82 }; // uno contra uno: ajuste del daño de cada senda para que todas tengan opciones (medido con la IA, tests/duelos.js)
 const tableroMesa = (m, x) => m.k === 'maz' ? [0, 0, x.q] : [...[[0, 2], [2, 2], [0, 0], [2, 1], [1, 2], [0, 1]][x.s % 6], 0]; // mapa: mx, my y sala. La arena tiene sus propias pistas (arena.js)
 function montaCombate(m, x) {
   const azar = rng32(x.s), [mx, my, q] = tableroMesa(m, x); let n = 0; const tira = () => { n++; return azar(); };

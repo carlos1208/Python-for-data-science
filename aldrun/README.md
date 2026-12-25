@@ -10,9 +10,11 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Ventajas entre elementos**: agua vence a fuego, fuego a tierra, tierra a aire y aire a agua. Un golpe al elemento que vences hace un 25 % más de daño, y al que te vence, un 20 % menos. Cuenta el elemento del monstruo o el de la senda del héroe. Quien lucha en solitario sufre solo la mitad de cada desventaja.
 - **Historia en diez capítulos**, uno por región: personajes con los que hablar, respuestas que se recuerdan, pistas que buscar, combates con objetivo y un final que depende de lo que se elija. Cada jefe tiene su porqué.
 - **20 mascotas** que nacen de huevos, crecen, siguen a su dueño por el mapa y le ayudan en combate, con cuatro pelajes cada una.
-- **5 oficios**: minería, tala y herboristería para recoger materiales por el mapa, artesanía para fabricar equipo de la calidad que se elija y cocina para el grupo y las mascotas. Los vecinos hacen pedidos.
+- **9 oficios**: cuatro recogen materiales por el mapa (minería, tala, herboristería y arqueología), tres fabrican equipo (herrería, joyería y sastrería) y dos preparan lo que se come y se bebe (cocina y alquimia). Los vecinos hacen pedidos.
+- **160 objetos únicos**, con nombre y poder propios, que son lo mejor del juego y solo salen de los talleres.
+- **Ritmo y reacciones**: encadenar poderes distintos en el turno pega cada vez más, y juntar dos elementos sobre el mismo enemigo provoca una reacción.
 - **Mercado entre jugadores**: cada persona tiene su puesto y vende materiales, equipo y comida a las demás, siempre con el oro del juego. También compran y venden mercaderes de paso, y con `index.html` suelto son los únicos.
-- **56 logros** con 148 grados, puntos, cofres y títulos.
+- **62 logros** con 165 grados, puntos, cofres y títulos.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
 - **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos con 1, 2 o 3 héroes por bando. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
 - **Arena**: combates contra los grupos de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
@@ -118,13 +120,28 @@ Cada héroe lleva una. Crece con las victorias, la comida (los materiales de los
 
 ## Oficios
 
-Se abren con **Oficios** en el menú (tecla `F`). En cada mapa hay cuatro yacimientos (dos en la entrada de la mazmorra): vetas, troncos y plantas propios de la región. Se tocan, el grupo va hasta allí y los recoge; vuelven a brotar a las cuatro victorias. Cada oficio sube hasta el nivel 50.
+Se abren con **Oficios** en el menú (tecla `F`). En cada mapa hay cinco yacimientos (tres en la entrada de la mazmorra): vetas, troncos, plantas y una excavación propios de la región. Se tocan, el grupo va hasta allí y los recoge; vuelven a brotar a las cuatro victorias. Cada oficio sube hasta el nivel 50.
 
-- **Taller**: fabrica piezas raras, épicas o legendarias. Cuesta más que la forja, pero la calidad se elige.
+- **Talleres**: la herrería hace armas y cascos; la joyería, amuletos, anillos y reliquias; la sastrería, capas, cinturones y botas. Se elige la calidad, desde raro hasta único.
+- **Objetos únicos**: uno por hueco en cada conjunto, desde el de nivel 10. Tienen un 10 % más de características que uno legendario y un poder que no da ninguna otra cosa. No salen de la tienda, la forja ni el botín. Piden vestigios de arqueología y dos niveles de oficio por cada conjunto: con el oficio al 40 se hacen los de nivel 200. Se pueden vender a otras personas en el mercado.
+- **Botica**: seis elixires que hacen más fuerte al grupo durante cuatro victorias. Se lleva uno a la vez, además de una comida, y no valen en compañía ni en la arena.
 - **Cocina**: golosinas para las mascotas y cinco platos para el grupo. Un plato dura unas cuantas victorias y da más experiencia, oro o materiales, o cuida del nido. No cambia ninguna regla del combate.
 - **Pedidos**: tres encargos de los vecinos, que cambian cada ocho victorias.
 
-`oficios.js` son las reglas, sin pantalla; `cosecha.js`, los yacimientos en el mapa; y `taller.js`, la ventana.
+Las partidas en las que ya se había aprendido artesanía conservan ese nivel en los tres talleres.
+
+`oficios.js` son las reglas, sin pantalla; `obras.js`, los objetos únicos y sus poderes; `cosecha.js`, los yacimientos en el mapa; y `taller.js`, la ventana.
+
+## Saber a quién le sirve una pieza
+
+En la tienda, la vitrina, la forja, los talleres, el mercado entre jugadores y el botín, cada pieza lleva debajo la cara de los tres héroes con lo que ganarían o perderían al ponérsela: en verde, quien mejora; en rojo, quien sale perdiendo; en gris, quien no tiene nivel. La cuenta mira la senda de cada uno y también los conjuntos que se completan o se rompen. En la bolsa, la cara de quien gana sale en la esquina de la casilla, y la flecha verde deja a la vista solo lo que mejora a alguien. Al comprar o fabricar algo que sirve, se puede poner sin salir de la ventana. Vender de golpe nunca se lleva lo que le mejora el equipo a alguien.
+
+## Ritmo y reacciones
+
+- **Ritmo**: cada poder distinto que se encadena en el mismo turno suma un 10 % a lo que hace el siguiente, hasta un 40 %. Repetir uno corta la racha.
+- **Reacciones**: un golpe deja en el enemigo la huella de su elemento, y otro golpe de un elemento distinto la hace reaccionar. Da igual quién dé cada uno, así que un grupo con varios elementos reacciona más. En la ventana **Grupo** están las que puede hacer el tuyo.
+
+`combos.js` son las reglas y `chispazos.js`, cómo se ven.
 
 ## Mercado entre jugadores
 
@@ -162,6 +179,8 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 | `trama.js`, `dialogo.js` | La historia en el mapa, la ventana de misiones y logros, y las conversaciones |
 | `logros.js` | Logros, puntos, cofres y títulos |
 | `mascotas.js`, `crias.js`, `nido.js` | Mascotas: reglas, figuras y ventana |
+| `combos.js`, `chispazos.js` | Ritmo y reacciones entre elementos: reglas, y cómo se ven |
+| `obras.js` | Objetos únicos: nombres y poderes |
 | `oficios.js`, `cosecha.js`, `taller.js` | Oficios: reglas, yacimientos del mapa y ventana |
 | `mercado.js`, `feria.js` | Mercado entre jugadores: reglas, y ventana con los datos compartidos |
 | `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
@@ -183,6 +202,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/clase.js <clase>`: formato, textos y equilibrio de las tres sendas de una clase.
 - `node tests/balance.js [todo|solo|trio|duelo|bando] [tamaño] [semilla] [procesos] [clase:senda,…]`: equilibrio entre las 30 sendas con combates de verdad: en solitario por toda la campaña, en trío contra los jefes, en duelo y tres contra tres. Señala las que se salen de lo previsto: en solitario tienen que ganar el 85 %; en trío, quedar a menos de 12 puntos de la media de su puesto, y entre personas, ganar entre uno y dos de cada tres. Tarda un par de minutos; con `todo 1` hay pocos combates por nivel, así que ante una duda hay que repetir con `2` o `3`.
 - `node tests/variedad.js [nivel] [combates] [clase]`: que el modo automático no viva de los mismos hechizos: cuánto pesan los tres más usados de cada senda, cuántas veces repite y si alguna cura se pierde.
+- `node tests/combos.js [nivel] [combates por trío] [tríos] [detalle]`: que el modo automático juegue los combos: cuánto ritmo encadena, cuántas reacciones provoca frente a una IA que no sabe de ellas, y si los hechizos que piden un estado o un recurso se lanzan cuando toca.
 - `node tests/ensayo.js [combates] [semilla]`: que pensar no cambie nada. La IA ensaya turnos en una copia del combate; si algo se filtrara al de verdad, dos pantallas de la misma mesa dejarían de ver lo mismo.
 - `node tests/barra.js [carpeta de capturas]`: la barra con todos los hechizos en móvil, tumbado y pantalla grande: que quepan, que las hojas se pasen con el dedo y que cada tecla elija el suyo. Necesita Playwright.
 - `node tests/sim.js`: combates simulados por toda la progresión.
@@ -191,8 +211,9 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/logros.js`: contadores, grados, premios y cofres; los de los jefes se consiguen, pero no solos.
 - `node tests/mascotas.js`: huevos, crecimiento, comida, guardado y los quince trucos en combate.
 - `node tests/nido.js [pc|movil|tumbado|todo] [carpeta de capturas]`: la ventana de mascotas tocándola de verdad, del primer huevo a la colección completa. Necesita Playwright.
-- `node tests/oficios.js`: niveles, yacimientos, taller, cocina, comidas, pedidos y partidas de antes.
-- `node tests/taller.js [movil|pc|tumbado] [regiones: 0,4,8] [carpeta de capturas]`: los oficios tocándolos de verdad: recoger, fabricar, cocinar, comer y entregar. Necesita Playwright.
+- `node tests/oficios.js`: niveles, yacimientos, talleres, cocina, comidas, botica, elixires, pedidos y partidas de antes.
+- `node tests/obras.js`: los 160 objetos únicos y sus poderes, que solo salgan de los talleres, y a quién dice el juego que le mejora cada pieza.
+- `node tests/taller.js [movil|pc|tumbado] [regiones: 0,4,8] [carpeta de capturas]`: los oficios tocándolos de verdad: recoger, fabricar, estrenar una pieza única, cocinar, comer, destilar, beber y entregar. Necesita Playwright.
 - `node tests/mercado.js [mercados] [semilla]`: el mercado entre jugadores con una red que falla, retrasa y corta, y juegos que se cierran a medias. No puede perderse ni duplicarse nada.
 - `node tests/feria.js [venta|invitado|corte|solo|todo] [carpeta de capturas]`: el mercado entre varias personas, cada una en su navegador, con los datos compartidos y los permisos simulados. Necesita Playwright.
 - `node tests/trama.js [movil|pc|tumbado] [capítulos: 0,1,2] [carpeta de capturas]`: la historia jugada en un navegador, con todas sus conversaciones, perdiendo un combate y cortando un diálogo a medias. Cada capítulo tarda alrededor de medio minuto. Necesita Playwright.

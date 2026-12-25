@@ -11,7 +11,7 @@ const partidaNueva = () => ({
 // ---- Validación: todo lo que venga de fuera (otra versión, la nube, un código pegado) pasa por aquí ----
 const aNum = (v, d = 0) => Number.isFinite(+v) ? +v : d, entre = (v, a, b) => Math.max(a, Math.min(b, v));
 const aColor = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? v : d;
-const okObjeto = i => i && TIERS[i.t] && SLOTS[i.s] && (i.e === 'x' || ELS[i.e]) && QUAL[i.q] ? { t: +i.t, s: i.s, e: i.e, q: +i.q } : null;
+const okObjeto = i => i && TIERS[i.t] && SLOTS[i.s] && (i.e === 'x' || ELS[i.e]) && QUAL[i.q] && (+i.q !== UNICO || +i.t) ? { t: +i.t, s: i.s, e: i.e, q: +i.q } : null; // del conjunto del Novato no hay objetos únicos
 // ---- Aspecto: lo que se ve puesto. Casco, capa, botas y arma salen de su pieza; la ropa, la estela de los poderes, el adorno de espalda y el aura, de llevar 3, 4, 6 u 8 piezas del mismo conjunto ----
 // h.ves guarda lo elegido en el vestidor: por parte, de qué conjunto es el aspecto (0, el de la clase; −1, nada; sin poner, lo que se lleve). Solo cambia lo que se ve.
 const PARTES = { casco: { n: 'Casco' }, capa: { n: 'Capa' }, ropa: { n: 'Ropa', min: 3 }, botas: { n: 'Botas' }, arma: { n: 'Arma' }, espalda: { n: 'Espalda', min: 6 }, aura: { n: 'Aura', min: 8 }, estela: { n: 'Estela', min: 4 } }, CARAS = 5;
@@ -23,7 +23,7 @@ function llevaPuesto(h) { // de qué conjunto es cada parte según el equipo
 // Diez letras: las siete partes que se visten, la cara, la calidad del arma y cómo se viste (c, armadura de su clase; p, con su color entero; d y q, lo mismo con el traje del conjunto); con estela, una más. Quien llega en una carta trae las suyas en h.asp
 const letraDe = v => 'cpdq'[(v.tono ? 1 : 0) + (v.traje ? 2 : 0)];
 function aspectoDe(h) { if (typeof h.asp === 'string') return h.asp; const v = h.ves || {}, l = llevaPuesto(h); const s = Object.keys(PARTES).map(k => { const t = v[k] ?? l[k]; return t < 0 ? 'x' : t ? t.toString(36) : '-'; }); return s.slice(0, 7).join('') + (v.cara || 0) + (h.eq && h.eq.arma ? h.eq.arma.q : 0) + letraDe(v) + (/[^x-]/.test(s[7]) ? s[7] : ''); }
-const ES_ASPECTO = /^[1-9a-kx-]{7}[0-4][0-3][cpdq][1-9a-k]?$/, leeAspecto = s => { const o = {}; Object.keys(PARTES).forEach((k, i) => { const c = s[i < 7 ? i : i + 3]; o[k] = !c || c === '-' ? 0 : c === 'x' ? -1 : parseInt(c, 36); }); return Object.assign(o, { cara: +s[7] || 0, q: +s[8] || 0, propio: s[9] === 'p' || s[9] === 'q', traje: s[9] === 'd' || s[9] === 'q' }); };
+const ES_ASPECTO = /^[1-9a-kx-]{7}[0-4][0-4][cpdq][1-9a-k]?$/, leeAspecto = s => { const o = {}; Object.keys(PARTES).forEach((k, i) => { const c = s[i < 7 ? i : i + 3]; o[k] = !c || c === '-' ? 0 : c === 'x' ? -1 : parseInt(c, 36); }); return Object.assign(o, { cara: +s[7] || 0, q: +s[8] || 0, propio: s[9] === 'p' || s[9] === 'q', traje: s[9] === 'd' || s[9] === 'q' }); };
 function apuntaAspectos(g) { // recuerda todo lo que se ha tenido alguna vez, para el vestidor; devuelve los conjuntos que acaban de abrir una parte nueva
   const nuevos = [], hs = Object.keys(SLOTS), mira = x => { if (!x || !x.t) return; const a = g.asp[x.t], b = a | 1 << hs.indexOf(x.s); if (a === b) return; g.asp[x.t] = b; for (const k in PARTES) if (PARTES[k].min && cuantasDe(a) < PARTES[k].min && cuantasDe(b) >= PARTES[k].min) nuevos.push([k, x.t]); }; g.inv.forEach(mira); for (const h of g.heroes) for (const s in h.eq) mira(h.eq[s]); return nuevos;
 }
@@ -64,17 +64,24 @@ function pesos(h) {
   w[ELS[e ? e.el : CLS[h.cls].els[0]].st] = rol === 'tanque' ? .7 : 1; if (rol === 'sanador') w[ELS[e.elc || 'f'].st] = 1;
   return w;
 }
-const valorObjeto = (it, w) => Object.entries(itemStats(it)).reduce((a, [k, v]) => a + v * (w[k] || 0), 0);
-function mejorEquipo(h) { // equipa lo mejor de la bolsa; devuelve cuántas piezas cambió
-  const w = pesos(h); let n = 0;
-  for (const s in SLOTS) {
-    let mi = -1, mv = h.eq[s] ? valorObjeto(h.eq[s], w) : 0;
-    G.inv.forEach((x, i) => { if (x.s === s && TIERS[x.t] <= h.lvl && valorObjeto(x, w) > mv) { mv = valorObjeto(x, w); mi = i; } });
-    if (mi >= 0) { const x = G.inv.splice(mi, 1)[0]; if (h.eq[s]) G.inv.push(h.eq[s]); h.eq[s] = x; n++; }
-  }
-  return n;
+const valorObjeto = (it, w) => Object.entries(itemStats(it)).reduce((a, [k, v]) => a + v * (w[k] || 0), 0) * (esUnico(it) ? 1 + VALE_PODER : 1);
+// Lo que suman los conjuntos que se llevan a medias o enteros. Cambiar una pieza puede romper uno: por eso se compara siempre el equipo completo
+const valorConjuntos = (eq, w) => { const n = {}; let v = 0; for (const s in eq) if (eq[s]) n[eq[s].t] = (n[eq[s].t] || 0) + 1; for (const t in n) { const b = setBonus(+t, n[t]); for (const k in b || {}) v += b[k] * (w[k] || 0); } return v; };
+// Lo que gana o pierde un héroe si se pone una pieza: d, en tanto por uno de lo que vale la que lleva en ese sitio (0, igual); puesta, ya la lleva; sin, no llevaba nada; lv, el nivel que le falta; rompe o une, el conjunto que cambia
+function mejoraCon(it, h, w = pesos(h)) {
+  const p = h.eq[it.s], a = p ? valorObjeto(p, w) : 0, b = valorObjeto(it, w), c0 = valorConjuntos(h.eq, w), c1 = valorConjuntos({ ...h.eq, [it.s]: it }, w), dv = p === it ? 0 : b + c1 - a - c0;
+  return { h, dv, d: p === it ? 0 : a ? dv / a : 9, puesta: p === it, sin: !p, lv: TIERS[it.t] > h.lvl ? TIERS[it.t] : 0, conj: p === it || Math.abs(c1 - c0) < .01 ? 0 : c1 - c0 };
 }
-const hayMejor = h => { const w = pesos(h); return G.inv.some(x => TIERS[x.t] <= h.lvl && valorObjeto(x, w) > (h.eq[x.s] ? valorObjeto(h.eq[x.s], w) : 0) + .01); };
+const aQuien = it => grupo().map(h => mejoraCon(it, h)), leGana = q => !q.lv && !q.puesta && q.dv > .01, sirveA = it => aQuien(it).filter(leGana).sort((a, b) => b.d - a.d);
+function planEquipo(h) { // lo mejor que puede ponerse con lo que hay en la bolsa: { eq, gana }. Busca desde lo que lleva y desde la mejor pieza suelta de cada sitio, y se queda con lo que más valga entero
+  const w = pesos(h), val = new Map(), l = {}, v = x => x ? val.get(x) ?? (val.set(x, valorObjeto(x, w)), val.get(x)) : 0, total = eq => valorConjuntos(eq, w) + Object.values(eq).reduce((a, x) => a + v(x), 0);
+  for (const x of G.inv) if (TIERS[x.t] <= h.lvl) { const k = l[x.s] ||= {}; if (!k[x.t] || v(x) > v(k[x.t])) k[x.t] = x; } // de cada sitio y conjunto, solo cuenta la mejor
+  const pule = eq => { for (let n = 0; n < 5; n++) { let toca = 0; for (const s in l) for (const x of Object.values(l[s])) if (x !== eq[s] && total({ ...eq, [s]: x }) > total(eq) + .01) { eq[s] = x; toca = 1; } if (!toca) break; } return eq; };
+  const suelto = { ...h.eq }; for (const s in l) for (const x of Object.values(l[s])) if (v(x) > v(suelto[s]) + .01) suelto[s] = x; const a = pule({ ...h.eq }), b = pule(suelto), eq = total(b) > total(a) + .01 ? b : a; return { eq, gana: total(eq) - total(h.eq) };
+}
+function ponPieza(h, x) { const i = G.inv.indexOf(x); if (i < 0 || TIERS[x.t] > h.lvl) return false; G.inv.splice(i, 1); if (h.eq[x.s]) G.inv.push(h.eq[x.s]); h.eq[x.s] = x; return true; }
+function mejorEquipo(h) { let n = 0; const { eq, gana } = planEquipo(h); if (gana > .01) for (const s in eq) if (eq[s] !== h.eq[s]) n += ponPieza(h, eq[s]); return n; } // equipa lo mejor de la bolsa; devuelve cuántas piezas cambió
+const hayMejor = h => planEquipo(h).gana > .01, sobrantes = q => G.inv.filter(i => i.q <= q && !sirveA(i).length); // sobrantes: lo que se puede vender de golpe sin perder nada que le mejore el equipo a alguien del grupo
 const reiniciaPuntos = h => { for (const k in h.base) h.base[k] = 0; h.pts = (h.lvl - 1) * 5; };
 const eligeSenda = (h, i, talentos) => { h.esp = i; h.ele = 1; if (talentos) h.tal = CLS[h.cls].esp[i].tal.slice(); };
 // De un toque: puntos, talentos y equipo según la senda elegida
@@ -126,7 +133,7 @@ function cobra(foes, { reto = false, dif = 0, hs = grupo(), junto = 0, prima = 0
   if (prima) oro += (6 + prima * 1.6) * 3; oro = Math.round(oro * (1 + reb + (com.oro || 0))); G.gold += oro; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i];
   for (const it of loot) if (G.inv.length < MAX_BOLSA) G.inv.push(it); else G.gold += Math.round(itemPrice(it) / 4);
   const filas = hs.map(h => filaXp(h, Math.min((fightXp(foes, h.lvl, heroStats(h).sab) + (prima ? mobXp(prima) * 3 : 0)) * k * (1 + (com.xp || 0)) / (1 + REPARTO * ((junto ? junto.n : hs.length) - 1)), junto ? junto.tope * xpNeed(h.lvl) : Infinity)));
-  return { oro, res, loot, filas, mas: cobraMascotas(foes, hs, dif, junto, Math.random, com.nido || 0), com: gastaComida(donde) };
+  return { oro, res, loot, filas, mas: cobraMascotas(foes, hs, dif, junto, Math.random, com.nido || 0), com: gastaComida(donde), eli: junto ? null : gastaElixir(donde) };
 }
 const vendeObjeto = i => { const v = Math.round(itemPrice(G.inv.splice(i, 1)[0]) / 4); G.gold += v; return v; };
 function forja(t, s, e) { const c = recipe(t, s); G.gold -= c.gold; for (const [k, n] of c.res) G.res[k] -= n; const r = Math.random(), it = { t, s, e, q: r < .08 ? 3 : r < .35 ? 2 : 1 }; G.inv.push(it); suma('for'); return it; }

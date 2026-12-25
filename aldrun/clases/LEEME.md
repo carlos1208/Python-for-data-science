@@ -77,6 +77,8 @@ Funciones `(f, u, c)` en pasivas, cumbres, talentos, pasivas de invocación y es
 
 **Solo devuelven un número y no pueden cambiar nada** (la IA y los textos los consultan a todas horas): `dano` +% de daño (`c.w` puede faltar, `c.fx, c.e, c.sp, c.gastado, c.zona`) · `recibe` % de daño que se ahorra (`c.src` puede faltar) · `critico` +% · `esquiva` +% · `cura` +% a lo que cura (`c.w`) · `escudo` +% · `coste` ±PA (`c.sp`) · `alcance` ±casillas (`c.sp`).
 
+`reac` salta cuando un golpe suyo provoca una reacción entre elementos (`c.w` quien la sufre, `c.d` el daño, `c.id` cuál). Las características `comp` (puntos más por cada paso del ritmo) y `chis` (reacciones más fuertes, en tanto por uno) se suman en `stats`.
+
 El daño, las curas y los escudos que nacen de un gancho son **secundarios**: usa las herramientas de abajo, que no vuelven a disparar ganchos.
 
 ## Herramientas de `f`

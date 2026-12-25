@@ -42,6 +42,6 @@ const icoUi = (k, cls) => icoHtml('comun', ...(INTERFAZ[k] || INTERFAZ.cfg), cls
 const icoHechizo = (sp, cls, el, c = '') => icoHtml(cls, sp.ico, paletaDe(sp, el), c);
 const icoEstado = id => { const e = EST[id] || {}; return icoHtml('comun', e.ico, e.c, 'est'); };
 const icoObjeto = it => icoHtml('objetos', OBJETOS[it.s][it.t / 3 | 0], it.e === 'x' ? 'ace' : it.e);
-const dibujoMat = id => { const [r, i] = id.split('_'); return MAT[i] ? ['oficios', ...MAT[i][r].slice(1)] : PLATOS[i] ? ['oficios', PLATOS[i].ico, MAT.h[r][2]] : ['objetos', ...RECURSOS[r][i === 'b' ? 4 : i]]; }; // un plato lleva el color de su planta
+const dibujoMat = id => { const [r, i] = id.split('_'); return MAT[i] ? ['oficios', ...MAT[i][r].slice(1)] : PLATOS[i] ? ['oficios', PLATOS[i].ico, MAT.h[r][2]] : ELIXIRES[i] ? ['oficios', ELIXIRES[i].ico, ELIXIRES[i].el] : ['objetos', ...RECURSOS[r][i === 'b' ? 4 : i]]; }; // un plato lleva el color de su planta
 const icoRecurso = id => icoHtml(...dibujoMat(id));
 const icoTalento = (t, fila, cls, rol) => icoHtml(cls, t.ico, fila < 5 ? FILA_TAL[fila] : PAL_ROL[rol] || 'luz');
