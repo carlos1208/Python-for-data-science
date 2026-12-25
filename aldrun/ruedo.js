@@ -125,7 +125,7 @@ function finArena(st, tabla) { // la ventana del final
 const deServidor = s => !(s.metadata && s.metadata.fromCache), mismaFicha = o => o ? JSON.stringify([o.v, o.n, o.h, o.t, o.p, o.g, o.q, o.dg, o.dq, o.s, o.l, Object.entries(o.c || {}).sort((a, b) => a[0] < b[0] ? -1 : 1)]) : '', negado = e => /invalid_argument|not_granted|not_permitted|revoked|capability/.test(e && e.code || ''), YALEIDAS = new WeakMap();
 function iniciaArena(db, user, id) {
   if (AR.db || !ID_ARENA.test(id) || esCasa(id)) return; Object.assign(AR, { yo: id, db, est: 'busca' }); const pide = (f, h) => Promise.resolve().then(f).then(h).catch(() => { }); pide(() => user.can('data.write'), v => { if (AR.puede === null && v === false) AR.puede = false; repintaArena(); }); pide(() => user.isOwner(), v => { AR.dueno = v ? 1 : 0; });
-  miraFichas(); setInterval(pulsoRelevo, 1500);
+  miraFichas(); setInterval(pulsoRelevo, 1500); protege('el mercado', () => iniciaMercado(db, id));
 }
 function miraFichas(n = 0) { AR.db.collection('arena').limit(300).onSnapshot(s => { n = 0; protege('la arena', () => llegaArena(s)); }, e => { if (!negado(e) && n < 4) return void setTimeout(() => miraFichas(n + 1), 5000 * (n + 1)); AR.est = negado(e) ? 'sin' : 'corta'; repintaArena(); }); }
 function llegaArena(s) { // las fichas de todos cada vez que cambia alguna; solo se vuelven a leer las nuevas
@@ -162,18 +162,19 @@ async function retiraFicha() { // quien deja de estar a la vista se lleva todo l
 
 // ---- Relevo. A quien entra invitado desde fuera la plataforma le deja leer lo de todos, pero no guardar nada. Su página enseña en la sala, a trozos, lo que quiere guardar; la de quien creó el juego lo comprueba y lo deja en su sitio ----
 const TROZO = 900, A_LA_VEZ = 3, TRAEN = new Map(), presencia = o => { try { Promise.resolve(EV.api.presence(o)).catch(() => { }); } catch { } }, otrosEnSala = () => EV.api.peers().filter(p => p.kind === 'viewer' && !p.sameTab);
+const trocea = q => { const s = btoa(unescape(encodeURIComponent(JSON.stringify(q)))), t = []; for (let i = 0; i < s.length; i += TROZO) t.push(s.slice(i, i + TROZO)); return { c: cifraTexto(s).toString(36), t, k: 0 }; };
 function ofrece(q, j = '', ks = []) { // q: { f: ficha, l: [[hueco, grabación]] }, { x: 1 } para retirarlo todo o null si no queda nada por guardar
-  if (!q) { AR.paq = null; callaRelevo(); return; } const s = btoa(unescape(encodeURIComponent(JSON.stringify(q)))), t = []; for (let i = 0; i < s.length; i += TROZO) t.push(s.slice(i, i + TROZO)); AR.paq = { c: cifraTexto(s).toString(36), t, k: 0, j, ks }; pulsoRelevo();
+  if (!q) { AR.paq = null; callaRelevo(); return; } AR.paq = { ...trocea(q), j, ks }; pulsoRelevo();
 }
-function callaRelevo() { if (AR.dice && EV.api) presencia({ ar: null }); AR.dice = 0; }
+function callaRelevo() { if (AR.dice && EV.api) presencia({ ar: null, me: null }); AR.dice = 0; }
 function pulsoRelevo() { // cada segundo y medio. En una mesa se calla: la presencia hace falta entera para el combate
-  if (!EV.api || !enSala()) return; const l = otrosEnSala(), q = AR.paq; if (q) { if (EV.mesa || EV.va || !l.some(p => p.presence.ad === 1 && !p.isMe)) callaRelevo(); else { AR.dice = 1; presencia({ ar: { c: q.c, n: q.t.length, k: q.k, t: q.t.slice(q.k, q.k + A_LA_VEZ) } }); q.k = q.k + A_LA_VEZ >= q.t.length ? 0 : q.k + A_LA_VEZ; } }
-  if (!AR.dueno || AR.est !== 'lista') return; const hay = l.some(p => !p.isMe) ? 1 : 0; if (hay !== AR.ad) { AR.ad = hay; presencia({ ad: hay || null }); } const mias = EV.api.peers().filter(p => p.isMe && (p.sameTab || p.presence.ad === 1)).sort((a, b) => a.peer < b.peer ? -1 : 1); if (mias[0] && !mias[0].sameTab) return; for (const p of l) if (!p.isMe && p.presence.ar) protege('el relevo', () => recoge(p.by, p.presence.ar));
+  if (!EV.api || !enSala()) return; const l = otrosEnSala(), q = MR.paq || AR.paq; if (q) { if (EV.mesa || EV.va || !l.some(p => p.presence.ad === 1 && !p.isMe)) callaRelevo(); else { AR.dice = 1; const z = { c: q.c, n: q.t.length, k: q.k, t: q.t.slice(q.k, q.k + A_LA_VEZ) }; presencia(MR.paq ? { me: z, ar: null } : { ar: z, me: null }); q.k = q.k + A_LA_VEZ >= q.t.length ? 0 : q.k + A_LA_VEZ; } }
+  if (!AR.dueno || AR.est !== 'lista') return; const hay = l.some(p => !p.isMe) ? 1 : 0; if (hay !== AR.ad) { AR.ad = hay; presencia({ ad: hay || null }); } const mias = EV.api.peers().filter(p => p.isMe && (p.sameTab || p.presence.ad === 1)).sort((a, b) => a.peer < b.peer ? -1 : 1); if (mias[0] && !mias[0].sameTab) return; for (const p of l) if (!p.isMe) for (const c of ['ar', 'me']) if (p.presence[c]) protege('el relevo', () => recoge(p.by, p.presence[c], c));
 }
-function recoge(id, a) { // junta los trozos de una persona y, cuando están todos, los guarda
-  if (typeof id !== 'string' || !ID_ARENA.test(id) || esCasa(id) || id === AR.yo || !esTexto(a.c, 8, /^\w+$/) || !esEntero(a.n, 1, 80) || !esEntero(a.k, 0, a.n - 1) || !Array.isArray(a.t) || a.t.length > A_LA_VEZ || !a.t.every(s => esTexto(s, TROZO, /^[\w+/=]+$/))) return; let m = TRAEN.get(id); if (!m && TRAEN.size > 60) return;
-  if (!m || m.c !== a.c) TRAEN.set(id, m = { c: a.c, t: Array(a.n).fill(''), hecho: 0, ult: m ? m.ult : 0 }); a.t.forEach((s, i) => { if (a.k + i < m.t.length) m.t[a.k + i] = s; }); if (m.hecho || m.t.includes('') || Date.now() - m.ult < 5000) return; m.hecho = 1; m.ult = Date.now(); const s = m.t.join(''); if (cifraTexto(s).toString(36) !== m.c) return void (m.hecho = 0);
-  let q; try { q = JSON.parse(decodeURIComponent(escape(atob(s)))); } catch { return; } guardaDe(id, q).catch(e => { if (!negado(e)) m.hecho = 0; });
+function recoge(id, a, c) { // junta los trozos de una persona y, cuando están todos, los guarda. c: ar, lo de la arena; me, lo del mercado, que lleva más prisa
+  if (typeof id !== 'string' || !ID_ARENA.test(id) || esCasa(id) || id === AR.yo || !esTexto(a.c, 8, /^\w+$/) || !esEntero(a.n, 1, 80) || !esEntero(a.k, 0, a.n - 1) || !Array.isArray(a.t) || a.t.length > A_LA_VEZ || !a.t.every(s => esTexto(s, TROZO, /^[\w+/=]+$/))) return; let m = TRAEN.get(c + id); if (!m && TRAEN.size > 120) return;
+  if (!m || m.c !== a.c) TRAEN.set(c + id, m = { c: a.c, t: Array(a.n).fill(''), hecho: 0, ult: m ? m.ult : 0 }); a.t.forEach((s, i) => { if (a.k + i < m.t.length) m.t[a.k + i] = s; }); if (m.hecho || m.t.includes('') || Date.now() - m.ult < (c === 'me' ? 500 : 5000)) return; m.hecho = 1; m.ult = Date.now(); const s = m.t.join(''); if (cifraTexto(s).toString(36) !== m.c) return void (m.hecho = 0);
+  let q; try { q = JSON.parse(decodeURIComponent(escape(atob(s)))); } catch { return; } (c === 'me' ? guardaPuestoDe : guardaDe)(id, q).catch(e => { if (!negado(e)) m.hecho = 0; });
 }
 async function guardaDe(id, q) { // se guarda solo lo que se entiende, y nunca algo más viejo que lo que ya había
   if (!q || typeof q !== 'object') return; if (q.x === 1) return borraDe(id); const f = leeFicha(id, q.f), ya = AR.fichas.find(r => r.id === id); if (!f || ya && f.s < ya.s) return; for (const g of (Array.isArray(q.l) ? q.l : []).slice(0, ARENA.guarda)) { const L = Array.isArray(g) && esEntero(g[0], 0, ARENA.guarda - 1) && leeLucha(g[1]); if (L && L.y === id) await AR.db.doc(`arena/${id}/luchas/${g[0]}`).set({ ...grabaLucha(L), v: L.v }); }

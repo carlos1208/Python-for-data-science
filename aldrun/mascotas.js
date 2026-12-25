@@ -1,7 +1,7 @@
 // Mascotas: especies, huevos, nido, crecimiento, trucos y a quién acompañan. No toca la pantalla: se prueba en Node (tests/mascotas.js).
 // G.mas = { l: { especie: { n nombre, x puntos, c pelaje que lleva, cs pelajes conseguidos (bits), t truco elegido, b raciones en la barriga, m si ya se la ha acariciado } }, hv: huevos del nido [{ e especie, c pelaje, k victorias que faltan }], n: victorias sin encontrar huevo }
 // Cada héroe lleva como mucho una (h.mas = especie). Quien llega en una carta trae la suya en h.masc. En la arena y en los duelos acompañan, pero no ayudan.
-const NIDO = { huevos: 6, calor: 3, k: [4, 7], barriga: 4 }, ETAPA = [0, 40, 140], ETAPAS = ['Cría', 'Joven', 'Adulta'], RACION = { suya: 4, otra: 2, jefe: 15 };
+const NIDO = { huevos: 6, calor: 3, k: [4, 7], barriga: 4 }, ETAPA = [0, 40, 140], ETAPAS = ['Cría', 'Joven', 'Adulta'], RACION = { suya: 4, otra: 2, jefe: 15, dulce: [12, 7] };
 const PELAJES = [{ n: 'Natural', p: 62 }, { n: 'Nevada', p: 16, c: ['#f1f6ff', '#b4cbea', '#7f9fd0'] }, { n: 'Nocturna', p: 14, c: ['#3b3568', '#8f7ae0', '#ff8ad0'] }, { n: 'Dorada', p: 8, c: ['#f6bd34', '#fff1b8', '#c9761c'] }];
 // r región, b si sale del jefe, el elemento, tr los dos trucos (el segundo, al hacerse joven). Su figura está en aspecto.js
 const MASCOTAS = {
@@ -73,9 +73,9 @@ function nuevoHuevo(e, rnd = Math.random) { // de una especie que ya se tiene (o
 const calienta = n => { let listos = 0; for (const h of masG().hv.slice(0, NIDO.calor)) if (h.k > 0 && !(h.k = Math.max(0, h.k - n))) listos++; return listos; }, huevosListos = () => G.mas ? G.mas.hv.filter(h => h.k < 1).length : 0;
 function crece(id, n) { const p = masG().l[id], a = etapaDe(p.x); p.x = Math.min(ETAPA[2], p.x + n); return etapaDe(p.x) - a; }
 // Después de cada victoria: acompañar hace crecer, el nido se calienta y puede aparecer un huevo. Devuelve lo que hay que contar
-function cobraMascotas(foes, hs, dif = 0, junto = 0, rnd = Math.random) {
+function cobraMascotas(foes, hs, dif = 0, junto = 0, rnd = Math.random, mimo = 0) { // mimo: han comido tarta de nido
   const m = masG(), jefe = foes.find(f => f.boss), o = { crecen: [], listos: 0, huevo: null, lleno: 0 }; for (const id in m.l) { m.l[id].b = Math.max(0, m.l[id].b - 1); m.l[id].m = 0; }
-  for (const h of hs) if (h.mas && m.l[h.mas] && crece(h.mas, jefe ? 3 : 1)) o.crecen.push(h.mas); o.listos = calienta(1); m.n++;
+  for (const h of hs) if (h.mas && m.l[h.mas] && crece(h.mas, (jefe ? 3 : 1) * (1 + mimo))) o.crecen.push(h.mas); o.listos = calienta(1 + mimo); m.n++;
   const r = foes.length ? +foes[0].mob.split('_')[0] : G.r, vacio = !m.hv.length && !Object.keys(m.l).length; if (junto && !regionAbierta(r)) return o; let e = null;
   if (jefe) { const q = raraDe(r); if (!m.l[q] && !enNido(q) || rnd() < .22 + .2 * dif) e = q; } if (!e && (vacio ? G.wins > 2 : rnd() < (.02 + .012 * m.n) * (m.l[comunDe(r)] || enNido(comunDe(r)) ? 1 : 2.2))) e = comunDe(r);
   if (e && faltanPelajes(e).length) { if (m.hv.length >= NIDO.huevos) o.lleno = 1; else { o.huevo = nuevoHuevo(e, rnd); if (!MASCOTAS[e].b) m.n = 0; } } return o;
@@ -85,12 +85,12 @@ function nace(i) { // abre un huevo listo: una mascota nueva, o un pelaje nuevo 
   m.l[h.e] = { n: MASCOTAS[h.e].n, x: 0, c: h.c, cs: 1 << h.c, t: 0, b: 0, m: 0 }; const libre = grupo().find(h => !h.mas); if (libre) llevaMascota(libre, h.e); return { id: h.e, c: h.c, nueva: 1, con: libre || null, sube: 0 };
 }
 // ---- Cuidados ----
-const valeRacion = (id, k) => k.endsWith('b') ? RACION.jefe : +k[0] === MASCOTAS[id].r ? RACION.suya : RACION.otra, tieneHambre = id => { const p = masG().l[id]; return p.b < NIDO.barriga && p.x < ETAPA[2]; };
+const valeRacion = (id, k) => k.endsWith('b') ? RACION.jefe : k.endsWith('d') ? RACION.dulce[+k[0] === MASCOTAS[id].r ? 0 : 1] : +k[0] === MASCOTAS[id].r ? RACION.suya : RACION.otra, tieneHambre = id => { const p = masG().l[id]; return p.b < NIDO.barriga && p.x < ETAPA[2]; };
 function daDeComer(id, k) { // gasta un material; devuelve { n puntos, sube } o null
-  if (!masG().l[id] || !tieneHambre(id) || !(G.res[k] > 0)) return null; G.res[k]--; const n = valeRacion(id, k), p = G.mas.l[id]; p.b++; suma('rac'); return { n, sube: crece(id, n) };
+  if (!masG().l[id] || !tieneHambre(id) || !(G.res[k] > 0) || !SE_COME.test(k)) return null; G.res[k]--; const n = valeRacion(id, k), p = G.mas.l[id]; p.b++; suma('rac'); return { n, sube: crece(id, n) };
 }
 function mima(id) { // la primera caricia después de cada victoria también la hace crecer
   const p = masG().l[id]; if (!p) return null; if (p.m) return { n: 0, sube: 0 }; p.m = 1; suma('mim'); return { n: p.x < ETAPA[2] ? 1 : 0, sube: crece(id, 1) };
 }
-const despensa = id => Object.keys(G.res).filter(k => G.res[k] > 0).sort((a, b) => valeRacion(id, b) % RACION.jefe - valeRacion(id, a) % RACION.jefe || G.res[b] - G.res[a]); // los trofeos de jefe, al final: sirven para mejorar equipo
+const SE_COME = /_[0-3bhd]$/, despensa = id => Object.keys(G.res).filter(k => G.res[k] > 0 && SE_COME.test(k)).sort((a, b) => valeRacion(id, b) % RACION.jefe - valeRacion(id, a) % RACION.jefe || G.res[b] - G.res[a]); // golosinas, lo que sueltan los monstruos y plantas; los trofeos de jefe, al final: sirven para mejorar equipo
 const cuantasMascotas = () => G.mas ? Object.keys(G.mas.l).length : 0, adultas = () => G.mas ? Object.values(G.mas.l).filter(p => p.x >= ETAPA[2]).length : 0, pelajes = () => G.mas ? Object.values(G.mas.l).reduce((a, p) => a + cuantasDe(p.cs), 0) : 0;

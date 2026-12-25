@@ -42,10 +42,10 @@ function validaPartida(o) {
   g.heroes = o.heroes.filter(h => h && CLS[h.cls]).slice(0, MAX_HEROES).map(validaHeroe); if (!g.heroes.length) return null;
   g.party = [...new Set((o.party || []).filter(i => g.heroes[i]))].slice(0, 3); if (!g.party.length) g.party = [0];
   g.inv = (o.inv || []).map(okObjeto).filter(Boolean).slice(0, MAX_BOLSA);
-  const cuenta = v => Math.max(0, aNum(v) | 0); copia(o.res, g.res, /^\d_[0-3b]$/, cuenta); copia(o.kills, g.kills, /^\d_[0-3b]$/, cuenta); copia(o.claimed, g.claimed, /^\d_\d$/, () => 1); copia(o.visto, g.visto, /^[a-z0-9_]{1,16}$/, () => 1); copia(o.maz, g.maz, /^\d$/, v => entre(cuenta(v), 0, 3));
+  const cuenta = v => Math.max(0, aNum(v) | 0); copia(o.res, g.res, ES_MAT, cuenta); copia(o.kills, g.kills, /^\d_[0-3b]$/, cuenta); copia(o.claimed, g.claimed, /^\d_\d$/, () => 1); copia(o.visto, g.visto, /^[a-z0-9_]{1,16}$/, () => 1); copia(o.maz, g.maz, /^\d$/, v => entre(cuenta(v), 0, 3));
   if (o.vit && Array.isArray(o.vit.c) && Array.isArray(o.vit.g)) { const v = o.vit.g.map(okObjeto); if (v.length === 4 && v.every(Boolean)) g.vit = { k: cuenta(o.vit.k), g: v, c: [0, 1, 2, 3].filter(i => o.vit.c.includes(i)) }; }
   if (o.due) { const a = cuenta(o.due.g), b = cuenta(o.due.p); if (a + b) g.due = { g: a, p: b }; } if (Array.isArray(o.co)) { const l = o.co.filter(Number.isInteger).slice(-8); if (l.length) g.co = l; } // duelos ganados y perdidos, y últimos combates en compañía ya cobrados
-  g.asp = TIERS.map((_, i) => cuenta(o.asp && o.asp[i]) & 255); if (o.ar) { const a = validaArena(o.ar, g.heroes.length); if (a) g.ar = a; } if (o.hist) { const h = validaHist(o.hist); if (h) g.hist = h; } if (o.lg) { const l = validaLg(o.lg); if (l) g.lg = l; } { const m = validaMas(o.mas, g.heroes); if (m) g.mas = m; else for (const h of g.heroes) delete h.mas; }
+  g.asp = TIERS.map((_, i) => cuenta(o.asp && o.asp[i]) & 255); if (o.ar) { const a = validaArena(o.ar, g.heroes.length); if (a) g.ar = a; } if (o.hist) { const h = validaHist(o.hist); if (h) g.hist = h; } if (o.lg) { const l = validaLg(o.lg); if (l) g.lg = l; } { const m = validaMas(o.mas, g.heroes); if (m) g.mas = m; else for (const h of g.heroes) delete h.mas; } if (o.ofi) { const a = validaOfi(o.ofi); if (a) g.ofi = a; } if (o.merc) { const m = validaMerc(o.merc); if (m) g.merc = m; }
   g.gold = cuenta(o.gold); g.ts = aNum(o.ts); g.wins = cuenta(o.wins); g.r = entre(aNum(o.r) | 0, 0, 9); g.mx = entre(aNum(o.mx, 1) | 0, 0, 2); g.my = entre(aNum(o.my, 1) | 0, 0, 2); g.x = aNum(o.x, 8) | 0; g.y = aNum(o.y, 10) | 0;
   g.opt = { snd: op.snd === 0 ? 0 : 1, mus: op.mus === 0 ? 0 : 1, spd: entre(aNum(op.spd, 1) | 0, 1, 3), gfx: entre(aNum(op.gfx) | 0, 0, 3), log: op.log === 0 ? 0 : 1 };
   return g;
@@ -116,16 +116,16 @@ function cumpleReto(id, f, hs) { const tot = hs.reduce((a, u) => a + u.hp, 0) / 
 function cobra(foes, { reto = false, dif = 0, hs = grupo(), junto = 0, prima = 0 } = {}) { // apunta el botín en la partida y cuenta qué ha pasado
   // prima: nivel de lo que paga la historia aparte, aunque el objetivo no fuera vencer a nadie
   // junto: combate en compañía, { n: héroes que han luchado entre todos, tope: niveles que puede subir de golpe cada uno }. Quien acompaña a gente de más nivel cobra según el suyo, y la victoria solo cuenta en regiones que ya puede pisar
-  const D = DIFICULTAD[dif], k = (reto ? RETO_PREMIO : 1) * (dif ? D.x : 1), res = {}, loot = [], techo = junto ? nivelMax() + 5 : MAXLV; let oro = 0; G.wins++; const reb = hs.map(mascotaDe).filter(m => m && m.tr === 'rebusca').reduce((a, m) => Math.max(a, TRUCOS.rebusca.k[m.et]), 0) / 100; // solo cuenta quien mejor rebusca
+  const D = DIFICULTAD[dif], k = (reto ? RETO_PREMIO : 1) * (dif ? D.x : 1), res = {}, loot = [], techo = junto ? nivelMax() + 5 : MAXLV; let oro = 0; G.wins++; const reb = hs.map(mascotaDe).filter(m => m && m.tr === 'rebusca').reduce((a, m) => Math.max(a, TRUCOS.rebusca.k[m.et]), 0) / 100, donde = Math.max(...foes.map(m => +m.mob.split('_')[0])), com = comidaEn(donde); // solo cuenta quien mejor rebusca
   for (const m of foes) {
     const r = +m.mob.split('_')[0], l = Math.min(m.lvl, techo), cuenta = !junto || regionAbierta(r); if (cuenta) G.kills[m.mob] = (G.kills[m.mob] || 0) + 1; oro += (6 + l * 1.6) * (m.boss ? 6 : 1) * k;
-    const n = m.boss ? 2 + dif : (Math.random() < .75) + (Math.random() < .2) + (reb && Math.random() < reb ? 1 : 0); if (n) res[m.mob] = (res[m.mob] || 0) + n;
+    const n = m.boss ? 2 + dif : (Math.random() < .75) + (Math.random() < .2) + (reb && Math.random() < reb ? 1 : 0) + (com.mat && Math.random() < com.mat ? 1 : 0); if (n) res[m.mob] = (res[m.mob] || 0) + n;
     if (m.boss) { for (const q of D.q) loot.push(rollItem(l, Math.random, q)); if (cuenta) G.maz[r] = Math.max(G.maz[r] || 0, dif + 1); } else if (Math.random() < .13 * k) loot.push(rollItem(l, Math.random));
   }
-  if (prima) oro += (6 + prima * 1.6) * 3; oro = Math.round(oro * (1 + reb)); G.gold += oro; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i];
+  if (prima) oro += (6 + prima * 1.6) * 3; oro = Math.round(oro * (1 + reb + (com.oro || 0))); G.gold += oro; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i];
   for (const it of loot) if (G.inv.length < MAX_BOLSA) G.inv.push(it); else G.gold += Math.round(itemPrice(it) / 4);
-  const filas = hs.map(h => filaXp(h, Math.min((fightXp(foes, h.lvl, heroStats(h).sab) + (prima ? mobXp(prima) * 3 : 0)) * k / (1 + REPARTO * ((junto ? junto.n : hs.length) - 1)), junto ? junto.tope * xpNeed(h.lvl) : Infinity)));
-  return { oro, res, loot, filas, mas: cobraMascotas(foes, hs, dif, junto) };
+  const filas = hs.map(h => filaXp(h, Math.min((fightXp(foes, h.lvl, heroStats(h).sab) + (prima ? mobXp(prima) * 3 : 0)) * k * (1 + (com.xp || 0)) / (1 + REPARTO * ((junto ? junto.n : hs.length) - 1)), junto ? junto.tope * xpNeed(h.lvl) : Infinity)));
+  return { oro, res, loot, filas, mas: cobraMascotas(foes, hs, dif, junto, Math.random, com.nido || 0), com: gastaComida(donde) };
 }
 const vendeObjeto = i => { const v = Math.round(itemPrice(G.inv.splice(i, 1)[0]) / 4); G.gold += v; return v; };
 function forja(t, s, e) { const c = recipe(t, s); G.gold -= c.gold; for (const [k, n] of c.res) G.res[k] -= n; const r = Math.random(), it = { t, s, e, q: r < .08 ? 3 : r < .35 ? 2 : 1 }; G.inv.push(it); suma('for'); return it; }

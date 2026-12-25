@@ -2,7 +2,7 @@
 // G.lg = { c: cuentas que no salen de otro sitio, v: grados conseguidos, g: grados cobrados, k: cofres abiertos, t: logro cuyo título se lleva }. Un grado conseguido no se pierde aunque la cuenta baje.
 const lgNuevo = () => ({ c: {}, v: {}, g: {}, k: 0, t: '' }), lg = () => G.lg || (G.lg = lgNuevo()), cta = k => (G.lg && G.lg.c[k]) || 0;
 const suma = (k, n = 1) => { const c = lg().c; c[k] = (c[k] || 0) + n; }, tope = (k, v) => { const c = lg().c; if (v > (c[k] || 0)) c[k] = Math.round(v); }, marcaBit = (k, i) => { const c = lg().c; c[k] = (c[k] || 0) | 1 << i; };
-const RAMAS_LOGRO = [['historia', 'Historia', 'quests'], ['combate', 'Combate', 'duelo'], ['jefes', 'Jefes', 'mazmorra'], ['mundo', 'Mundo', 'map'], ['equipo', 'Equipo', 'inv'], ['grupo', 'Grupo', 'team'], ['mascotas', 'Mascotas', 'mas'], ['otros', 'Con otros', 'sala']];
+const RAMAS_LOGRO = [['historia', 'Historia', 'quests'], ['combate', 'Combate', 'duelo'], ['jefes', 'Jefes', 'mazmorra'], ['mundo', 'Mundo', 'map'], ['equipo', 'Equipo', 'inv'], ['grupo', 'Grupo', 'team'], ['mascotas', 'Mascotas', 'mas'], ['oficios', 'Oficios', 'oficios'], ['otros', 'Otros', 'sala']];
 const PUNTOS = [5, 10, 20, 40], sumaDe = (o, f = v => v) => Object.values(o).reduce((a, v) => a + f(v), 0), especies = () => Object.keys(G.kills).filter(k => !k.endsWith('b') && G.kills[k]).length, jefesA = d => Object.values(G.maz).filter(v => v > d).length;
 // id: [rama, nombre, qué hay que hacer ({g} es la cifra), grados, por dónde va, título al completarlo, puntos]
 const LOGROS = Object.entries({
@@ -50,6 +50,14 @@ const LOGROS = Object.entries({
   p_pel: ['mascotas', 'De todos los colores', 'Consigue {g} pelajes', [5, 20, 50], () => pelajes(), 'De todos los colores'],
   p_rac: ['mascotas', 'Otra más y ya', 'Da de comer {g} veces', [5, 60, 300], () => cta('rac')],
   p_mim: ['mascotas', '¿Quién es buenísimo?', 'Acaricia a tus mascotas {g} veces', [3, 30, 120], () => cta('mim'), 'Mano suave'],
+  o_rec: ['oficios', 'Manos a la tierra', 'Vacía {g} yacimientos', [5, 100, 500], () => cta('rec'), 'Manos a la tierra'],
+  o_gem: ['oficios', 'Entre la grava', 'Encuentra {g} {hallazgo|hallazgos} al recoger', [1, 15, 60], () => cta('gem')],
+  o_niv: ['oficios', 'Aprendiz de mucho', 'Llega al nivel {g} en un oficio', [10, 25, 50], () => mejorOficio(), 'Mano maestra'],
+  o_tod: ['oficios', 'Un poco de todo', 'Lleva los cinco oficios al nivel {g}', [5, 20, 40], () => peorOficio()],
+  o_fab: ['oficios', 'Hecho a mano', 'Fabrica {g} {pieza|piezas} en el taller', [1, 15, 60], () => cta('fab')],
+  o_coc: ['oficios', 'Buen provecho', 'Cocina {g} veces', [3, 40, 150], () => cta('coc'), 'Cucharón de Aldrún'],
+  o_ped: ['oficios', 'Para lo que haga falta', 'Entrega {g} {pedido|pedidos}', [1, 25, 100], () => cta('ped')],
+  a_ven: ['otros', 'Tendero', 'Vende {g} {cosa|cosas} a otras personas', [1, 15, 60], () => cta('ven'), 'Con puesto propio'],
   a_com: ['otros', 'Buena compañía', 'Gana {g} {combate|combates} de mazmorra con otras personas', [1, 15, 60], () => cta('com'), 'Buena compañía'],
   a_due: ['otros', 'Sin rencores', 'Gana {g} {duelo|duelos} en directo', [1, 10, 50], () => (G.due || {}).g || 0, 'Sin rencores'],
   a_are: ['otros', 'Que ruja la arena', 'Gana {g} {combate|combates} en la arena', [1, 25, 100], () => cta('are')],

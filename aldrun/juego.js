@@ -17,7 +17,7 @@ async function iniciaNube() {
     const d = s.exists ? validaPartida(JSON.parse(s.data().json)) : null, loc = leeLocal();
     if (d && (!loc || d.ts > loc.ts)) { nube.otra = d; if (modo === 'titulo') pintaPortada(); else if (modo !== 'crear') { aviso('En tu cuenta hay una partida más reciente: la verás en la portada'); return; } }
     nube.lista = 1; if (G) { nube.sucia = 1; subeNube(); }
-  } catch { }
+  } catch { } finally { if (!MR.db) { MR.est = 'sin'; repintaFeria(); } }
 }
 
 // ---- Cámara ----

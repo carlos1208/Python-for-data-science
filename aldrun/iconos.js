@@ -18,6 +18,7 @@ const INTERFAZ = { // iconos sueltos de la interfaz
   portal: ['magic-portal', 'tie'], tienda: ['shop', 'luz'], forja: ['anvil', 'f'], misiones: ['scroll-quill', 'luz'], mazmorra: ['dungeon-gate', 'som'], oro: ['crown-coin', 'luz'], xp: ['star-medal', 'tie'], muerte: ['skull-crossed-bones', 'san'],
   pa: ['flat-star', 'tie'], pm: ['boot-prints', 'v'], vida: ['hearts', 'san'], turno: ['hourglass', 'luz'], auto: ['brain', 'tie'], vel: ['fast-forward-button', 'ace'], huir: ['run', 'san'], reto: ['bullseye', 'luz'], registro: ['open-book', 'ace'], candado: ['padlock', 'ace'], peligro: ['hazard-sign', 'f'],
   vit: ['hearts', 'san'], sab: ['open-book', 'som'], fue: ['biceps', 't'], int: ['brain', 'f'], sue: ['clover', 'a'], agi: ['sprint', 'v'], pow: ['fist', 'luz'], fl: ['bloody-sword', 'ace'], crit: ['bullseye', 'luz'], res: ['shield', 'hie'], ran: ['bow-arrow', 'v'], ini: ['running-shoe', 'tie'],
+  oficios: ['stone-crafting', 't'], pedidos: ['notebook', 'vida'], jugadores: ['trade', 'tie'], puesto: ['price-tag', 't'], cobro: ['receive-money', 'luz'],
   liga0: ['gladius', '#d08a58'], liga1: ['spartan-helmet', '#c9d6ea'], liga2: ['laurel-crown', '#ffcf5c'], liga3: ['trophy-cup', '#6fe0cf'], liga4: ['cut-diamond', '#8ab6ff'], liga5: ['imperial-crown', '#ff86d0'],
   t: ['stone-pile', 't'], f: ['flame', 'f'], a: ['drop', 'a'], v: ['whirlwind', 'v'], arma: ['sword-hilt', 'ace'], cura: ['health-normal', 'vida'], escudo: ['shield', 'hie'],
 };
@@ -40,5 +41,6 @@ const icoUi = (k, cls) => icoHtml('comun', ...(INTERFAZ[k] || INTERFAZ.cfg), cls
 const icoHechizo = (sp, cls, el, c = '') => icoHtml(cls, sp.ico, paletaDe(sp, el), c);
 const icoEstado = id => { const e = EST[id] || {}; return icoHtml('comun', e.ico, e.c, 'est'); };
 const icoObjeto = it => icoHtml('objetos', OBJETOS[it.s][it.t / 3 | 0], it.e === 'x' ? 'ace' : it.e);
-const icoRecurso = id => { const [r, i] = id.split('_'); return icoHtml('objetos', ...RECURSOS[r][i === 'b' ? 4 : i]); };
+const dibujoMat = id => { const [r, i] = id.split('_'); return MAT[i] ? ['oficios', ...MAT[i][r].slice(1)] : PLATOS[i] ? ['oficios', PLATOS[i].ico, MAT.h[r][2]] : ['objetos', ...RECURSOS[r][i === 'b' ? 4 : i]]; }; // un plato lleva el color de su planta
+const icoRecurso = id => icoHtml(...dibujoMat(id));
 const icoTalento = (t, fila, cls, rol) => icoHtml(cls, t.ico, fila < 5 ? FILA_TAL[fila] : PAL_ROL[rol] || 'luz');

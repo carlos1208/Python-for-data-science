@@ -1,5 +1,5 @@
 // Pinta los iconos del juego: convierte las siluetas de game-icons.net (CC BY 3.0) en relieves con luz, brillo y fondo, y los junta en láminas.
-// uso: node tools/iconos.mjs [clase|comun|objetos ...]   sin argumentos, todas. Escribe img/*.webp e img/indice.js
+// uso: node tools/iconos.mjs [clase|comun|objetos|oficios ...]   sin argumentos, todas. Escribe img/*.webp e img/indice.js
 import fs from 'fs'; import path from 'path'; import vm from 'vm'; import { createRequire } from 'module'; import sharp from 'sharp';
 const RAIZ = path.join(import.meta.dirname, '..'), pide = createRequire(import.meta.url), J = pide('@iconify-json/game-icons/icons.json');
 const X = pide('../tests/carga.js')(), I = vm.runInNewContext(fs.readFileSync(RAIZ + '/iconos.js', 'utf8') + ';({OBJETOS,RECURSOS,INTERFAZ,FILA_TAL,PAL_ROL,paletaDe})', { EST: X.EST });
@@ -64,13 +64,14 @@ for (const c of X.CLASSES) {
   const o = L[c.id] = {}; if (!c.esp) continue; mete(o, c.pas.ico, 'luz'); if (c.rec) mete(o, c.rec.ico, c.rec.c);
   for (const e of c.esp) { mete(o, e.ico, e.el); mete(o, e.pas.ico, e.el); if (e.cum) mete(o, e.cum.ico, 'luz'); for (const s of [...c.sp, ...e.sp]) mete(o, s.ico, I.paletaDe(s, e.el)); (c.tal || []).forEach((f, i) => f.forEach(t => { const q = X.opcion(t, e); if (q) mete(o, q.ico, i < 5 ? I.FILA_TAL[i] : I.PAL_ROL[e.rol]); })); }
 }
-{ const o = L.comun = {}; for (const k in I.INTERFAZ) mete(o, ...I.INTERFAZ[k]); for (const k in X.ROL) mete(o, X.ROL[k].ico, X.ROL[k].c); for (const k in X.EST) mete(o, X.EST[k].ico, X.EST[k].c); for (const k in X.TRUCOS) mete(o, X.TRUCOS[k].ico, X.TRUCOS[k].c); }
+{ const o = L.comun = {}; for (const k in I.INTERFAZ) mete(o, ...I.INTERFAZ[k]); for (const k in X.ROL) mete(o, X.ROL[k].ico, X.ROL[k].c); for (const k in X.EST) mete(o, X.EST[k].ico, X.EST[k].c); for (const k in X.TRUCOS) mete(o, X.TRUCOS[k].ico, X.TRUCOS[k].c); for (const k in X.OFICIOS) mete(o, ...X.OFICIOS[k].ico); }
 { const o = L.objetos = {}; for (const s in I.OBJETOS) for (const n of new Set(I.OBJETOS[s])) for (const p of ['t', 'f', 'a', 'v', 'ace']) mete(o, n, p); for (const r of I.RECURSOS) for (const q of r) mete(o, ...q); }
+{ const o = L.oficios = {}; for (const i in X.MAT) for (const q of X.MAT[i]) mete(o, q[1], q[2]); for (const i in X.PLATOS) for (const q of X.MAT.h) mete(o, X.PLATOS[i].ico, q[2]); }
 
 const pedidas = process.argv.slice(2), fIdx = RAIZ + '/img/indice.js', previo = {}; try { vm.runInNewContext(fs.readFileSync(fIdx, 'utf8'), { LAMINAS: previo }); } catch { }
 for (const g in L) {
   const ks = Object.keys(L[g]); if (!ks.length || pedidas.length && !pedidas.includes(g)) { if (previo[g]) L[g] = previo[g]; else delete L[g]; continue; }
-  const w = g === 'comun' || g === 'objetos' ? 96 : 128, c = Math.ceil(Math.sqrt(ks.length)), f = Math.ceil(ks.length / c), t0 = Date.now(), capas = [];
+  const w = /^(comun|objetos|oficios)$/.test(g) ? 96 : 128, c = Math.ceil(Math.sqrt(ks.length)), f = Math.ceil(ks.length / c), t0 = Date.now(), capas = [];
   for (const [i, k] of ks.entries()) { const [ico, pal] = k.split('|'); capas.push({ input: await sharp(await pinta(ico, pal), { raw: { width: S, height: S, channels: 3 } }).resize(w, w, { kernel: 'lanczos3' }).sharpen({ sigma: .6 }).png().toBuffer(), left: i % c * w, top: (i / c | 0) * w }); }
   const n = `img/${g}.webp`; await sharp({ create: { width: c * w, height: f * w, channels: 3, background: '#101820' } }).composite(capas).webp({ quality: 84, effort: 5 }).toFile(path.join(RAIZ, n));
   L[g] = { f: n, w, c, n: ks.length, i: Object.fromEntries(ks.map((k, i) => [k, i])) }; console.log(n, ks.length, 'iconos', (fs.statSync(path.join(RAIZ, n)).size / 1024 | 0) + ' KB', Date.now() - t0 + ' ms');

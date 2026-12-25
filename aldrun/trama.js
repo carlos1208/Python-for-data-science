@@ -78,7 +78,7 @@ function sigueGuia() { // anda hasta el objetivo; si está en otro mapa, sale po
 }
 const aCosa = z => { const c = cercana(z); camina(c.x, c.y, () => { mira_(MUN.lider, z.x, z.y); conRed(() => cogeCosa(z)); }); };
 function marcasHist() {
-  EF.huerto(MUN.cosas || []); for (const z of MUN.cosas || []) { const on = foco && foco.t === 'cosa' && foco.z === z, k = .5 + .5 * Math.sin(performance.now() / 260 + z.i); M3.marca(2, z.x, z.y, '#ffe08a', on ? 1 : .55 + k * .3, .62 + k * .07, 0, on ? 1 : 0); }
+  EF.huerto([...MUN.cosas || [], ...MUN.yac || []]); for (const z of MUN.cosas || []) { const on = foco && foco.t === 'cosa' && foco.z === z, k = .5 + .5 * Math.sin(performance.now() / 260 + z.i); M3.marca(2, z.x, z.y, '#ffe08a', on ? 1 : .55 + k * .3, .62 + k * .07, 0, on ? 1 : 0); }
   for (const u of MUN.vecinos) if (quiereAlgo(u) && u.hist) M3.marca(2, u.v.x, u.v.y, '#ffd23f', .85, .58, 0, 1);
 }
 let bajoHud = 130; // lo que ocupa el marco de abajo, para no esconder detrás la flecha de salida

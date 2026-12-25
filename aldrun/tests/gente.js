@@ -1,4 +1,4 @@
-// Varias personas a la vez, cada una en su navegador y con su partida, unidas por una sala y unos datos compartidos simulados. Lo usan juntos.js y ruedo.js
+// Varias personas a la vez, cada una en su navegador y con su partida, unidas por una sala y unos datos compartidos simulados. Lo usan juntos.js, ruedo.js y feria.js
 const { chromium } = require('playwright'), path = require('path'), carga = require('./carga'), X = carga(), fallos = [], out = process.argv[3], espera = ms => new Promise(ok => setTimeout(ok, ms));
 // La página se sirve desde este mismo proceso: con file:// el navegador de pruebas olvida a veces lo guardado al recargar
 const RAIZ = path.join(__dirname, '..'), TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.json': 'application/json', '.glb': 'model/gltf-binary' }, fs = require('fs'); let URL_ = '';
@@ -22,10 +22,10 @@ function cliente({ by, ve, puede, duena, datos }) { // se ejecuta dentro de cada
   const cosa = ruta => ({ get: async () => foto_(ruta, await pide('lee', ruta)), set: async d => { await pide('pon', ruta, d); }, delete: async () => { await pide('quita', ruta); }, limit: () => cosa(ruta), onSnapshot(f, mal) { if (!sigue.has(ruta)) sigue.set(ruta, new Set()); sigue.get(ruta).add(f); pide('sigue', ruta).then(l => f(foto_(ruta, l)), e => mal && mal(e)); return () => sigue.get(ruta).delete(f); } });
   const COSAS = { room: () => { __red('entra', null, peer); return sala; }, db: () => datos ? { doc: cosa, collection: cosa } : null, user: () => datos ? { id: async () => by, can: async () => puede, isOwner: async () => !!duena } : null }; window.claude = { use: async q => (COSAS[q] || (() => null))() };
 }
-class Base { // los datos compartidos, con las reglas de la arena: todos leen y cada cual escribe solo en lo suyo; quien creó el juego, en lo de todos; quien solo puede ver, en nada
+class Base { // los datos compartidos, con las reglas de la arena y del mercado: todos leen y cada cual escribe solo en lo suyo; quien creó el juego, en lo de todos; quien solo puede ver, en nada
   constructor() { this.d = new Map(); this.n = 0; this.oyen = []; this.escritas = []; this.negadas = []; this.lejos = new Set(); }
   foto(ruta) { return ruta.split('/').length % 2 ? [...this.d].filter(([r]) => r.startsWith(ruta + '/') && r.split('/').length === ruta.split('/').length + 1) : this.d.has(ruta) ? [[ruta, this.d.get(ruta)]] : []; }
-  puede(o, ruta) { const mia = r => ruta === r || ruta.startsWith(r + '/'); return !o.ve && (mia('data/users/' + o.by) || /^arena\//.test(ruta) && (o.duena || mia('arena/' + o.by))); }
+  puede(o, ruta) { const mia = r => ruta === r || ruta.startsWith(r + '/'); return !o.ve && (mia('data/users/' + o.by) || /^(arena|mercado)\//.test(ruta) && (o.duena || mia('arena/' + o.by) || mia('mercado/' + o.by))); }
   pon(ruta, j) { if (j === null) this.d.delete(ruta); else this.d.set(ruta, { j, v: ++this.n }); for (const o of this.oyen) if (ruta === o.ruta || ruta.startsWith(o.ruta + '/')) { if (this.lejos.has(o.p)) continue; setTimeout(() => o.p.evaluate(([r, l]) => window.__cambia && __cambia(r, l), [o.ruta, this.foto(o.ruta)]).catch(() => { }), 40); } }
   async pide(p, o, q, ruta, j) {
     await espera(25); if (this.lejos.has(p)) return { e: 'unavailable' }; if (q === 'lee') return { l: this.foto(ruta) }; if (q === 'sigue') { if (!this.oyen.some(x => x.p === p && x.ruta === ruta)) this.oyen.push({ p, ruta }); return { l: this.foto(ruta) }; }

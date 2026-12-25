@@ -104,7 +104,7 @@ function recipe(t, s) {
   const T = TIERS[t], r = Math.min(9, Math.floor((T - 1) / 20)), i = Object.keys(SLOTS).indexOf(s);
   return { gold: 10 + T * 6, res: [[r + '_' + i % 4, 4], [r + '_' + (i + 1 + (i >> 2)) % 4, 3]] };
 }
-const resName = id => { const [r, i] = id.split('_'); return i === 'b' ? REGIONS[r].b[5] : REGIONS[r].m[i][6]; };
+const resName = id => { const [r, i] = id.split('_'); return /[a-z]/.test(i) && i !== 'b' ? nombreMat(id) : i === 'b' ? REGIONS[r].b[5] : REGIONS[r].m[i][6]; };
 
 // ---- Progresión ----
 const mobXp = l => 10 * Math.pow(l, 1.6);

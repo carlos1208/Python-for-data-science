@@ -10,7 +10,9 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Ventajas entre elementos**: agua vence a fuego, fuego a tierra, tierra a aire y aire a agua. Un golpe al elemento que vences hace un 25 % más de daño, y al que te vence, un 20 % menos. Cuenta el elemento del monstruo o el de la senda del héroe. Quien lucha en solitario sufre solo la mitad de cada desventaja.
 - **Historia en diez capítulos**, uno por región: personajes con los que hablar, respuestas que se recuerdan, pistas que buscar, combates con objetivo y un final que depende de lo que se elija. Cada jefe tiene su porqué.
 - **20 mascotas** que nacen de huevos, crecen, siguen a su dueño por el mapa y le ayudan en combate, con cuatro pelajes cada una.
-- **48 logros** con 124 grados, puntos, cofres y títulos.
+- **5 oficios**: minería, tala y herboristería para recoger materiales por el mapa, artesanía para fabricar equipo de la calidad que se elija y cocina para el grupo y las mascotas. Los vecinos hacen pedidos.
+- **Mercado entre jugadores**: cada persona tiene su puesto y vende materiales, equipo y comida a las demás, siempre con el oro del juego. También compran y venden mercaderes de paso, y con `index.html` suelto son los únicos.
+- **56 logros** con 148 grados, puntos, cofres y títulos.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
 - **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos con 1, 2 o 3 héroes por bando. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
 - **Arena**: combates contra los grupos de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
@@ -87,6 +89,26 @@ Cada héroe lleva una. Crece con las victorias, la comida (los materiales de los
 - `crias.js` son las figuras: los modelos de los monstruos con otras proporciones y colores, los huevos y cómo siguen a su dueño.
 - `nido.js` es la ventana.
 
+## Oficios
+
+Se abren con **Oficios** en el menú (tecla `F`). En cada mapa hay cuatro yacimientos (dos en la entrada de la mazmorra): vetas, troncos y plantas propios de la región. Se tocan, el grupo va hasta allí y los recoge; vuelven a brotar a las cuatro victorias. Cada oficio sube hasta el nivel 50.
+
+- **Taller**: fabrica piezas raras, épicas o legendarias. Cuesta más que la forja, pero la calidad se elige.
+- **Cocina**: golosinas para las mascotas y cinco platos para el grupo. Un plato dura unas cuantas victorias y da más experiencia, oro o materiales, o cuida del nido. No cambia ninguna regla del combate.
+- **Pedidos**: tres encargos de los vecinos, que cambian cada ocho victorias.
+
+`oficios.js` son las reglas, sin pantalla; `cosecha.js`, los yacimientos en el mapa; y `taller.js`, la ventana.
+
+## Mercado entre jugadores
+
+Está en **Mercado → Jugadores**. Cada persona puede poner hasta ocho cosas a la venta y cobra aunque no esté. El precio va de la cuarta parte a cinco veces lo que suele valer. Todo se paga con oro del juego: no hay dinero real en ninguna parte.
+
+Lo que se comparte está en `mercado/<persona>`: lo que vende y lo que está comprando. Cada cual escribe solo en lo suyo, así que una venta es un acuerdo entre dos fichas: quien compra aparta el oro y pide la oferta en su ficha; si nadie la había pedido antes, la confirma y se la lleva; quien vende cobra al ver la confirmación y retira la oferta. Si algo se corta a medias, al volver a abrir el juego la compra se termina o se devuelve el oro. El oro y los objetos de verdad están en la partida de cada persona, así que, como en el resto del juego, nada impide a alguien con conocimientos retocar la suya.
+
+Quien está invitado solo para ver el juego puede comprar y vender mientras coincide con quien lo creó, que es quien guarda su ficha.
+
+`mercado.js` son las reglas, sin pantalla, y `feria.js`, la ventana y los datos compartidos.
+
 ## Logros
 
 Están en **Misiones → Logros**, en ocho ramas. Cada grado da puntos y oro; los puntos abren cofres con una pieza épica o legendaria y un vestuario completo, y el último grado de algunos da un título que se lee sobre el grupo. Hay uno por jefe que pide responder bien a su mecánica. Se cuentan también los que ya estaban cumplidos en partidas anteriores. Las reglas están en `logros.js`.
@@ -99,7 +121,7 @@ Lo que se comparte está en `arena/<persona>`: la ficha del grupo y, debajo, las
 
 Quien está invitado solo para ver el juego puede leer, pero no guardar. Su página enseña lo suyo en la sala y la de quien creó el juego lo comprueba y lo guarda cuando coinciden.
 
-Permisos que necesita el artefacto: `db: { rules: [{ path: 'arena', read: 'view', write: 'owner' }, { path: 'arena/{self}', write: 'interact' }] }`, `user` y `room`.
+Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 'arena', read: 'view', write: 'owner' }, { path: 'arena/{self}', write: 'interact' }, { path: 'mercado', read: 'view', write: 'owner' }, { path: 'mercado/{self}', write: 'interact' }] }`, `user` y `room`.
 
 ## Archivos
 
@@ -113,6 +135,8 @@ Permisos que necesita el artefacto: `db: { rules: [{ path: 'arena', read: 'view'
 | `trama.js`, `dialogo.js` | La historia en el mapa, la ventana de misiones y logros, y las conversaciones |
 | `logros.js` | Logros, puntos, cofres y títulos |
 | `mascotas.js`, `crias.js`, `nido.js` | Mascotas: reglas, figuras y ventana |
+| `oficios.js`, `cosecha.js`, `taller.js` | Oficios: reglas, yacimientos del mapa y ventana |
+| `mercado.js`, `feria.js` | Mercado entre jugadores: reglas, y ventana con los datos compartidos |
 | `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
 | `modelos.js`, `aspecto.js`, `modelos/` | Personajes y monstruos animados |
 | `gente.js` | Las figuras de la gente de la historia y de lo que se recoge en el mapa |
@@ -129,11 +153,15 @@ Permisos que necesita el artefacto: `db: { rules: [{ path: 'arena', read: 'view'
 - `node tests/progreso.js`: progresión hasta el nivel 200, datos, mapas y partidas guardadas.
 - `node tests/clase.js <clase>`: formato, textos y equilibrio de las tres sendas de una clase.
 - `node tests/sim.js`: combates simulados por toda la progresión.
-- `node tests/campana.js [clase:senda,…] [héroes] [semilla] [detalle|resumen] [sin|solos]`: la campaña entera del nivel 1 al 200, solo con el equipo y el oro que da el juego. Dice cuántos combates y jefes se pierden en cada tramo y cuándo se cierra cada capítulo. Para comparar, `sin` se salta la historia, los logros y las mascotas, y `solos`, únicamente las mascotas.
+- `node tests/campana.js [clase:senda,…] [héroes] [semilla] [detalle|resumen] [sin|solos|oficios]`: la campaña entera del nivel 1 al 200, solo con el equipo y el oro que da el juego. Dice cuántos combates y jefes se pierden en cada tramo y cuándo se cierra cada capítulo. Para comparar, `sin` se salta la historia, los logros y las mascotas, y `solos`, únicamente las mascotas; `oficios` añade recoger, fabricar, cocinar y vender todo lo posible.
 - `node tests/historia.js`: el guion no tiene cabos sueltos, los diez capítulos se cierran por cualquier camino y los combates con objetivo se pueden ganar.
 - `node tests/logros.js`: contadores, grados, premios y cofres; los de los jefes se consiguen, pero no solos.
 - `node tests/mascotas.js`: huevos, crecimiento, comida, guardado y los quince trucos en combate.
 - `node tests/nido.js [pc|movil|tumbado|todo] [carpeta de capturas]`: la ventana de mascotas tocándola de verdad, del primer huevo a la colección completa. Necesita Playwright.
+- `node tests/oficios.js`: niveles, yacimientos, taller, cocina, comidas, pedidos y partidas de antes.
+- `node tests/taller.js [movil|pc|tumbado] [regiones: 0,4,8] [carpeta de capturas]`: los oficios tocándolos de verdad: recoger, fabricar, cocinar, comer y entregar. Necesita Playwright.
+- `node tests/mercado.js [mercados] [semilla]`: el mercado entre jugadores con una red que falla, retrasa y corta, y juegos que se cierran a medias. No puede perderse ni duplicarse nada.
+- `node tests/feria.js [venta|invitado|corte|solo|todo] [carpeta de capturas]`: el mercado entre varias personas, cada una en su navegador, con los datos compartidos y los permisos simulados. Necesita Playwright.
 - `node tests/trama.js [movil|pc|tumbado] [capítulos: 0,1,2] [carpeta de capturas]`: la historia jugada en un navegador, con todas sus conversaciones, perdiendo un combate y cortando un diálogo a medias. Cada capítulo tarda alrededor de medio minuto. Necesita Playwright.
 - `node tests/play.js [pc|movil|tumbado|panel|todo|ANCHOxALTO] [carpeta de capturas]`: una partida real en Chromium. Necesita Playwright.
 - `node tests/jefes.js`: cada mecánica castiga a quien no responde y perdona a quien sí. Con `mide <región> <héroes> <dificultad> <combates>` dice cuánto se gana respondiendo y sin responder.
