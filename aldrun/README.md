@@ -4,7 +4,7 @@ RPG táctico por turnos en 3D para el navegador, con el estilo de combate de Dof
 
 Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y funciona sin conexión.
 
-- **10 clases con 3 sendas cada una** (30 maneras de jugar): la misma clase puede ser tanque, sanador, apoyo o atacante según la senda y la característica que subas. Cada senda tiene 4 hechizos propios además de los 8 de su clase, 18 talentos a elegir en 6 filas y una cumbre a nivel 200.
+- **10 clases con 3 sendas cada una** (30 maneras de jugar): la misma clase puede ser tanque, sanador, apoyo o atacante según la senda y la característica que subas. Cada senda tiene 10 hechizos propios además de los 14 de su clase (uno nuevo cada 10 niveles, hasta el 200), 18 talentos a elegir en 6 filas y una cumbre a nivel 200.
 - **Niveles 1 a 200**, 10 regiones de 9 mapas, 40 monstruos y 10 mazmorras de 3 salas con jefe, en tres dificultades. Cada jefe tiene su propia mecánica.
 - **Combate en cuadrícula**: PA y PM, línea de visión, empujes, trampas, glifos, invocaciones, escudos, venenos y estados que se combinan entre clases.
 - **Ventajas entre elementos**: agua vence a fuego, fuego a tierra, tierra a aire y aire a agua. Un golpe al elemento que vences hace un 25 % más de daño, y al que te vence, un 20 % menos. Cuenta el elemento del monstruo o el de la senda del héroe. Quien lucha en solitario sufre solo la mitad de cada desventaja.
@@ -23,7 +23,9 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Casillas tapadas**: si un enemigo tapa la casilla a la que quieres ir, pulsa dos veces sobre él.
 - **Cámara**: rueda o dos dedos para acercar, y arrastrar para moverla.
 - **Fichas**: pasa el ratón por encima de cualquier cosa. En pantalla táctil, tócala o mantenla pulsada.
-- **Teclado en combate**: `1`–`0`, `Q`, `W` y `E` eligen hechizo, `Espacio` pasa el turno, `Esc` suelta el hechizo y `A` activa el combate automático.
+- **Barra de hechizos**: con más de 14 hechizos se reparte en dos hojas, la de la clase y la de la senda. En el móvil se cambia de hoja con los dos botones de encima o deslizando el dedo por la barra; el botón brilla cuando en la otra hoja hay un remate listo. En pantalla grande se ven las dos.
+- **Teclado en combate**: cada hechizo lleva su tecla escrita (`1`–`0`, `Z`, `X`, `C` y `V` para los de la clase; la fila de la `Q` para los de la senda), `Espacio` pasa el turno, `Esc` suelta el hechizo y `A` activa el combate automático.
+- **Automático**: no mira solo el golpe más fuerte. Prueba varias maneras de gastar el turno entero, las juega por dentro y se queda con la mejor: prepara antes de rematar, coloca los estados que otro hechizo aprovecha, se mueve para alcanzar a más enemigos y guarda las curas para cuando hacen falta. Repetir un hechizo en el mismo turno le vale cada vez menos.
 
 ## Jugar con más gente
 
@@ -63,7 +65,7 @@ El aspecto viaja en diez letras, once con estela (`aspectoDe`, en `partida.js`) 
 
 ## Efectos de los poderes
 
-Cada hechizo se cuenta en tres pasos: el oficio lo prepara a su manera, con su sello en el suelo; el elemento decide qué vuela y cómo estalla; y la estela del conjunto añade su dibujo. Los hechizos de nivel 150 en adelante son remates: la escena se oscurece, sale el rótulo con el retrato y el golpe termina con la figura gigante del oficio.
+Cada hechizo se cuenta en tres pasos: el oficio lo prepara a su manera, con su sello en el suelo; el elemento decide qué vuela y cómo estalla; y la estela del conjunto añade su dibujo. Los hechizos de nivel 150, 190 y 200 son remates: la escena se oscurece, sale el rótulo con el retrato y el golpe termina con la figura gigante del oficio.
 
 La receta de cada hechizo sale sola de lo que hace (`receta`, en `efectos.js`); con `vfx` se le puede dar otra. Los efectos no cambian ninguna regla del combate.
 
@@ -180,6 +182,9 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/progreso.js`: progresión hasta el nivel 200, datos, mapas y partidas guardadas.
 - `node tests/clase.js <clase>`: formato, textos y equilibrio de las tres sendas de una clase.
 - `node tests/balance.js [todo|solo|trio|duelo|bando] [tamaño] [semilla] [procesos] [clase:senda,…]`: equilibrio entre las 30 sendas con combates de verdad: en solitario por toda la campaña, en trío contra los jefes, en duelo y tres contra tres. Señala las que se salen de lo previsto: en solitario tienen que ganar el 85 %; en trío, quedar a menos de 12 puntos de la media de su puesto, y entre personas, ganar entre uno y dos de cada tres. Tarda un par de minutos; con `todo 1` hay pocos combates por nivel, así que ante una duda hay que repetir con `2` o `3`.
+- `node tests/variedad.js [nivel] [combates] [clase]`: que el modo automático no viva de los mismos hechizos: cuánto pesan los tres más usados de cada senda, cuántas veces repite y si alguna cura se pierde.
+- `node tests/ensayo.js [combates] [semilla]`: que pensar no cambie nada. La IA ensaya turnos en una copia del combate; si algo se filtrara al de verdad, dos pantallas de la misma mesa dejarían de ver lo mismo.
+- `node tests/barra.js [carpeta de capturas]`: la barra con todos los hechizos en móvil, tumbado y pantalla grande: que quepan, que las hojas se pasen con el dedo y que cada tecla elija el suyo. Necesita Playwright.
 - `node tests/sim.js`: combates simulados por toda la progresión.
 - `node tests/campana.js [clase:senda,…] [héroes] [semilla] [detalle|resumen] [sin|solos|oficios]`: la campaña entera del nivel 1 al 200, solo con el equipo y el oro que da el juego. Dice cuántos combates y jefes se pierden en cada tramo y cuándo se cierra cada capítulo. Para comparar, `sin` se salta la historia, los logros y las mascotas, y `solos`, únicamente las mascotas; `oficios` añade recoger, fabricar, cocinar y vender todo lo posible.
 - `node tests/historia.js`: el guion no tiene cabos sueltos, los diez capítulos se cierran por cualquier camino y los combates con objetivo se pueden ganar.
@@ -193,7 +198,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/trama.js [movil|pc|tumbado] [capítulos: 0,1,2] [carpeta de capturas]`: la historia jugada en un navegador, con todas sus conversaciones, perdiendo un combate y cortando un diálogo a medias. Cada capítulo tarda alrededor de medio minuto. Necesita Playwright.
 - `node tests/play.js [pc|movil|tumbado|panel|todo|ANCHOxALTO] [carpeta de capturas]`: una partida real en Chromium. Necesita Playwright.
 - `node tests/jefes.js`: cada mecánica castiga a quien no responde y perdona a quien sí. Con `mide <región> <héroes> <dificultad> <combates>` dice cuánto se gana respondiendo y sin responder.
-- `node tests/aguante.js [sendas|jefes|fallos|todo] [semilla]`: ningún combate puede quedarse parado. Juega las 30 sendas tocando la pantalla y termina en automático; juega contra los diez jefes; después estropea cosas a propósito (figuras que no llegan, efectos rotos, descargas colgadas) y comprueba que se puede seguir. Necesita Playwright.
+- `node tests/aguante.js [sendas|alto|jefes|fallos|todo] [semilla]`: ningún combate puede quedarse parado. Juega las 30 sendas (con `alto`, a nivel 200 y con todos sus hechizos) tocando la pantalla y termina en automático; juega contra los diez jefes; después estropea cosas a propósito (figuras que no llegan, efectos rotos, descargas colgadas) y comprueba que se puede seguir. Necesita Playwright.
 - `node tests/vivo.js [partidas] [semilla]`: duelos y mazmorras entre varios aparatos simulados con una red que pierde, retrasa y corta mensajes; todos tienen que acabar viendo lo mismo.
 - `node tests/juntos.js [duelo|mazmorra|corte|todo] [carpeta de capturas]`: lo mismo con el juego entero en dos o tres navegadores a la vez: mesas, colocación, turnos, recargas, cortes y recompensas. Necesita Playwright.
 - `node tests/arena.js [semilla]`: reglas de la arena: puntos, ligas, temporadas, grabaciones y trampas. Con `fuerza <héroes> <nivel>` mide a los rivales del juego.

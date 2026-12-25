@@ -7,6 +7,7 @@
     f.ev.push({ t: 'boom', x: w.x, y: w.y, n: 0, e: u.el }); f.hurt(w, v, u.el, u, 0, { sec: 1, dot: 'eco' }); return v;
   };
   const eras = (f, u, w, pct) => { const v = ((u.mem.antes && u.mem.antes.get(w)) || 0) * (w === u ? .5 : 1); return v ? f.heal(w, v * pct / 100, u, { sec: 1 }) : 0; };
+  const revienta = (f, u, w) => { f.ev.push({ t: 'boom', x: w.x, y: w.y, n: 1, e: u.el }); if (!w.dead) f.pega(u, w, 2.8); for (const q of f.enemigos(u).filter(q => q !== w && dist(q, w) <= 1)) f.pega(u, q, 1.7); };
   CLASE({
     id: 'cronista', n: 'Cronista', els: ['a', 'f'], col: '#3c78b8', dif: 3,
     d: 'El tiempo es suyo y lo reparte como quiere: se lo quita a los enemigos, se lo regala a los suyos o le da la vuelta.',
@@ -15,6 +16,7 @@
     estados: {
       eco: { n: 'Eco', malo: 1, t: 2, ico: 'echo-ripples', c: '#b79bff', val: 0, d: 'Guarda parte del daño que recibe y lo sufre otra vez cuando se agota.', expira(f, w, c, b) { if (b.v >= 1 && b.src) { f.texto(w, 'Eco', '#b79bff'); f.hurt(w, b.v, b.src.el, b.src, 0, { sec: 1, dot: 'eco' }); } } },
       estasis: { n: 'Estasis', ico: 'time-trap', c: '#f6e2a8', t: 1, mod: { vul: -55, firme: 1 }, val: 2, d: 'Congelado en el tiempo: recibe un 55 % menos de daño y nadie lo mueve.' },
+      bomba: { n: 'Bomba de tiempo', malo: 1, ico: 'time-bomb', c: '#ff9d4a', t: 2, val: 2.6, d: 'Cuando se acaba la cuenta atrás, estalla sobre él y los que tenga al lado. Si cae antes, estalla también.', expira(f, w, c, b) { revienta(f, b.src, w); }, cae(f, w, c, b) { if (b.src && !b.src.dead) revienta(f, b.src, w); } },
       ancla: { n: 'Ancla del tiempo', oculto: 1, t: 999, ico: 'anchor', c: '#f6e2a8', d: 'El cronista puede devolverlo atrás si fuera a caer.', salva(f, w, c, b) { const u = b.src; if (!u || u.dead || u.mem.segunda) return; u.mem.segunda = 1; w.hp = 1; f.texto(w, '¡Segunda oportunidad!', '#f6e2a8'); f.heal(w, w.mhp * .4, null); } },
     },
     sp: [
@@ -26,6 +28,12 @@
       S('Permuta', 2, [1, 6], [SWAP], { cd: 2, nl: 1, ico: 'body-swapping', vfx: ['permuta', 'tie'], d: 'Cambia tu sitio por el de otro, amigo o enemigo.' }),
       S('Acelerar', 2, [0, 5], [B('pa', 2, 1), B('pm', 1, 1)], { cd: 3, ico: 'fast-forward-button', vfx: ['aura', 'tie'], d: 'Un aliado vive su próximo turno más deprisa que los demás.' }),
       S('Déjà vu', 3, [0, 0], [FN((f, u) => { for (const k in u.cds) f.cd(u, k, 2); f.pa(u, 2); if (u.mem.vu) f.gana(u, 2); }, { val: (f, u) => Object.values(u.cds).filter(n => n > 0).length * .9 - 1 })], { cd: 5, ico: 'backward-time', vfx: ['aura', 'tie', { clip: 'summon' }], d: 'Esto ya ha pasado: adelanta 2 turnos todas tus recargas y recuperas 2 PA.' }),
+      S('Segundero', 2, [1, 6], [D('*', 1.7), RPM(1)], { pt: 1, gana: 1, ico: 'compass', vfx: ['tiro', 'tie', { obj: 'daga', gira: 1 }], d: 'La manecilla más fina es la que más corre. Y corta.' }),
+      S('Arenas movedizas', 3, [1, 6], [ZONE('glyph', 2, 2, [D('*', 1.4), RPM(2), PON('debilitado', 1, 2)])], { nl: 1, cd: 3, gana: 1, ico: 'quicksand', vfx: ['zona', 't'], d: 'Cuanto más se mueven, más se hunden, y con menos fuerza pegan.' }),
+      S('Envejecer', 3, [1, 6], [D('*', 1.8), PON('debilitado', 2, 2), PON('desgarro', 1, 2)], { cd: 3, gana: 1, ico: 'beard', vfx: ['aura', 'tie', { clip: 'cast' }], d: 'Veinte años en un segundo: le pesan los brazos y las heridas ya no cierran como antes.' }),
+      S('Bomba de tiempo', 2, [1, 6], [PON('bomba', 1, 2)], { cd: 2, gana: 1, ico: 'unlit-bomb', vfx: ['tiro', 'tie', { obj: 'dado' }], d: 'Tic, tac. A los 2 turnos estalla sobre él y sobre los que tenga al lado.' }),
+      S('Robar un segundo', 2, [1, 6], [D('*', .9), RPA(2), FN((f, u) => { f.pa(u, 1); }, { val: 1 })], { cd: 2, gana: 1, ico: 'robber-hand', vfx: ['cadena', 'tie', { clip: 'cast' }], d: 'Él pierde 2 PA y uno se queda contigo.' }),
+      S('Colapso temporal', 5, [1, 7], [D('*', 3.4), RPM(2), RPA(1)], { a: ['c', 2], nl: 1, cd: 4, gana: 2, ico: 'time-dynamite', vfx: ['cielo', 'tie', { obj: 'bola', gran: 2 }], d: 'Ayer, hoy y mañana en el mismo sitio y a la vez. Salen despacio y mareados.' }),
     ],
     esp: [
       {
@@ -39,6 +47,12 @@
           S('Bucle', 3, [1, 6], [D('*', 2), FN((f, u, w) => { const b = eco(w); if (b) { b.v *= 1.5; b.t = Math.max(b.t, 2); } }, { foe: 1, val: (f, u, w) => { const b = eco(w); return b ? b.v * .5 / (u.du * f.best(u)) : 0; } })], { cd: 2, gana: 1, ico: 'divided-spiral', vfx: ['aura', 'tie', { clip: 'cast' }], d: 'El mismo instante una y otra vez: el Eco que lleve crece la mitad.' }),
           S('Grieta temporal', 4, [1, 6], [D('*', 2.6), RPA(1)], { a: ['c', 2], nl: 1, cd: 2, gana: 1, ico: 'edge-crack', vfx: ['brote', 'tie', { gran: 1.5 }], d: 'Se abre el suelo y se ve otro día debajo. Abre un Eco en todos los que alcanza.' }),
           S('Hora cero', 6, [0, 0], [D('*', 3.6), RPA(3), FN((f, u, w) => { estalla(f, u, w, 1); }, { foe: 1, val: (f, u, w) => { const b = eco(w); return b ? b.v * .2 / (u.du * f.best(u)) : 0; } })], { a: ['c', 5], cd: 5, ico: 'stopwatch', vfx: ['nova', 'tie', { clip: 'summon' }], d: 'Para todos los relojes. Los enemigos pierden 3 PA y sus Ecos revientan a la vez.' }),
+          S('Reflejo roto', 2, [1, 6], [D('*', 1.7, { con: 'eco', mas: 25 })], { pt: 1, gana: 1, ico: 'shattered-glass', vfx: ['tiro', 'tie', { obj: 'pincho' }], d: 'Un trozo de otro momento. Corta más a quien ya arrastre un Eco.' }),
+          S('Línea paralela', 3, [1, 6], [D('*', 2.3), FN((f, u, w) => { const b = eco(w), q = b && f.enemigos(u).filter(q => q !== w && dist(q, w) <= 4).sort((a, c) => dist(a, w) - dist(c, w))[0]; if (!q) return; f.pon(u, q, 'eco', 1, 2); const e = eco(q); if (e) e.v += b.v * .6; }, { foe: 1, val: (f, u, w) => { const b = eco(w); return b && f.enemigos(u).some(q => q !== w && dist(q, w) <= 4) ? .5 + b.v * .4 / (u.du * f.best(u)) : 0; } })], { cd: 2, gana: 1, ico: 'divergence', vfx: ['cadena', 'tie'], d: 'En otra línea del tiempo le dabas al de al lado. Le copia un 60 % del Eco al enemigo más cercano.' }),
+          S('Instante robado', 3, [1, 1], [D('*', 2.7), RPA(1)], { a: ['l', 5], lin: 1, cd: 2, gana: 1, ico: 'laser-precision', vfx: ['linea', 'tie', { clip: 'cast' }], d: 'Borra un segundo de todo lo que tenga delante, en línea recta.' }),
+          S('Ayer y mañana', 2, [0, 0], [B('dp', 20, 2, ME), GANA(3)], { cd: 4, ico: 'eclipse', vfx: ['aura', 'tie', { clip: 'summon' }], d: 'Pelea con lo que aprendió ayer y con las fuerzas de mañana. Alguien tendrá que devolverlas.' }),
+          S('Desgarro del tiempo', 4, [1, 6], [D('*', 3.4), FN((f, u, w) => { const b = eco(w); if (b && b.v >= 1) { b.t = Math.max(b.t, 2); f.hurt(w, b.v * .5, u.el, u, 0, { sec: 1, dot: 'eco' }); } }, { foe: 1, val: (f, u, w) => { const b = eco(w); return b ? b.v * .5 / (u.du * f.best(u)) : 0; } })], { cd: 3, gana: 1, ico: 'laser-burst', vfx: ['brote', 'tie', { gran: 1.6 }], d: 'Por la grieta se cuela medio Eco: hace daño ya, y el Eco entero sigue esperando su hora.' }),
+          S('Fin de los tiempos', 6, [1, 7], [D('*', 4.4), FN((f, u, w) => { const v = estalla(f, u, w, 1.4); if (v && !w.dead) { f.pon(u, w, 'eco', 1, 2); const b = eco(w); if (b) b.v += v * .35; } }, { foe: 1, val: (f, u, w) => { const b = eco(w); return b ? b.v * .7 / (u.du * f.best(u)) : 0; } })], { a: ['c', 3], nl: 1, cd: 6, gana: 2, ico: 'black-hole-bolas', vfx: ['cielo', 'tie', { obj: 'sol', gran: 2.5 }], d: 'El último reloj da la hora. Revientan todos los Ecos, un 40 % más fuertes, y dejan otro detrás.' }),
         ],
       },
       {
@@ -52,6 +66,12 @@
           S('Contratiempo', 3, [1, 6], [D('*', 2.6), PON('expuesto', 1, 2), RPA(1)], { pt: 1, gana: 1, ico: 'heavy-timer', vfx: ['tiro', 'tie', { obj: 'dado' }], d: 'Llega tarde a su propia defensa: deja al enemigo Expuesto y con menos PA.' }),
           S('Sincronía', 3, [0, 5], [SH(4, 2), B('eva', 10, 2), B('crit', 10, 2)], { a: ['c', 2], cd: 2, ico: 'time-synchronization', vfx: ['escudo', 'tie'], d: 'Todos los que quepan en la esfera van un segundo por delante: esquivan más y aciertan mejor.' }),
           S('Un turno más', 4, [1, 6], [FN((f, u, w) => { f.otroTurno(w); }, { ally: 1, val: (f, u, w) => w === u || w.owner ? -9 : (w.rol === 'dano' ? 9 : 5) + (f.enemigos(w, 5).length ? 2 : -4) })], { gasta: 4, nl: 1, cd: 6, ico: 'player-time', vfx: ['aura', 'tie', { clip: 'summon' }], d: 'Le regalas a un aliado un turno entero, que jugará en cuanto acabe el tuyo.' }),
+          S('Engrasar', 1, [1, 6], [B('pm', 1, 1), B('crit', 10, 2)], { cd: 2, gana: 1, ico: 'oil-can', vfx: ['aura', 'tie', { clip: 'cast' }], d: 'Una gota en cada bisagra. El aliado corre más y afina mejor.' }),
+          S('Mazo de péndulo', 3, [1, 6], [D('*', 2.4), PUSH(2), RPA(1)], { cd: 1, gana: 1, ico: 'demolish', vfx: ['tiro', 'tie', { obj: 'bola', gran: 1.2 }], d: 'Diez kilos de bronce que saben muy bien cuándo tienen que pasar.' }),
+          S('Piñón fijo', 3, [1, 6], [D('*', 1.7), PON('enraizado'), PON('expuesto', 1, 2)], { cd: 3, gana: 1, ico: 'cog-lock', vfx: ['brote', 'tie', { clip: 'cast' }], d: 'Se le atasca la maquinaria: no puede andar y se cubre tarde.' }),
+          S('Sobrecarga', 2, [1, 6], [B('dp', 22, 1), B('crit', 15, 1)], { gasta: 2, cd: 2, ico: 'power-lightning', vfx: ['aura', 'luz', { clip: 'cast' }], d: 'Un turno entero por encima de lo que aguanta la máquina. Elige bien a quién.' }),
+          S('Repuestos', 3, [0, 6], [H(2.6), SH(2.6, 2), QUITA('malos', 1)], { a: ['c', 1], cd: 2, gana: 1, ico: 'toolbox', vfx: ['cura', 'tie'], d: 'Siempre lleva piezas de sobra. Arregla y refuerza a los que estén juntos.' }),
+          S('Máquina perfecta', 6, [0, 0], [B('pa', 2, 1), B('dp', 12, 2), RPA(1), FN((f, u, w) => { if (w !== u) for (const k in w.cds) f.cd(w, k, 1); }, { ally: 1, val: (f, u, w) => w === u ? 0 : Math.min(3, Object.values(w.cds).filter(n => n > 0).length) * .5 })], { a: ['c', 6], cd: 6, gana: 2, ico: 'gears', vfx: ['nova', 'tie', { clip: 'summon', s: 1.5 }], d: 'Todo encaja. El grupo gana 2 PA, pega más y adelanta sus recargas. A los rivales les sobra una pieza.' }),
         ],
       },
       {
@@ -65,6 +85,12 @@
           S('Instante perfecto', 3, [0, 6], [H(3.2, { rec: .6 })], { todo: 4, min: 0, pt: 2, ico: 'crystal-ball', vfx: ['cura', 'tie'], d: 'El segundo justo en que no dolía. Gasta hasta 4 de Arena para alargarlo.' }),
           S('Estasis', 3, [0, 6], [PON('estasis', 1, 1), H(1.6)], { cd: 3, gana: 1, val: (f, u, c) => c.hit.some(w => w.side === u.side && w.hp < w.mhp * .5) ? 2 : 0, ico: 'time-trap', vfx: ['escudo', 'tie'], d: 'Congela a un aliado en su sitio. Hasta que acabe su próximo turno apenas se le puede hacer daño.' }),
           S('Volver a empezar', 6, [0, 0], [H(4.2), FN((f, u, w) => { eras(f, u, w, 100); }, { ally: 1, val: 0 }), QUITA('malos', 2)], { a: ['c', 6], cd: 6, val: (f, u) => f.aliados(u, 6).filter(w => !w.owner && w.hp < w.mhp * .6).length > 1 ? 8 : -5, ico: 'clockwise-rotation', vfx: ['cura', 'tie', { clip: 'summon' }], d: 'Todo el grupo vuelve a como estaba: deshace el daño desde tu turno anterior y algo más.' }),
+          S('Parche', 2, [0, 7], [H(2)], { pt: 2, ico: 'bandage-roll', vfx: ['cura', 'tie', { esc: .7 }], d: 'No es elegante, pero aguanta. Barato y las veces que haga falta.' }),
+          S('Burbuja de tiempo', 3, [0, 6], [SH(3.4, 2), B('res', 8, 1)], { a: ['c', 1], cd: 2, gana: 1, ico: 'bubble-field', vfx: ['escudo', 'tie'], d: 'Dentro todo va más despacio, también los golpes.' }),
+          S('Reversión', 2, [0, 6], [FN((f, u, w) => { const n = f.limpia(w, 3); f.cura(u, w, 1.2 + 1.1 * n); }, { ally: 1, val: (f, u, w) => (w.hp < w.mhp * .85 ? 1.2 : 0) + Math.min(3, w.buffs.filter(b => b.s === 'est' && EST[b.id].malo).length) * 1.2 })], { cd: 2, gana: 1, ico: 'cycle', vfx: ['cura', 'tie', { gran: 1.2 }], d: 'Deshace hasta 3 males, y cada uno se convierte en vida.' }),
+          S('Fuente del ayer', 3, [0, 6], [ZONE('glyph', 2, 3, [H(2.2), B('pm', 1, 1)])], { nl: 1, cd: 3, gana: 1, val: (f, u, c) => f.aliados(u).filter(w => !w.owner && w.hp < w.mhp * .85 && Math.abs(w.x - c.x) + Math.abs(w.y - c.y) <= 2).length, ico: 'fountain', vfx: ['zona', 'tie'], d: 'El agua sube en vez de caer. Quien empiece ahí su turno se cura y sale más ligero.' }),
+          S('Herida devuelta', 3, [1, 7], [D('*', 1.6), FN((f, u, w) => { let v = 0; if (u.mem.antes) for (const [q, d] of u.mem.antes) if (!q.owner) v = Math.max(v, d); const p = Math.min(2.6, v / (u.du * f.best(u))); if (p > .1) f.pega(u, w, p); }, { foe: 1, pega: 1, val: 1.2 })], { cd: 2, gana: 2, ico: 'return-arrow', vfx: ['tiro', 'tie', { obj: 'lanza' }], d: 'Le devuelve el golpe más duro que se haya llevado uno de los tuyos desde tu turno anterior.' }),
+          S('Edad de oro', 6, [0, 0], [H(4), SH(3.4, 2), FN((f, u, w) => { for (const k in w.cds) f.cd(w, k, 1); }, { ally: 1, val: 0 })], { a: ['c', 7], cd: 6, val: (f, u) => { const n = f.aliados(u, 7).filter(w => !w.owner && w.hp < w.mhp * .65).length; return n > 1 ? 6 : n ? 1 : -6; }, ico: 'crown-coin', vfx: ['cura', 'luz', { clip: 'summon', gran: 1.6 }], d: 'Todos vuelven a su mejor momento: vida, escudo y las recargas un turno más cerca.' }),
         ],
       },
     ],

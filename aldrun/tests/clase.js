@@ -18,12 +18,12 @@ const hechizo = (q, s) => { q += ' › ' + s.n; if (!(s.ap >= 0 && s.ap <= 7)) m
 const gancho = (q, p) => { for (const k in p) if (typeof p[k] === 'function' && !X.HOOKS.includes(k) && k !== 'stats') mal(q, 'gancho desconocido', k); };
 const nombres = new Set();
 if (!C.esp || C.esp.length !== 3) mal('hacen falta 3 sendas'); else {
-  if (C.sp.length !== 8) mal('hacen falta 8 hechizos comunes, hay', C.sp.length);
+  if (C.sp.length !== X.LV_COMUN.length) mal(`hacen falta ${X.LV_COMUN.length} hechizos comunes, hay`, C.sp.length);
   texto('clase', C.d, 200); icono('pasiva', C.pas.ico); texto('pasiva', C.pas.d, 220); gancho('pasiva', C.pas);
   if (!C.rec) mal('falta el recurso (rec)'); else { icono('recurso', C.rec.ico); texto('recurso', C.rec.d, 200); if (!(C.rec.max >= 3 && C.rec.max <= 10)) mal('recurso: max entre 3 y 10'); if (!C.rec.n || !C.rec.c) mal('recurso sin nombre o color'); }
   for (const s of C.sp) { hechizo('común', s); nombres.add(s.n); }
   for (const e of C.esp) {
-    if (!X.ROL[e.rol]) mal(e.id, 'rol desconocido', e.rol); if (!X.ELS[e.el]) mal(e.id, 'elemento desconocido', e.el); if (!e.rep) mal(e.id, 'falta el reparto recomendado (rep)'); if (e.sp.length !== 4) mal(e.id, 'hacen falta 4 hechizos de senda'); if (!Array.isArray(e.tal) || e.tal.length !== 6) mal(e.id, 'falta tal: los 6 talentos recomendados (índices 0–2)');
+    if (!X.ROL[e.rol]) mal(e.id, 'rol desconocido', e.rol); if (!X.ELS[e.el]) mal(e.id, 'elemento desconocido', e.el); if (!e.rep) mal(e.id, 'falta el reparto recomendado (rep)'); if (e.sp.length !== X.LV_ESP.length) mal(e.id, `hacen falta ${X.LV_ESP.length} hechizos de senda, hay`, e.sp.length); if (!Array.isArray(e.tal) || e.tal.length !== 6) mal(e.id, 'falta tal: los 6 talentos recomendados (índices 0–2)');
     icono(e.id, e.ico); texto(e.id, e.d, 220); texto(e.id + ' juego', e.juego, 320); for (const k of ['pas', 'cum']) { if (!e[k] || !e[k].n) { mal(e.id, 'falta', k); continue; } icono(e.id + ' ' + k, e[k].ico); texto(e.id + ' ' + k, e[k].d, 220); gancho(e.id + ' ' + k, e[k]); }
     for (const s of e.sp) { hechizo(e.id, s); if (nombres.has(s.n)) mal('nombre repetido', s.n); nombres.add(s.n); }
   }

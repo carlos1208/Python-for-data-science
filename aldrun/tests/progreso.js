@@ -4,12 +4,12 @@ for (const n of [1, 3]) {
   const h = X.newHero('x', 'saeta'); let f = 0;
   while (h.lvl < 200 && f < 5000) { const reg = Math.min(9, (h.lvl - 1) / 20 | 0), foes = X.genGroup(reg, h.lvl, h.lvl, n, r).map(g => X.mobUnit(reg, g.i, g.l)); X.gainXp(h, X.fightXp(foes, h.lvl, 0) / (1 + X.REPARTO * (n - 1))); f++; }
   assert.equal(h.lvl, 200); assert.equal(h.pts, 995); X.gainXp(h, 1e12); assert.equal(h.lvl, 200); X.autoStats(h); assert.equal(h.pts, 0);
-  assert.equal(X.heroSpells(h).length, 12); console.log(`Nivel 200 con ${n} héroe(s): ${f} combates (sin misiones, retos ni jefes)`);
+  assert.equal(X.heroSpells(h).length, 24); console.log(`Nivel 200 con ${n} héroe(s): ${f} combates (sin misiones, retos ni jefes)`);
 }
 assert.equal(X.CLASSES.length, 10); const ids = new Set();
 for (const c of X.CLASSES) {
-  assert.equal(c.sp.length, 8, c.id); assert.equal(c.esp.length, 3, c.id); assert.equal(c.tal.length, 6, c.id);
-  for (const e of c.esp) { assert(!ids.has(e.id), 'senda repetida ' + e.id); ids.add(e.id); assert.equal(new Set([...c.sp, ...e.sp].map(s => s.n)).size, 12, e.id); for (const s of [...c.sp, ...e.sp]) for (const q of s.fx) if (q.k === 'sum') assert(X.SUMMONS[q.id], q.id); }
+  assert.equal(c.sp.length, 14, c.id); assert.equal(c.esp.length, 3, c.id); assert.equal(c.tal.length, 6, c.id);
+  for (const e of c.esp) { assert(!ids.has(e.id), 'senda repetida ' + e.id); ids.add(e.id); assert.equal(new Set([...c.sp, ...e.sp].map(s => s.n)).size, 24, e.id); for (let l = 10; l <= 200; l += 10) assert([...c.sp, ...e.sp].some(s => s.lv === l), `${e.id} no aprende nada al nivel ${l}`); for (const s of [...c.sp, ...e.sp]) for (const q of s.fx) if (q.k === 'sum') assert(X.SUMMONS[q.id], q.id); }
   // a cualquier nivel y con cualquier senda se puede construir la unidad y siempre hay algo que lanzar
   for (const l of [1, 5, 9, 10, 15, 30, 77, 150, 200]) for (let i = 0; i < 3; i++) { const h = X.newHero('x', c.id); h.lvl = l; h.esp = i; h.tal = [0, 1, 2, 0, 1, 2]; const u = X.heroUnit(h); assert(u.mhp > 0 && u.spells.length >= 2, c.id + l); for (const s of u.spells) for (const f of s.fx) if (f.k === 'dmg' || f.k === 'dot') assert(Number.isFinite(X.SIN_COMBATE.calc(u, f, undefined, { sp: s, gastado: 0 })), `la ficha de ${s.n} no da un número`); }
 }

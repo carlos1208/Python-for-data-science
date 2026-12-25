@@ -94,7 +94,7 @@ const MECANICAS = [
 function FAROLES(f, u) { // llamas quietas y frágiles, separadas entre sí (una sola para quien va a solas); cuando cae la última, se va la niebla
   const l = libres(f, u, 3, 5), puestos = []; for (let i = Math.min(2, rivales(f, u).length); i-- && l.length;) {
     const lejos = l.filter(c => puestos.every(p => dist(p, c) > 3)), c = saca(f, lejos.length ? lejos : l), w = f.summon(u, { mob: 1, id: 1 }, c); puestos.push(c); Object.assign(w, { name: 'Farol de bruma', look: 'farol', farol: 1, presa: 3, mpm: 0, pm: 0, spells: [], role: null }); w.hp = w.mhp = Math.max(1, Math.round(u.mhp * (rivales(f, u).length > 1 ? .06 : .04))); for (const e in w.res) w.res[e] = 0;
-    w.hk = { cae: [f => { if (!u.dead && !f.units.some(q => !q.dead && q.farol && q.owner === u)) { f.quita(u, 'brumoso'); f.texto(u, '¡Se levanta la niebla!', '#e5ffb8'); } }] };
+    w.hk = { cae: [(f, w) => { const u = w.owner; /* el de este combate: la IA ensaya en una copia */ if (!u.dead && !f.units.some(q => !q.dead && q.farol && q.owner === u)) { f.quita(u, 'brumoso'); f.texto(u, '¡Se levanta la niebla!', '#e5ffb8'); } }] };
   }
   if (puestos.length) f.pon(u, u, 'brumoso', 1);
 }

@@ -65,18 +65,19 @@ AC.vx = (k, t) => {
 AC.vc = i => { const v = heroeP().ves ||= {}; if (+i) v.cara = +i; else delete v.cara; hecho('elige'); }; AC.vt = (k, c) => { heroeP()[k] = c; hecho('elige'); }; AC.vf = () => { const v = heroeP().ves ||= {}; if (v.traje) delete v.traje; else v.traje = 1; hecho('elige'); }; AC.vp = () => { const v = heroeP().ves ||= {}; if (v.tono) delete v.tono; else v.tono = 1; hecho('elige'); };
 
 // ---- Hechizos ----
+const porNivel = l => [...l].sort((a, b) => a.lv - b.lv);
 P.spells = {
   t: 'Hechizos', h(st) {
-    const h = heroeP(), c = CLS[h.cls], e = sendaDe(h) || c.esp[h.esp] || c.esp[0], u = heroUnit(h), todo = [...c.sp, ...e.sp].sort((a, b) => a.lv - b.lv).map(s => u.spells.find(q => q.n === s.n) || fijaEl(s, u.el)), arma = u.spells.find(s => s.arma); if (arma) todo.push(arma); if (!todo.some(s => s.n === st.sel)) st.sel = todo[0].n; const sp = todo.find(s => s.n === st.sel), cerr = sp.lv > h.lvl;
+    const h = heroeP(), c = CLS[h.cls], e = sendaDe(h) || c.esp[h.esp] || c.esp[0], u = heroUnit(h), todo = [c.sp, e.sp].flatMap(porNivel).map(s => u.spells.find(q => q.n === s.n) || fijaEl(s, u.el)), arma = u.spells.find(s => s.arma); if (arma) todo.push(arma); if (!todo.some(s => s.n === st.sel)) st.sel = todo[0].n; const sp = todo.find(s => s.n === st.sel), cerr = sp.lv > h.lvl;
     const pas = (q, k, i, pal, n, ab) => q ? `<div class="pasiva ${ab ? '' : 'cerrada'}"><span class="ran">${icoHtml(h.cls, q.ico, pal)}</span><div><b>${q.n}</b><small>${n}</small><p>${q.d}</p></div></div>` : '';
-    return `${selHeroes()}<div class="libro"><div class="col"><h3>${c.n}${h.lvl >= LV_SENDA ? `: ${e.n}` : ''}</h3><div class="lista-hz">${todo.map(s => `<button class="fila-hz ${s.n === st.sel ? 'on' : ''} ${s.lv > h.lvl ? 'cerrada' : ''}" data-a="verhz:${s.n}">${ranura(s, u, { suelta: 1 })}<span><b>${s.n}</b><small>${s.arma ? 'Arma' : s.lv > h.lvl ? `Nivel ${s.lv}` : s.esp ? 'Senda' : 'Clase'}</small></span></button>`).join('')}</div></div>
+    return `${selHeroes()}<div class="libro"><div class="col">${[[c.n, todo.filter(s => !s.esp)], [`${e.n}${h.lvl >= LV_SENDA ? '' : ' (tu primera senda)'}`, todo.filter(s => s.esp)]].map(([n, l]) => `<h3>${n} <small>${l.filter(s => s.lv <= h.lvl).length} de ${l.length}</small></h3><div class="lista-hz">${l.map(s => `<button class="fila-hz ${s.n === st.sel ? 'on' : ''} ${s.lv > h.lvl ? 'cerrada' : ''}" data-a="verhz:${s.n}">${ranura(s, u, { suelta: 1 })}<span><b>${s.n}</b><small>${s.arma ? 'Arma' : `Nivel ${s.lv}`}</small></span></button>`).join('')}</div>`).join('')}</div>
     <div class="col detalle">${fichaHechizo(sp, u, SIN_COMBATE, cerr ? `<p class="no">Se aprende al nivel ${sp.lv}${sp.esp && h.lvl < LV_SENDA ? ' con esta senda' : ''}.</p>` : '')}<h3>Tu estilo de juego</h3><div class="pasiva"><span class="ran">${icoRec(h.cls)}</span><div><b>${c.rec.n}</b><small>Recurso, hasta ${u.recMax}</small><p>${c.rec.d}</p></div></div>${pas(c.pas, 'pas', 0, 'luz', 'Pasiva de clase', 1)}${pas(e.pas, 'pas', 0, e.el, `Pasiva de ${e.n}`, h.lvl >= LV_SENDA)}${pas(e.cum, 'cum', 0, 'luz', 'Cumbre de nivel 200', h.lvl >= LV_CUMBRE)}</div></div>`;
   },
 };
 AC.verhz = n => { PN.sel = n; suena('clic'); pintaPanel(); if (estrecho()) $('pbody').querySelector('.detalle').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
 // ---- Senda y talentos ----
-const cartaSenda = (h, e, i, on, atr) => `<button class="senda ${on ? 'on' : ''}" style="--c:${ROL[e.rol].c}" ${atr}><span class="esc">${icoHtml(h.cls, e.ico, e.el)}</span><b>${e.n}</b>${chipRol(e.rol)}<p>${e.d}</p><p class="mut">${e.juego || ''}</p><span class="mis">${Object.keys(e.rep || {}).map(k => `<i>${icoUi(k)}${STATS[k].n}</i>`).join('')}</span><span class="cuatro">${e.sp.map(s => `<span class="ran" data-tip="hzs:${h.cls}:${i}:${s.n}">${icoHechizo(s, h.cls, e.el)}</span>`).join('')}</span></button>`;
+const cartaSenda = (h, e, i, on, atr) => `<button class="senda ${on ? 'on' : ''}" style="--c:${ROL[e.rol].c}" ${atr}><span class="esc">${icoHtml(h.cls, e.ico, e.el)}</span><b>${e.n}</b>${chipRol(e.rol)}<p>${e.d}</p><p class="mut">${e.juego || ''}</p><span class="mis">${Object.keys(e.rep || {}).map(k => `<i>${icoUi(k)}${STATS[k].n}</i>`).join('')}</span><span class="cuatro">${porNivel(e.sp).map(s => `<span class="ran" data-tip="hzs:${h.cls}:${i}:${s.n}">${icoHechizo(s, h.cls, e.el)}</span>`).join('')}</span></button>`;
 TIP.hzs = (c, i, n) => { const e = CLS[c].esp[+i], s = e.sp.find(s => s.n === n) || CLS[c].sp.find(s => s.n === n), h = G && G.heroes.find(h => h.cls === c && h === heroeP()), q = h ? { ...h, esp: +i, lvl: Math.max(h.lvl, LV_SENDA) } : { ...newHero('', c), lvl: 30, esp: +i }; return fichaHechizo(fijaEl(s, e.el), heroUnit(q), SIN_COMBATE, `<p class="mut">Se aprende al nivel ${s.lv}.</p>`); };
 P.tal = {
   t: 'Senda y talentos', h() {
@@ -87,7 +88,7 @@ P.tal = {
 };
 AC.senda = i => { const h = heroeP(); if (h.lvl < LV_SENDA) return; if (h.esp !== +i || !h.ele) { eligeSenda(h, +i, 1); const n = armadoRecomendado(h); aviso(`${escapa(h.name)} sigue la senda ${CLS[h.cls].esp[i].n}${n ? ' y cambia de equipo' : ''}`); } if (PN.id === 'senda') { suena('nivel'); guarda(); cierra(1); pideSenda(); pintaHud(); return; } hecho('nivel'); };
 AC.talento = (f, i) => { const h = heroeP(); while (h.tal.length < 6) h.tal.push(null); h.tal[f] = +i; hecho('elige'); }; AC.talrec = () => { const h = heroeP(), e = sendaDe(h) || CLS[h.cls].esp[h.esp]; h.tal = e.tal.slice(); hecho('equipa'); };
-P.senda = { t: 'Elige tu senda', fijo: 1, h() { const h = heroeP(), c = CLS[h.cls]; return `<p class="lema"><b>${escapa(h.name)}</b> ha llegado al nivel ${h.lvl}. A partir de ahora puede especializarse: cada senda trae cuatro hechizos propios, una pasiva y un papel distinto. Podrás cambiar cuando quieras, sin coste.</p><div class="sendas">${c.esp.map((s, i) => cartaSenda(h, s, i, 0, `data-a="senda:${i}"`)).join('')}</div>`; } };
+P.senda = { t: 'Elige tu senda', fijo: 1, h() { const h = heroeP(), c = CLS[h.cls]; return `<p class="lema"><b>${escapa(h.name)}</b> ha llegado al nivel ${h.lvl}. A partir de ahora puede especializarse: cada senda trae diez hechizos propios (el último, al nivel 200), una pasiva y un papel distinto. Podrás cambiar cuando quieras, sin coste.</p><div class="sendas">${c.esp.map((s, i) => cartaSenda(h, s, i, 0, `data-a="senda:${i}"`)).join('')}</div>`; } };
 function pideSenda() { const i = G.party.find(i => G.heroes[i].lvl >= LV_SENDA && !G.heroes[i].ele); if (i !== undefined && modo === 'mundo') { quien = i; abre('senda'); } }
 
 // ---- Inventario, mercado y forja ----
@@ -180,4 +181,4 @@ P.fin = {
   },
 };
 TIP.lot = i => { const q = PN && (PN.arg && PN.arg.premio || PN.premio), it = q && q.loot[i]; return it ? fichaObjeto(it, lider()) : ''; }; AC.sigue = () => { suena('clic'); trasLucha(); };
-AC.luchar = () => comienza(); AC.fin = finDeTurno; AC.auto = ponAuto; AC.ritmo = () => { G.opt.spd = G.opt.spd % 3 + 1; EF.vel = ritmo(); suena('clic'); guarda(); refresca(); }; AC.huir = huye; AC.hz = i => eligeHechizo(+i); AC.uni = pulsaRetrato;
+AC.luchar = () => comienza(); AC.fin = finDeTurno; AC.auto = ponAuto; AC.ritmo = () => { G.opt.spd = G.opt.spd % 3 + 1; EF.vel = ritmo(); suena('clic'); guarda(); refresca(); }; AC.huir = huye; AC.hz = i => eligeHechizo(+i); AC.hoja = n => ponHoja(+n); AC.uni = pulsaRetrato;

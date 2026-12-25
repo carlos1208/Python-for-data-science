@@ -1,7 +1,7 @@
 // Lucha: une el motor de combate con el mundo 3D. Colocación, turnos, apuntado, animación de los sucesos y recompensas.
 let F = null, LU = null; // F = combate del motor; LU = lo que añade la pantalla: { foes, reto, r, sala, dif, auto, hz, alc, casillas, u, vivo, bando, duelo, ido (ya se ha dejado y se vuelve al mapa) }
 // En compañía (LU.vivo, ver sala.js) puedo estar en cualquiera de los dos bandos y llevar solo a algunos héroes. En un duelo, un rival invisible no se ve
-const TECLAS = '1234567890qwe', bando = () => LU && LU.bando || 0, ene = u => u.side !== bando(), mio = u => !!u && !!u.hero && !u.k && (LU && LU.vivo ? u.amo === LU.vivo.yo : u.side === 0), oculto = u => !!(LU && LU.duelo && !LU.rep) && ene(u) && !u.dead && F.sum(u, 'inv') > 0;
+const bando = () => LU && LU.bando || 0, ene = u => u.side !== bando(), mio = u => !!u && !!u.hero && !u.k && (LU && LU.vivo ? u.amo === LU.vivo.yo : u.side === 0), oculto = u => !!(LU && LU.duelo && !LU.rep) && ene(u) && !u.dead && F.sum(u, 'inv') > 0;
 const miTurno = () => modo === 'lucha' && !ocupado && F && !F.over && mio(F.cur);
 const PERFIL = [1.75, -.2]; // hacia dónde mira cada bando al empezar
 
@@ -46,8 +46,15 @@ const ATASCO = { s: 0, t: 0 }; function vigila(dt) { // ocho segundos sin que pa
 function calcula() { // casillas a las que puede ir o lanzar quien juega
   const u = F.cur, sp = LU.hz; LU.paso = null; LU.alc = sp ? null : F.reach(u); LU.casillas = sp ? CELLS.filter(c => F.inRange(u, sp, c.x, c.y)).map(c => ({ ...c, ok: F.canCast(u, sp, c.x, c.y) })) : null; LU.vista = null;
 }
+// Con más de 14 hechizos la barra tiene dos hojas: los de la clase, y los de la senda con el golpe de arma. En pantalla grande se ven las dos a la vez, una fila cada una; en el móvil se pasa de una a otra
+const dosHojas = u => u.spells.length > 14, hojaDe = sp => sp.esp || sp.arma ? 1 : 0, hojaVista = u => LU && LU.hojas && LU.hojas[u.id] || 0;
+const teclaDe = (u, i) => (dosHojas(u) ? hojaDe(u.spells[i]) ? 'qwertyuiops'[u.spells.slice(0, i).filter(hojaDe).length] : '1234567890zxcv'[u.spells.slice(0, i).filter(s => !hojaDe(s)).length] : '1234567890qwer'[i]) || '';
+function ponHoja(n, callado) { const u = LU && LU.u; if (!u || !dosHojas(u) || hojaVista(u) === n) return; (LU.hojas ||= {})[u.id] = n; if (!callado) suena('clic'); refresca(); }
+{ let de = null; // deslizar el dedo por la barra también pasa de hoja
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; de = e.touches.length === 1 && e.target.closest && e.target.closest('#hechizos, #recu') ? [t.clientX, t.clientY] : null; }, { passive: true });
+  document.addEventListener('touchend', e => { if (!de) return; const t = e.changedTouches[0], x = t.clientX - de[0], y = t.clientY - de[1]; de = null; if (Math.abs(x) > 42 && Math.abs(x) > 2 * Math.abs(y)) { largo = 1; quitaFicha(); ponHoja(x < 0 ? 1 : 0); } }, { passive: true }); }
 function eligeHechizo(i) { // apuntando no sale ningún consejo: recolocaría la cámara justo cuando se va a tocar
-  if (!miTurno()) return; const u = F.cur, sp = u.spells[i]; if (!sp) return; if (LU.hz === sp) { LU.hz = null; suena('clic'); } else { const no = porQueNo(u, sp); if (no) { aviso(no, 'mal'); suena('no'); return; } LU.hz = sp; suena('elige'); if (!F.range(u, sp) && !G.visto.c_propio) { G.visto.c_propio = 1; aviso(CONSEJOS.propio); } else if (G.visto.c_hechizo) { const ea = elGolpe(sp, u); if (ea && F.units.some(w => !w.dead && ene(w) && eficacia(ea, w.el) !== 1)) aConsejo('elementos'); } } calcula(); refresca();
+  if (!miTurno()) return; const u = F.cur, sp = u.spells[i]; if (!sp) return; if (LU.hz === sp) { LU.hz = null; suena('clic'); } else { const no = porQueNo(u, sp); if (no) { aviso(no, 'mal'); suena('no'); return; } LU.hz = sp; ponHoja(hojaDe(sp), 1); suena('elige'); if (!F.range(u, sp) && !G.visto.c_propio) { G.visto.c_propio = 1; aviso(CONSEJOS.propio); } else if (G.visto.c_hechizo) { const ea = elGolpe(sp, u); if (ea && F.units.some(w => !w.dead && ene(w) && eficacia(ea, w.el) !== 1)) aConsejo('elementos'); } } calcula(); refresca();
 }
 function porQueNo(u, sp) { // motivo por el que no se puede lanzar ahora, o ''
   const r = CLS[u.cls].rec, n = sp.gasta || (sp.todo ? sp.min ?? 1 : 0); if (u.cds[sp.n] > 0) return `Recargando: ${turnos(u.cds[sp.n])}.`; if (u.pa < F.ap(u, sp)) return `Faltan PA: cuesta ${F.ap(u, sp)}.`; if (sp.pt && (u.uses[sp.n] || 0) >= sp.pt) return 'Ya no puedes repetirlo en este turno.'; if (u.rec < n) return `Necesitas ${n} de ${r.n}.`; if (!F.usable(u, sp)) return sp.fx.some(f => f.k === 'sum') ? 'No puedes tener más invocaciones a la vez.' : 'Todavía no se cumple su condición.'; return '';
@@ -97,6 +104,7 @@ async function suceso(e, sig, l) {
   else if (e.t === 'tp') { const { x: x0, y: y0 } = e.from, arco = LU.ult && LU.ult[0] === 'salto' && !/som|tie|luz/.test(LU.ult[1]), x1 = u.x, y1 = u.y; if (arco) { mira_(u, x1, y1); await tween(.42, k => { u.v.x = x0 + (x1 - x0) * k; u.v.y = y0 + (y1 - y0) * k; u.v.oy = Math.sin(k * Math.PI) * 1.9; }, k => k); u.v.oy = 0; EF.onda(x1, y1, LU.ult[1], 1.6, .4); EF.polvo(x1, y1); M3.sacude(.35); suena('caida', .8); } else { EF.desaparece(u); suena('parpadeo', .6); await dormir(.1); u.v.x = x1; u.v.y = y1; EF.aparece(u); await dormir(.1); } return; }
   else if (e.t === 'summon') { if (!u.owner && u.side && !(l[l.indexOf(e) - 1] || {}).llega) { cartel('¡Llegan más!', 'rival', 1100); suena('cuerno', .7); await dormir(.4); } e.llega = 1; await traeFigura(u); planta(u); EF.llega(u); suena('invoca', .8); const g = u.v.act.g, s = g.scale.y; pintaTurnos(); await tween(.3, k => g.scale.setScalar(s * Math.max(.01, k)), frena); diario(`Aparece ${nombreDe(u)}`); return; }
   else if (e.t === 'cansa') { cartel('<small>El combate se alarga demasiado</small>Cansancio', 'jefe', 1600); aviso('Desde esta ronda, cada turno cuesta vida a todos.', 'mal'); suena('jefe', .5); await dormir(.8); return; }
+  else if (e.t === 'rebota') { const c = LU.ult && EF.COL[LU.ult[1]] ? LU.ult[1] : 'luz'; if (e.a.v && e.w.v) { suena('roce', .5); await EF.rebota(e.a, e.w, c); } return; }
   else if (e.t === 'boom') { const x = e.x, y = e.y, el = e.e && EF.COL[e.e] ? e.e : 'luz'; EF.estallido(x, y, el, .8 + (e.n || 0) * .6, .9); M3.sacude(.35); suena('explosion', .7); await dormir(.12); return; }
   else if (e.t === 'die') { sinAviso(u); muere(u); } else if (e.t === 'apaga') { sinAviso(u); EF.sueltos(u.v.x, .9, u.v.y, 'a', 14, 4); EF.humo(u.v.x, .8, u.v.y, [.9, .95, 1], 10, .9); suena('roce', .8); }
   else if (e.t === 'revive') { desencarna(u); planta(u); EF.llega(u); suena('revive'); OV.salta(u, '¡En pie!', { palabra: 1, c: '#fff3b0', t: 22 }); diario(`${nombreDe(u)} vuelve a levantarse`); await dormir(.3); return; }

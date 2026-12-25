@@ -136,6 +136,7 @@ const BICHOS = {
 };
 const ALIADOS = {
   lobo: pel('wolf', 1.05, { Main: '#7f8796', Main_Light: '#e4e9f2' }, { hs: CUAD(1.5) }), halcon: pel('fluffy_flyer', .95, { Alpaking_Main: '#b5652c', Alpaking_Secondary: '#ffe2ac', Wings: '#d99a5c' }, { y: .4 }), oso: pel('triceratops', 1.05, { LightBrown: '#e8cfa0', Purple: '#8a5a3a', Brown: '#4f3424' }, { hs: { Head: 1.3, Tail1: .7 } }),
+  zorro: pel('fox', .98, { Main: '#d8893a', Main_Light: '#fff3dc' }, { hs: CUAD(1.55) }), raptor: pel('raptor', 1.02, { LightBrown: '#d9ef9a', Brown: '#4d7f3c' }, { hs: { Head: 1.55, Tail1: .72 } }), abeja: pel('armored_bee', 1.05, { Armabee_Main: '#6a4a1c', Armabee_Secondary: '#ffcf3f', Wings: '#fff6d8' }, { y: .4 }), fatuo: { ...pel('ghost', .9, { Ghost_Main: '#7fd4ff' }, { y: .45, luz: .8 }), k: { Ghost_Main: 2, Eye_White: 0, Eye_Black: 3 } },
   totem: { m: 'totem', h: 1.6, t: { piedra: '#4c7c86', capa: '#6fa3ab', luz: '#cdf6ff' }, luz: 2 }, farol: { m: 'farol', h: 1.75, t: { piedra: '#5d6472', capa: '#3f6f78', luz: '#ffc65a' }, luz: 2.4 }, ancestral: pel('dragon', 2.1, { Dragon_Main: '#1f8a5c', Dragon_Secondary: '#d7f59a', Dragon_Horn: '#fff3c0' }, { y: .3, rim: 1.2 }),
 };
 const VECINO = (p, t, o) => ({ m: 'heroes', p, t: Object.assign(pon(pon({}, PIEL, '#e8b48c'), PELO, '#5a3825'), t), h: 1.5, h0: 2.42, b0: 0, ...o });

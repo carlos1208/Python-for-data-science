@@ -1,8 +1,9 @@
 // Base común de las clases: roles, estados, piezas para escribir hechizos y registro.
 // Cada clase vive en su propio archivo de esta carpeta. La guía para escribirlas está en LEEME.md.
 const CLASSES = [], CLS = {}, SUMMONS = {}, EST = {};
-const LV_COMUN = [1, 1, 3, 6, 20, 45, 70, 120];  // nivel de cada hechizo común
-const LV_ESP = [10, 30, 90, 150];                // nivel de cada hechizo de la senda elegida
+// Un poder nuevo cada 10 niveles: los de la clase y los de la senda se van turnando, y la senda pone el del 200.
+const LV_COMUN = [1, 1, 3, 6, 20, 40, 70, 120, 50, 80, 110, 140, 170, 190]; // nivel de cada hechizo común
+const LV_ESP = [10, 30, 90, 150, 60, 100, 130, 160, 180, 200];               // nivel de cada hechizo de la senda elegida
 const LV_TAL = [15, 35, 60, 85, 110, 170];       // niveles en los que se elige un talento
 const LV_SENDA = 10, LV_CUMBRE = 200;
 
@@ -35,6 +36,11 @@ const QUITA = (id, n = 9, x) => ({ k: 'quita', id, n, ...x });      // 'malos' l
 const GANA = n => ({ k: 'gana', n });                               // recurso para quien lanza
 const FN = (f, x) => ({ k: 'fn', f, ...x });                        // efecto a medida: f(fight, u, w, c)
 const ME = { self: 1 };
+// Rebota en otros n enemigos a r casillas del último golpeado, sin repetir. SALTA_CURA hace lo mismo con los aliados más heridos
+const REBOTA = (n, r, p) => FN((f, u, w) => { const ya = [w]; for (let i = 0; i < n && !f.over; i++) { const a = ya[ya.length - 1], q = f.enemigos(u).filter(q => !ya.includes(q) && dist(q, a) <= r).sort((x, y) => dist(x, a) - dist(y, a))[0]; if (!q) return; ya.push(q); f.ev.push({ t: 'rebota', u, a, w: q }); f.pega(u, q, p); } }, { foe: 1, pega: 1, val: (f, u, w) => p * Math.min(n, f.enemigos(u).filter(q => q !== w && dist(q, w) <= r).length) });
+const SALTA_CURA = (n, r, p) => FN((f, u, w) => { const l = f.aliados(u).filter(q => q !== w && q.hp < q.mhp && dist(q, w) <= r).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp).slice(0, n); let a = w; for (const q of l) { f.ev.push({ t: 'rebota', u, a, w: q }); f.cura(u, q, p); a = q; } }, { ally: 1, val: (f, u, w) => f.aliados(u).filter(q => q !== w && !q.owner && q.hp < q.mhp * .8 && dist(q, w) <= r).slice(0, n).length * p * u.cur });
+// Quien lanza salta a la casilla libre más cercana junto al objetivo. Vale más cuanto menos podría llegar andando
+const AL_LADO = () => FN((f, u, w, c) => { const o = c.hit[0]; if (!o || dist(u, o) <= 1) return; const l = DIRS.map(([a, b]) => ({ x: o.x + a, y: o.y + b })).filter(q => !f.solid(q.x, q.y) && !f.at(q.x, q.y)).sort((p, q) => dist(p, u) - dist(q, u))[0]; if (l) f.salta(u, l.x, l.y); }, { val: (f, u, w, c) => c.hit[0] && dist(u, c.hit[0]) > 1 + u.pm ? 1.2 : 0 });
 // o: a=[forma,tamaño] cd=recarga pt=usos por turno lin=en línea nl=sin línea de visión free=casilla libre
 //    gana / gasta / todo = recurso; val = valor extra para la IA; ico, vfx, d = icono, efecto visual y texto
 const S = (n, ap, r, fx, o = {}) => ({ n, ap, r, fx, ...o });
@@ -60,7 +66,7 @@ ESTADO('regeneracion', { n: 'Regeneración', max: 5, t: 3, hot: 1, p: .6, ico: '
 ESTADO('protegido', { n: 'Protegido', t: 2, v: 30, ico: 'guarded-tower', c: '#6fb4ff', val: .8, d: 'Parte del daño que recibe se lo lleva quien lo protege.' });
 
 // ---- Registro ----
-// c: id n d col dif els rec pas estados inv sp[8] esp[3]{id n rol el st d ico pas cum sp[4]} tal[6][3]
+// c: id n d col dif els rec pas estados inv sp[14] esp[3]{id n rol el st d ico pas cum sp[10]} tal[6][3]
 function CLASE(c) {
   for (const k in c.estados || {}) ESTADO(k, { cls: c.id, ...c.estados[k] });
   for (const k in c.inv || {}) SUMMONS[k] = { cls: c.id, ...c.inv[k] };

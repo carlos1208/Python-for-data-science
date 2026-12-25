@@ -21,13 +21,13 @@ CLASE({
   estados: { miestado: { n, d, ico, c, malo: 1, max, t, dot|hot|mod, val, ...ganchos } },   // opcional
   inv: { lobo: { n, look, hp: .3, du: .5, pa: 6, pm: 5, s: 1, sp: [S(...)], pas: {...} } },  // opcional: invocaciones (hp y du, en proporción a su dueño)
   pas: { n, d, ico, ...ganchos },          // pasiva de clase, vale para las tres sendas
-  sp: [ 8 hechizos comunes ],              // se aprenden a los niveles 1, 1, 3, 6, 20, 45, 70 y 120
+  sp: [ 14 hechizos comunes ],             // en este orden, a los niveles 1, 1, 3, 6, 20, 40, 70, 120 · 50, 80, 110, 140, 170 y 190 (LV_COMUN, en comun.js)
   esp: [ 3 sendas: {                       // se elige a nivel 10
     id, n, rol: 'tanque'|'sanador'|'dano'|'apoyo', el: 't'|'f'|'a'|'v', elc, rep: { fue: 3, vit: 1 }, ico, tal: [0,1,2,0,1,2],
     d: 'qué es (≤220)', juego: 'cómo se juega, paso a paso (≤320)',
     pas: { n, d, ico, ...ganchos },        // nivel 10
     cum: { n, d, ico, ...ganchos },        // «cumbre», nivel 200: algo memorable
-    sp: [ 4 hechizos propios ] } ],        // niveles 10, 30, 90 y 150 (el último es el definitivo)
+    sp: [ 10 hechizos propios ] } ],       // en este orden, niveles 10, 30, 90, 150 · 60, 100, 130, 160, 180 y 200 (LV_ESP); el del 150 y el del 200 son los definitivos
   tal: [ 6 filas de 3 opciones ],          // niveles 15, 35, 60, 85, 110 y 170; se elige una por fila
 });
 ```
@@ -60,6 +60,8 @@ Efectos (cada uno acepta `ME` o `{ self: 1 }` para aplicarse a quien lanza):
 | `RPA(n)`, `RPM(n)` | Quita PA o PM en el próximo turno del objetivo |
 | `TP`, `SWAP` | Teletransporte a la casilla (con `free: 1`; lo que siga afecta alrededor según `a`), intercambio de sitio |
 | `ZONE('glyph' \| 'trap', radio, turnos, [efectos])` | Glifo (actúa sobre quien empiece ahí su turno: cura a los tuyos, daña al resto) o trampa (salta al pisarla) |
+| `REBOTA(n, radio, p)`, `SALTA_CURA(n, radio, p)` | El golpe salta a otros n enemigos cercanos; la cura, a los n aliados más heridos |
+| `AL_LADO()` | Salta a la casilla libre más cercana junto al objetivo |
 | `SUM('id')` | Invoca (`free: 1`) |
 | `GANA(n)` | Da recurso |
 | `{ k: 'cost', v: 8, self: 1 }` | Paga un 8 % de tu vida |
