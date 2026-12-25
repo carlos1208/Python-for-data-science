@@ -10,7 +10,7 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Combate en cuadrícula**: PA y PM, línea de visión, empujes, trampas, glifos, invocaciones, escudos, venenos y estados que se combinan entre clases.
 - **Ventajas entre elementos**: agua vence a fuego, fuego a tierra, tierra a aire y aire a agua. Un golpe al elemento que vences hace un 25 % más de daño, y al que te vence, un 20 % menos. Cuenta el elemento del monstruo o el de la senda del héroe. Quien lucha en solitario sufre solo la mitad de cada desventaja.
 - **Historia en diez capítulos**, uno por región: personajes con los que hablar, respuestas que se recuerdan, pistas que buscar, combates con objetivo y un final que depende de lo que se elija. Cada jefe tiene su porqué.
-- **20 mascotas** que nacen de huevos, crecen, siguen a su dueño por el mapa y le ayudan en combate, con cuatro pelajes cada una.
+- **20 mascotas** que nacen de huevos, crecen, siguen a su dueño por el mapa y pelean a su lado, con un gran truco que se lanza a mano y cuatro pelajes cada una.
 - **9 oficios**: cuatro recogen materiales por el mapa (minería, tala, herboristería y arqueología), tres fabrican equipo (herrería, joyería y sastrería) y dos preparan lo que se come y se bebe (cocina y alquimia). Los vecinos hacen pedidos.
 - **160 objetos únicos**, con nombre y poder propios, que son lo mejor del juego y solo salen de los talleres.
 - **Ritmo y reacciones**: encadenar poderes distintos en el turno pega cada vez más, y juntar dos elementos sobre el mismo enemigo provoca una reacción.
@@ -115,9 +115,19 @@ Se abren con **Mascotas** en el menú (tecla `B`). Ganar combates deja huevos en
 
 Cada héroe lleva una. Crece con las victorias, la comida (los materiales de los monstruos; prefiere los de su tierra) y una caricia por combate, en tres etapas: cría, joven y adulta. Con cada etapa se hace más grande y su truco vale más, y desde joven puede cambiarlo por otro. Ayuda en los combates contra monstruos, también en compañía; en los duelos y en la arena solo acompaña.
 
-- `mascotas.js` son las reglas, sin pantalla: especies, trucos, huevos y crecimiento. Un truco es un gancho como los de las clases, y con una adulta vale más o menos lo que un 5 % más de vida y de daño.
+Todo lo que hace en combate se ve:
+
+- **A una**: cuando su dueño ataca, salta sobre el mismo enemigo, una vez por turno. Si cura, lame a quien peor haya quedado.
+- **Su truco**, solo, cada uno, dos o tres turnos. La burbuja que lleva encima dice cuál es y cuántos turnos le faltan.
+- **Se cruza** cuando un golpe directo le quitaría a su dueño más del 10 % de la vida: para hasta el 55 % y se queda mareada hasta que acabe el próximo turno de su dueño. Puede repetirlo a los tres turnos.
+- **Vínculo**: seis puntos, los tramos dorados de la burbuja y del botón. Sube cada turno, al atacar a una y al parar un golpe.
+- **Gran truco**: con el vínculo lleno, su botón (encima de «Pasar turno», tecla `G`) brilla. Se toca, se elige a quién y lo hace. No cuesta PA y gasta todo el vínculo. Cada truco tiene el suyo. El modo automático también los usa.
+
+Con el vínculo a medias, el botón abre su ficha. Sus golpes, curas y escudos salen con una huella al lado del número, y al acabar el combate hay un resumen de lo que ha hecho cada una.
+
+- `mascotas.js` son las reglas, sin pantalla: especies, trucos, huevos, crecimiento y lo que hacen en combate. Un truco es un gancho como los de las clases (`TRUCOS`); un gran truco, un hechizo más de su dueño (`GRANDES`). Lo que toca al motor lo envuelve desde fuera, para que la arena, donde no ayudan, no cambie de reglas.
 - `crias.js` son las figuras: los modelos de los monstruos con otras proporciones y colores, los huevos y cómo siguen a su dueño.
-- `nido.js` es la ventana.
+- `nido.js` es la ventana, y `manada.js`, lo que se ve en combate: saltos, burbuja, botón, ficha y resumen.
 
 ## Oficios
 
@@ -179,7 +189,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 | `guion.js`, `historia.js` | La historia: textos y diálogos, y reglas de los capítulos y de los combates con objetivo |
 | `trama.js`, `dialogo.js` | La historia en el mapa, la ventana de misiones y logros, y las conversaciones |
 | `logros.js` | Logros, puntos, cofres y títulos |
-| `mascotas.js`, `crias.js`, `nido.js` | Mascotas: reglas, figuras y ventana |
+| `mascotas.js`, `crias.js`, `nido.js`, `manada.js` | Mascotas: reglas, figuras, ventana y combate |
 | `combos.js`, `chispazos.js` | Ritmo y reacciones entre elementos: reglas, y cómo se ven |
 | `obras.js` | Objetos únicos: nombres y poderes |
 | `oficios.js`, `cosecha.js`, `taller.js` | Oficios: reglas, yacimientos del mapa y ventana |
@@ -210,7 +220,8 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/campana.js [clase:senda,…] [héroes] [semilla] [detalle|resumen] [sin|solos|oficios]`: la campaña entera del nivel 1 al 200, solo con el equipo y el oro que da el juego. Dice cuántos combates y jefes se pierden en cada tramo y cuándo se cierra cada capítulo. Para comparar, `sin` se salta la historia, los logros y las mascotas, y `solos`, únicamente las mascotas; `oficios` añade recoger, fabricar, cocinar y vender todo lo posible.
 - `node tests/historia.js`: el guion no tiene cabos sueltos, los diez capítulos se cierran por cualquier camino y los combates con objetivo se pueden ganar.
 - `node tests/logros.js`: contadores, grados, premios y cofres; los de los jefes se consiguen, pero no solos.
-- `node tests/mascotas.js`: huevos, crecimiento, comida, guardado y los quince trucos en combate.
+- `node tests/mascotas.js`: huevos, crecimiento, comida, guardado, los quince trucos y los quince grandes trucos, el ataque a una, el vínculo y cuándo se cruza.
+- `node tests/manada.js [pc|movil|tumbado|duelo|todo] [carpeta de capturas]`: la mascota en un combate de verdad: su ficha, el gran truco con el botón y con el teclado, el automático y el resumen final. Necesita Playwright.
 - `node tests/nido.js [pc|movil|tumbado|todo] [carpeta de capturas]`: la ventana de mascotas tocándola de verdad, del primer huevo a la colección completa. Necesita Playwright.
 - `node tests/oficios.js`: niveles, yacimientos, talleres, cocina, comidas, botica, elixires, pedidos y partidas de antes.
 - `node tests/obras.js`: los 160 objetos únicos y sus poderes, que solo salgan de los talleres, y a quién dice el juego que le mejora cada pieza.

@@ -88,7 +88,7 @@ const MECANICAS = [
   }),
   MEC('Se queda con tus palabras', 'Al empezar su turno le quita a cada héroe el último hechizo que ha lanzado: en su próximo turno no lo podrá usar.', 'Acaba siempre con el hechizo que menos falta te haga.', 'Se queda con los dos últimos.', {
     a: () => 'Acaba el turno con el hechizo que menos falta te haga',
-    turno(f, u) { for (const w of rivales(f, u)) { const l = [...new Set(w.hechos.slice().reverse())].filter(n => w.spells.some(s => s.n === n && !s.arma)).slice(0, u.mem.furia ? 2 : 1); for (const n of l) w.cds[n] = Math.max(w.cds[n] || 0, 2); if (l.length) f.ev.push({ t: 'calla', u: w, src: u, l }); } },
+    turno(f, u) { for (const w of rivales(f, u)) { const l = [...new Set(w.hechos.slice().reverse())].filter(n => w.spells.some(s => s.n === n && !s.arma && !s.masc)).slice(0, u.mem.furia ? 2 : 1); for (const n of l) w.cds[n] = Math.max(w.cds[n] || 0, 2); if (l.length) f.ev.push({ t: 'calla', u: w, src: u, l }); } },
   }),
 ];
 function FAROLES(f, u) { // llamas quietas y frágiles, separadas entre sí (una sola para quien va a solas); cuando cae la última, se va la niebla

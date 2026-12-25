@@ -49,8 +49,8 @@ hazSuelto('hoja', [['raiz', -1, 0, 0, 0], ['cuerpo', 0, 0, .5, 0], ['tapaI', 1, 
 });
 const HUEVOS = ['#eafff2', '#e6f2d2', '#ffeccf', '#cfc6cf', '#dfe8c4', '#ffe6ae', '#eef8ff', '#dff5e0', '#ffd9c4', '#d9d2ff'], LOOK_HUEVO = id => ({ m: 'huevo', h: .8, t: { base: HUEVOS[MASCOTAS[id].r], mota: FIGURA[id].c[MASCOTAS[id].b ? 2 : 0] || FIGURA[id].c[0], s: ESPECIES.indexOf(id) + 3 }, rim: MASCOTAS[id].b ? 1.6 : .7, key: 'huevo' + id, cria: 'h' + id, alt: { run: 'walk' } });
 
-// ---- En el mundo: camina detrás de su dueño, se pone a su lado en el combate y hace su truco. Va en u.v.mas = { a figura, id, et, clave, x, y, oy, t }, sin ocupar casilla ----
-const LADO_MAS = [[-.48, .52], [.52, -.44]]; // en combate, a qué lado se pone según el bando: siempre por delante, para que se vea
+// ---- En el mundo: camina detrás de su dueño, se pone a su lado en el combate. Va en u.v.mas = { a figura, id, et, clave, x, y, oy, t }, sin ocupar casilla. Lo que hace en combate está en manada.js ----
+const LADO_MAS = [[-.6, .62], [.62, -.5]]; // en combate, a qué lado se pone según el bando: siempre por delante, para que se vea
 const quitaMascota = (u, humo) => { const q = u.v && u.v.mas; if (!q) return; u.v.mas = null; q.ido = 1; if (humo) protege('un efecto', () => { EF.fogonazo(q.x, .35, q.y, 'luz', .5); EF.suben(q.x, q.y, 'luz', 6, 0, .4); }); M3.menos(q.a); };
 function traeMascota(u, m) { // le da cuerpo junto a su dueño; si su modelo aún no ha llegado, lo pide y ya aparecerá
   const w = u.v, p = EN_PAQUETE[FIGURA[m.id].m]; if (p && !MODELOS.get(FIGURA[m.id].m)) { if (w.pide !== p) { w.pide = p; traePaquete(p); } return; }
@@ -64,24 +64,9 @@ function cuidaMascota(u, dt) { // en cada cuadro: que sea la que toca y que est�
     const va = Math.hypot(ox - (q.ox ?? ox), oy - (q.oy_ ?? oy)) > .004; q.quieto = va ? 0 : (q.quieto || 0) + dt; let tx, ty; if (lucha) { const l = LADO_MAS[u.side || 0]; tx = ox + l[0]; ty = oy + l[1]; } else if (q.quieto < .35) { const r = w.act.ang, s = Math.sin(r), c = Math.cos(r); tx = ox - s * .5 + c * .5; ty = oy - c * .5 - s * .5; } else { tx = ox + .06; ty = oy + .64; }
     const dx = tx - q.x, dy = ty - q.y, D = Math.hypot(dx, dy); if (D > 4) { q.x = tx; q.y = ty; } else if (D > (q.anda ? .05 : .22)) { q.anda = 1; const n = Math.min(D, dt * Math.min(9, 1.4 + D * 6)); q.x += dx / D * n; q.y += dy / D * n; a.rot = Math.atan2(dx, dy); a.base(D > .3 ? 'run' : 'walk', .12); } else if (q.anda) { q.anda = 0; a.base('idle', .16); a.rot = lucha ? w.act.rot : TOPE; } else if (lucha) a.rot = w.act.rot;
     if (!lucha && !q.anda && (q.t -= dt) < 0) { q.t = 6 + Math.random() * 9; retoza(q); }
-  } q.ox = ox; q.oy_ = oy; a.g.position.set(q.x, q.oy, q.y); a.g.scale.setScalar((lucha ? .96 : 1) * q.k);
+  } q.ox = ox; q.oy_ = oy; if (q.monta) { q.x = w.x - .22; q.y = w.y + .22; q.oy = w.oy || 0; } a.g.position.set(q.x + (q.v ? q.v.ox : 0), q.oy, q.y + (q.v ? q.v.oz : 0)); a.g.scale.setScalar((lucha ? 1.22 : 1) * q.k * (q.z || 1)); a.lento = lucha && q.mar ? .3 : 1; if (lucha) alientaMas(u, q, dt);
 }
 const brinca = (q, h = .3, d = .34, n = 1) => tween(d * n, k => { q.oy = Math.abs(Math.sin(k * n * Math.PI)) * h; }, k => k).then(() => { q.oy = 0; });
 function retoza(q, n = Math.random() * 3 | 0) { if (q.ido) return; if (n === 1) q.a.una('attack', { v: .9 }); else if (n === 2) { const r = q.a.rot; tween(.6, k => { q.a.rot = q.a.ang = r + k * Math.PI * 2; }).then(() => { q.a.rot = r; }); brinca(q, .22, .3, 2); } else brinca(q, .26, .3, 2); }
-const COL_TRUCO = { ace: 't' };
-async function haceTruco(e) { // anima lo que el motor ya ha decidido (suceso «masco»)
-  const { u, w } = e, T = TRUCOS[e.k], q = u.v && u.v.mas; if (oculto(u)) return; if (T && u.masc) diario(`${escapa(moteDe(u.hero) || MASCOTAS[u.masc.id].n)} ayuda a ${nombreDe(u)}: <i>${T.n}</i>`); if (!q || !w || !w.v) return;
-  const a = q.a, c = EF.COL[T.c] ? T.c : COL_TRUCO[T.c] || 'luz', X = w.v.x, Y = w.v.y, x0 = q.x, y0 = q.y, alto = a.alto * .96, meta = w.v.act ? w.v.act.alto * .5 : .6; q.obra = 1; OV.salta({ v: { x: q.x, y: q.y, ox: 0, oy: 0, oz: 0, act: a } }, T.n, { palabra: 1, c: '#fff0c0', t: 15 }); suena('trina', .5);
-  try {
-    if (w !== u) { a.base('idle', .05); a.rot = Math.atan2(X - x0, Y - y0); }
-    if (w !== u && (T.r === 'dano' && e.k !== 'ascua' || e.k === 'lametazo' || e.k === 'limpieza')) { // va de un salto, hace lo suyo y vuelve
-      const d = Math.hypot(X - x0, Y - y0) || 1, x1 = X - (X - x0) / d * .55, y1 = Y - (Y - y0) / d * .55; await tween(.17 + d * .03, k => { q.x = x0 + (x1 - x0) * k; q.y = y0 + (y1 - y0) * k; q.oy = Math.sin(k * Math.PI) * (.35 + d * .08); }, k => k); q.oy = 0; a.una('attack', { v: 1.7, f: .04 }); await dormir(.13);
-      if (T.r === 'dano') { EF.tajo(X, meta, Y, c, { s: .7, r: Math.random() * 6 }); EF.chispas(X, meta, Y, c, 8, 3); suena('golpe', .5); } else { EF.suben(X, Y, 'vida', 8, 11, .5); EF.onda(X, Y, c, .9, .45); }
-      vuelve(q, x0, y0);
-    } else if (w !== u) { // lo hace desde donde está
-      a.una('cast', { v: 1.6, f: .05 }); await dormir(.16); const C = EF.COL[c]; await tween(.2, k => { const x = x0 + (X - x0) * k, y = y0 + (Y - y0) * k, h = alto * .6 + (meta - alto * .6) * k + Math.sin(k * Math.PI) * .25; EF.p({ x, y: h, z: y, s: .34, s2: .1, d: .3, ti: 0, c: C[0], c2: C[1] }); }, k => k); EF.fogonazo(X, meta, Y, c, .8); EF.chispas(X, meta, Y, c, 9, 3); suena('roce', .4); q.obra = 0;
-    } else { a.una('cast', { v: 1.5, f: .05 }); brinca(q, .3, .32); EF.onda(X, Y, c, 1.1, .5); if (e.k === 'vigilia') { EF.columna(X, Y, 'luz', .9, 3.4, .7); EF.suben(X, Y, 'luz', 20, 1, .8); M3.sacude(.4); suena('revive', .7); cartel(`<small>${escapa(moteDe(u.hero) || MASCOTAS[u.masc.id].n)} no lo permite</small>${escapa(u.name)} sigue en pie`, 'oro', 1500 / ritmo()); await dormir(.4); } else EF.suben(X, Y, c, 9, undefined, .45); await dormir(.16); q.obra = 0; }
-  } catch (x) { anota(x, 'un truco'); q.obra = 0; }
-}
 const vuelve = (q, x, y) => tween(.24, k => { q.x += (x - q.x) * k; q.y += (y - q.y) * k; q.oy = Math.sin(k * Math.PI) * .3; }, k => k).then(() => { q.oy = 0; q.obra = 0; });
 const moteDe = h => h && h.mas && G && G.mas && G.mas.l[h.mas] && G.heroes.includes(h) ? G.mas.l[h.mas].n : ''; // el nombre solo se sabe de las propias

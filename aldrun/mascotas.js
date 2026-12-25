@@ -18,12 +18,12 @@ const MASCOTAS = {
 }, ESPECIES = Object.keys(MASCOTAS);
 
 // ---- Trucos: lo que hace en combate, siempre por su cuenta. cada: turnos de su dueño entre una vez y la siguiente; cu: al empezar el turno («turno») o al acabarlo («fin»); f devuelve si ha podido ---
-const porEt = (l, et) => l[Math.min(et, l.length - 1)], cercano = (f, u, r) => f.enemigos(u, r).sort((a, b) => dist(u, a) - dist(u, b) || a.hp / a.mhp - b.hp / b.mhp)[0], conMal = w => w.buffs.some(b => b.s === 'est' && EST[b.id].malo || b.s === 'dot' || b.s !== 'est' && b.s !== 'sh' && b.v < 0), hazTruco = (f, u, w) => f.ev.push({ t: 'masco', u, w, k: u.masc && u.masc.tr });
+const porEt = (l, et) => l[Math.min(et, l.length - 1)], cercano = (f, u, r) => f.enemigos(u, r).sort((a, b) => dist(u, a) - dist(u, b) || a.hp / a.mhp - b.hp / b.mhp)[0], conMal = w => w.buffs.some(b => b.s === 'est' && EST[b.id].malo || b.s === 'dot' || b.s !== 'est' && b.s !== 'sh' && b.v < 0), hazTruco = (f, u, w, k = u.masc && u.masc.tr) => f.ev.push({ t: 'masco', u, w, k });
 const TRUCOS = {
   mordisco: { n: 'Mordisco', ico: 'fangs', c: 'san', r: 'dano', cada: [2], cu: 'fin', p: [1.5, 2, 2.6], d: v => `Muerde al enemigo más cercano, si está a 4 casillas o menos: ${v} de daño de su elemento.`, f(f, u, v, el) { const w = cercano(f, u, 4); if (!w) return; hazTruco(f, u, w); f.pega(u, w, v, el); return 1; } },
   topetazo: { n: 'Topetazo', ico: 'bull-horns', c: 't', r: 'dano', cada: [2], cu: 'fin', p: [1.1, 1.5, 2], d: v => `Embiste a un enemigo pegado a su dueño y lo aparta una casilla: ${v} de daño, y más si choca.`, f(f, u, v, el) { const w = cercano(f, u, 1); if (!w) return; hazTruco(f, u, w); f.pega(u, w, v, el); if (!w.dead && !f.over) f.shove(u, w, 1); return 1; } },
   ascua: { n: 'Ascua', ico: 'fluffy-flame', c: 'f', r: 'dano', cada: [3], cu: 'fin', k: [1, 2, 3], d: k => `Le escupe fuego al enemigo más cercano, a 5 casillas o menos: ${k} de Quemado.`, f(f, u, k) { const w = cercano(f, u, 5); if (!w) return; hazTruco(f, u, w); f.pon(u, w, 'quemado', k, 2, { e: 'f' }); return 1; } },
-  puas: { n: 'Púas', ico: 'spikes', c: 'ace', r: 'dano', p: [.5, .7, .95], d: v => `Cuando pegan a su dueño desde la casilla de al lado, devuelve ${v} de daño. Hasta 2 veces por ronda.`, x: v => ({ turno(f, u) { u.mem.pua = 0; }, herido(f, u, c) { if (!c.src || c.src.dead || c.src.side === u.side || dist(u, c.src) !== 1 || (u.mem.pua || 0) > 1) return; u.mem.pua = (u.mem.pua || 0) + 1; hazTruco(f, u, c.src); f.pega(u, c.src, v, u.masc.el); } }) },
+  puas: { n: 'Púas', ico: 'spikes', c: 'ace', r: 'dano', p: [.5, .7, .95], d: v => `Cuando pegan a su dueño desde la casilla de al lado, devuelve ${v} de daño. Hasta 2 veces por ronda.`, x: v => ({ turno(f, u) { u.mem.pua = 0; }, herido(f, u, c) { if (!c.src || c.src.dead || c.src.side === u.side || dist(u, c.src) !== 1 || (u.mem.pua || 0) > 1) return; u.mem.pua = (u.mem.pua || 0) + 1; porElla(f, u, () => { hazTruco(f, u, c.src); f.pega(u, c.src, v, u.masc.el); }); } }) },
   escarcha: { n: 'Escarcha', ico: 'snowflake-1', c: 'hie', r: 'apoyo', cada: [3], cu: 'fin', p: [.7, 1.1, 1.6], d: v => `Sopla frío al enemigo más cercano, a 5 casillas o menos: ${v} de daño de agua y 1 de Helado.`, f(f, u, v) { const w = cercano(f, u, 5); if (!w) return; hazTruco(f, u, w); f.pega(u, w, v, 'a'); if (!w.dead && !f.over) f.pon(u, w, 'helado', 1, 2); return 1; } },
   lametazo: { n: 'Lametazo', ico: 'tongue', c: 'vida', r: 'sanador', cada: [2], cu: 'turno', q: [1.5, 2, 2.6], d: v => `Cura ${v} de vida a quien peor esté del grupo, a 5 casillas o menos.`, f(f, u, v) { const w = f.masHerido(u, 5); if (!w || w.hp > w.mhp * .88) return; hazTruco(f, u, w); f.cura(u, w, v); return 1; } },
   caparazon: { n: 'Caparazón', ico: 'turtle-shell', c: 'hie', r: 'tanque', cada: [3], cu: 'turno', s: [2.4, 3.2, 4.2], d: v => `Se pone delante: su dueño gana ${v} de escudo durante 2 turnos.`, f(f, u, v) { hazTruco(f, u, u); f.escuda(u, u, v, 2); return 1; } },
@@ -33,17 +33,73 @@ const TRUCOS = {
   animo: { n: 'Ánimo', ico: 'sing', c: 'luz', r: 'apoyo', cada: [3], cu: 'turno', k: [6, 9, 12], d: v => `Su dueño y los compañeros a 3 casillas o menos hacen un ${v} % más de daño durante 2 turnos.`, f(f, u, v) { hazTruco(f, u, u); for (const w of f.aliados(u, 3)) if (w.hero) f.mejora(u, w, 'dp', v, 2); return 1; } },
   brinco: { n: 'Brinco', ico: 'boot-prints', c: 'v', r: 'apoyo', cada: [3, 2, 1], cu: 'turno', d: () => 'Tira de su dueño: 1 PM más en ese turno.', f(f, u) { hazTruco(f, u, u); f.pm(u, 1); return 1; } },
   chispa: { n: 'Chispa', ico: 'sparkles', c: 'tie', r: 'apoyo', cada: [3, 2, 1], cu: 'turno', d: () => 'Su dueño gana 1 punto del recurso de su clase.', f(f, u) { if (!u.recMax || u.rec >= u.recMax) return; hazTruco(f, u, u); f.gana(u, 1); return 1; } },
-  vigilia: { n: 'Vigilia', ico: 'angel-outfit', c: 'luz', r: 'tanque', k: [4, 6, 9], d: v => `Una vez por combate, si su dueño fuera a caer, lo mantiene en pie con un ${v} % de su vida.`, x: v => ({ salva(f, u) { if (u.mem.vigi) return; u.mem.vigi = 1; u.hp = 1; hazTruco(f, u, u); f.heal(u, u.mhp * v / 100, null); } }) },
+  vigilia: { n: 'Vigilia', ico: 'angel-outfit', c: 'luz', r: 'tanque', k: [4, 6, 9], d: v => `Una vez por combate, si su dueño fuera a caer, lo mantiene en pie con un ${v} % de su vida.`, x: v => ({ salva(f, u) { if (u.mem.vigi) return; u.mem.vigi = 1; u.hp = 1; porElla(f, u, () => { hazTruco(f, u, u); f.heal(u, u.mhp * v / 100, null); }); } }) },
   rebusca: { n: 'Rebusca', ico: 'swap-bag', c: 'luz', r: 'botin', k: [8, 14, 22], d: v => `No pelea: al ganar encuentra un ${v} % más de coronas y, con esa misma probabilidad por monstruo, otro material.` },
 };
 const cadaTexto = (T, et) => T.cada ? porEt(T.cada, et) < 2 ? 'cada turno' : `cada ${porEt(T.cada, et)} turnos` : '';
+
+// ---- En combate, además de su truco: ataca a una con su dueño, se interpone ante un golpe fuerte y, con el vínculo lleno, puede hacer su gran truco ----
+// u.mem.mas = { n turnos de su dueño, y turno del último truco, v vínculo, una si ya ha atacado con él en este turno, w a quién, cz turno en que se interpuso, mar mareada, d daño, c curas y escudos, p daño parado, z veces que se interpuso, g grandes trucos }
+const VINCULO = { max: 6, ini: [2, 3, 3] }, AUNA = [.4, .55, .75], CRUZA = { de: .1, para: [.35, .45, .55], cada: 3 };
+const conVinculo = u => u.mem.mas && u.mem.mas.v >= VINCULO.max && !u.mem.mas.mar, ataVinculo = (f, u) => { const m = u.mem.mas; if (m.v >= VINCULO.max) return; m.v++; f.ev.push({ t: 'vinc', u, v: m.v }); };
+function firmaMas(f, u, i) { // lo que ha pasado desde el suceso i es cosa suya: se marca para enseñarlo y se le apunta
+  const m = u.mem.mas; for (const e of f.ev.slice(i)) if (!e.mas && (e.t === 'dmg' && !e.propio && e.u.side !== u.side || (e.t === 'heal' || e.t === 'shield') && e.u.side === u.side)) { e.mas = u; if (e.t === 'dmg') m.d += e.v + e.abs; else m.c += e.v; }
+}
+const porElla = (f, u, hace) => { const i = f.ev.length, r = hace(); firmaMas(f, u, i); return r; };
+// Un gran truco es un poder más de su dueño: no cuesta PA y gasta todo el vínculo. k: cuánto vale en cada etapa; e: el elemento de la mascota, que también da color al icono y al efecto
+const GT = (n, r, fx, o) => S(n, 0, r, fx, { masc: 1, lv: 0, pt: 1, nl: 1, val: -1.2, req: (f, u) => conVinculo(u), ...o }), GRANDE_K = [.6, .8, 1], GRANDES = {
+  mordisco: (k, e) => GT('Bocado de fiera', [1, 6], [D(e, 4.6 * k, { ls: .5 }), PON('sangrado', 2)], { ico: 'sharp-lips', vfx: ['golpe', e, { n: 3, s: 1.5 }], d: 'Se lanza a por un enemigo y no lo suelta: lo deja sangrando y la mitad del daño cura a su dueño.' }),
+  topetazo: (k, e) => GT('A toda carrera', [1, 5], [D(e, 4 * k), PUSH(3)], { ico: 'charging-bull', vfx: ['golpe', e, { s: 2, k: .3 }], d: 'Coge carrerilla y embiste: aparta al enemigo 3 casillas, y si choca le duele más.' }),
+  ascua: (k, e) => GT('Estornudo de fuego', [1, 6], [D('f', 2.6 * k), PON('quemado', 2, 2, { e: 'f' })], { a: ['c', 1], ico: 'dragon-breath', vfx: ['llamarada', 'f'], d: 'Se le escapa una llamarada que quema a todos los enemigos de la zona.' }),
+  puas: (k, e) => GT('Hecha una bola', [0, 0], [D(e, 2.8 * k), B('esp', Math.round(30 * k), 2, ME)], { a: ['c', 2], ico: 'spiked-shell', vfx: ['nova', e], d: 'Rueda alrededor de su dueño, pincha a los enemigos cercanos y le presta las púas para devolver parte de los golpes.' }),
+  escarcha: (k, e) => GT('Soplo polar', [1, 6], [D('a', 2 * k), PON('helado', 2, 1)], { a: ['c', 2], ico: 'snowing', vfx: ['cielo', 'hie', { lluvia: 'lanza' }], d: 'Un soplo que hiela la zona: daña a los enemigos y casi no los deja andar.' }),
+  lametazo: (k, e) => GT('Lametones para todos', [0, 0], [H(2.8 * k)], { a: ['c', 6], ico: 'healing', vfx: ['cura', 'vida'], d: 'Corre de uno a otro y cura a su dueño y a los compañeros que estén a 6 casillas o menos.' }),
+  caparazon: (k, e) => GT('Todos a cubierto', [0, 0], [SH(3 * k, 2)], { a: ['c', 5], ico: 'turtle-shell', vfx: ['escudo', 'hie'], d: 'Se hace enorme y tapa a su dueño y a los compañeros cercanos con un escudo.' }),
+  limpieza: (k, e) => GT('Baño a fondo', [0, 0], [QUITA('malos', 9, { ally: 1 }), H(1.7 * k)], { a: ['c', 6], ico: 'soap', vfx: ['cura', 'a'], d: 'Deja como nuevos a su dueño y a los compañeros que estén a 6 casillas o menos: quita todas las penalizaciones y cura un poco.' }),
+  grunido: (k, e) => GT('El gran gruñido', [0, 0], [B('dp', -Math.round(20 * k), 2, { foe: 1 }), RPM(1)], { a: ['c', 6], ico: 'monster-grasp', vfx: ['nova', 'som'], d: 'Un gruñido que hiela la sangre: los enemigos cercanos pegan menos y se les va un PM.' }),
+  husmea: (k, e) => GT('Presa a la vista', [1, 9], [D(e, 2 * k), B('vul', Math.round(26 * k), 2, { foe: 1 })], { ico: 'on-target', vfx: ['rayos', e, { recto: 1 }], d: 'Le clava los ojos a un enemigo y canta todos sus puntos débiles: recibe mucho más daño.' }),
+  animo: (k, e) => GT('A coro', [0, 0], [B('dp', Math.round(16 * k), 2), B('crit', Math.round(12 * k), 2)], { a: ['c', 6], ico: 'sing', vfx: ['aura', 'luz'], d: 'Canta a pleno pulmón: su dueño y los compañeros que estén a 6 casillas o menos pegan más y aciertan mejor.' }),
+  brinco: (k, e) => GT('A cuestas', [1, 6], [TP, D(e, 2.4 * k), B('eva', Math.round(30 * k), 1, ME)], { a: ['c', 1], free: 1, val: -.6, ico: 'boot-prints', vfx: ['salto', e], d: 'Se echa a su dueño al lomo y lo deja en una casilla libre. Al caer golpea a los enemigos pegados, y su dueño esquiva mejor.' }),
+  chispa: (k, e) => GT('Chispazo', [1, 6], [D(e, 2.6 * k), GANA(Math.round(4 * k))], { a: ['c', 1], ico: 'lightning-arc', vfx: ['rayos', e], d: 'Descarga contra los enemigos de la zona todo lo que llevaba dentro, y a su dueño se le llena el recurso.' }),
+  vigilia: (k, e) => GT('Ni se te ocurra', [0, 7], [H(4 * k), SH(2.4 * k, 2)], { ico: 'angel-wings', vfx: ['escudo', 'luz'], d: 'Se planta delante de quien peor esté: lo cura mucho y lo envuelve en un escudo.' }),
+  rebusca: (k, e) => GT('¡Al ladrón!', [1, 6], [D(e, 3 * k), RPA(1), FN((f, u) => f.pa(u, 1), { val: 1 })], { ico: 'swap-bag', vfx: ['golpe', e, { n: 2, s: 1.2 }], d: 'Le roba a un enemigo delante de sus narices: le quita 1 PA y se lo trae a su dueño.' }),
+};
+for (const t in GRANDES) TRUCOS[t].g = GRANDES[t];
+const granTruco = m => TRUCOS[m.tr].g(GRANDE_K[m.et], m.el);
 function ganchoTruco(T, et, el) { // convierte un truco en ganchos del motor
   const v = porEt(T.p || T.q || T.s || T.k || [0], et); if (T.x) return T.x(v); if (!T.f) return {}; const cada = porEt(T.cada, et);
-  return { [T.cu](f, u) { const m = u.mem.mas ||= { n: 0, y: -9 }; m.n++; if (m.n - m.y >= cada && !f.over && T.f(f, u, v, el)) m.y = m.n; } };
+  return { [T.cu](f, u) { const m = u.mem.mas; if (m.n - m.y >= cada && !m.mar && !f.over && porElla(f, u, () => T.f(f, u, v, el))) m.y = m.n; } };
 }
+const JUNTOS = { // lo que hacen todas
+  turno(f, u) { const m = u.mem.mas; m.n++; m.una = 0; m.w = null; ataVinculo(f, u); },
+  antes(f, u, c) { const m = u.mem.mas; m.w = null; m.i = c.sp.masc ? f.ev.length : -1; },
+  golpe(f, u, c) { const m = u.mem.mas; if (f.cur === u && c.sp && !c.zona && !m.w) m.w = c.w; },
+  lanza(f, u, c) {
+    const m = u.mem.mas, et = u.masc.et; if (c.sp.masc) { firmaMas(f, u, m.i); m.v = 0; m.g++; f.ev.push({ t: 'vinc', u, v: 0 }); return; } let w = m.w; m.w = null; if (m.una || m.mar || f.cur !== u) return;
+    if (w) { if (w.dead) w = f.enemigos(w.side === u.side ? u : { ...w, side: u.side }, 3).sort((a, b) => dist(a, w) - dist(b, w))[0]; if (!w) return; m.una = 1; porElla(f, u, () => { hazTruco(f, u, w, 'una'); f.pega(u, w, AUNA[et], u.masc.el); }); }
+    else if (c.sp.fx.some(q => q.k === 'heal')) { w = c.hit.filter(q => !q.dead && q.side === u.side && q.hp < q.mhp).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)[0]; if (!w) return; m.una = 1; porElla(f, u, () => { hazTruco(f, u, w, 'mimo'); f.cura(u, w, AUNA[et]); }); } else return;
+    if (!f.over) ataVinculo(f, u);
+  },
+  fin(f, u) { u.mem.mas.mar = 0; },
+};
 function acompana(u) { // la mascota de su héroe le ayuda en este combate
-  const m = u.hero && mascotaDe(u.hero); if (!m) return u; const h = ganchoTruco(TRUCOS[m.tr], m.et, m.el), hk = u.hk = { ...u.hk }; for (const k in h) hk[k] = [...(hk[k] || []), h[k]]; u.masc = m; return u;
+  const m = u.hero && mascotaDe(u.hero); if (!m) return u; const hk = u.hk = { ...u.hk }; for (const h of [{ turno: JUNTOS.turno, antes: JUNTOS.antes, golpe: JUNTOS.golpe }, ganchoTruco(TRUCOS[m.tr], m.et, m.el), { lanza: JUNTOS.lanza, fin: JUNTOS.fin }]) for (const k in h) hk[k] = [...(hk[k] || []), h[k]];
+  u.masc = m; u.mem.mas = { n: 0, y: -9, v: VINCULO.ini[m.et], una: 0, w: null, i: -1, cz: -9, mar: 0, d: 0, c: 0, p: 0, z: 0, g: 0 }; Fight.prototype.peleaLejos.call(null, u); u.propios = u.spells; u.spells = [...u.spells, granTruco(m)]; return u; // si pelea de lejos se decide sin contar el gran truco, que no cuesta PA
 }
+for (const n of ['value', 'coloca']) { // al valorar una jugada y al colocarse cuenta con lo que alcanzan sus propios hechizos, no con el gran truco
+  const hace = Fight.prototype[n]; Fight.prototype[n] = function (u, ...r) { if (!u.propios || u.spells === u.propios) return hace.call(this, u, ...r); const l = u.spells; u.spells = u.propios; try { return hace.call(this, u, ...r); } finally { u.spells = l; } };
+}
+{ const recibe = Fight.prototype.hurt; // se interpone: para una parte del golpe y queda mareada hasta que acabe el próximo turno de su dueño. Va por fuera del motor para que la arena, donde no ayudan, siga siendo la misma
+  Fight.prototype.hurt = function (w, d, e, src, crit, o = {}) {
+    const m = w.masc && w.mem.mas; if (!m || o.sec || !src || src.side === w.side || w.dead || this.over || m.mar || m.n - m.cz < CRUZA.cada || d < w.mhp * CRUZA.de) return recibe.call(this, w, d, e, src, crit, o);
+    const v = Math.round(d * CRUZA.para[w.masc.et]), b = { s: 'sh', v, t: 9 }, q = { t: 'masco', u: w, w: src, k: 'cruza', v }; this.ev.push(q); w.buffs.unshift(b); const r = recibe.call(this, w, d, e, src, crit, o); w.buffs = w.buffs.filter(a => a !== b);
+    if (b.v === v) this.ev = this.ev.filter(a => a !== q); else { q.v = v - b.v; m.cz = m.n; m.mar = 1; m.z++; m.p += q.v; if (!this.over && !w.dead) ataVinculo(this, w); } return r;
+  };
+}
+function faltaTruco(u) { // turnos que le faltan a su dueño para que haga el truco: 0, en este turno. Vacío si no va por turnos
+  const m = u.mem.mas, T = TRUCOS[u.masc.tr]; if (!m || !T.cada) return ''; const toca = u.pa !== undefined && m.n > 0, r = porEt(T.cada, u.masc.et) - (m.n - m.y); return T.cu === 'fin' ? Math.max(m.mar ? 1 : 0, r) : toca ? Math.max(1, r) : Math.max(0, r - 1);
+}
+const valorMas = (h, v, el) => { const u = heroUnit(h), f = Fight.prototype; return Math.max(1, Math.round(v * u.du * f.power.call(f, u, el) * u.dan)); }; // daño de un golpe suyo, con lo que tiene ese héroe
 function valorTruco(h, tr, et, el) { // la cifra que se enseña: con lo que tiene ese héroe
   const T = TRUCOS[tr], f = Fight.prototype; if (T.k || !h || !(T.p || T.q || T.s)) return porEt(T.k || [0], et); const u = heroUnit(h), v = porEt(T.p || T.q || T.s, et), b = f.best.call(f, u); return Math.max(1, Math.round(T.p ? v * u.du * f.power.call(f, u, el) * u.dan : T.q ? v * u.du * f.sana.call(f, u) * u.cur : v * u.du * b * .62 * u.esc));
 }
