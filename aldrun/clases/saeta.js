@@ -38,7 +38,7 @@
         id: 'francotiradora', n: 'Francotiradora', rol: 'dano', el: 'v', rep: { agi: 3, vit: 1 }, ico: 'crosshair-arrow', tal: [2, 0, 0, 2, 1, 0],
         d: 'Un disparo vale por diez. Se planta, apunta y parte a su presa desde la otra punta del mapa.',
         juego: 'Señala a la presa y llena la Concentración con Flecha certera. Con 5 o 6 puntos y 2 Marcas, Disparo al corazón lo gasta todo. Quieta pegas más: usa Apuntar para cambiar los PM que te sobren por Concentración.',
-        pas: { n: 'Pulso firme', ico: 'bowman', d: 'Mientras no ande en su turno, hace un 11 % más de daño y tiene un 6 % más de crítico.', dano: (f, u) => u.pasos ? 0 : 11, critico: (f, u) => u.pasos ? 0 : 6 },
+        pas: { n: 'Pulso firme', ico: 'bowman', d: 'Mientras no ande en su turno, hace un 8 % más de daño y tiene un 5 % más de crítico.', dano: (f, u) => u.pasos ? 0 : 8, critico: (f, u) => u.pasos ? 0 : 5 },
         cum: { n: 'Un tiro, una vida', ico: 'crowned-skull', d: 'Al matar a un enemigo Marcado recupera 4 PA y llena su Concentración. Una vez por turno.', turno(f, u) { u.mem.vida = 0; }, mata(f, u, c) { if (u.mem.vida || !f.est(c.w, 'marca')) return; u.mem.vida = 1; f.gana(u, 9); if (f.cur === u) f.pa(u, 4); f.texto(u, 'Un tiro, una vida'); } },
         sp: [
           S('Disparo al corazón', 4, [3, 10], [D('*', 2.3, { rec: .62, con: 'marca', cada: 10, come: 1 })], { todo: 8, min: 2, pt: 1, ico: 'cupidon-arrow', vfx: ['tiro', 'luz', { obj: 'flecha', esc: 1.4, gran: 1.4 }], d: 'El remate: gasta toda la Concentración y consume las Marcas.' }),

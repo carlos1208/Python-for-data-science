@@ -70,7 +70,7 @@ function heroUnit(h) {
     res: { t: s.res, f: s.res, a: s.res, v: s.res }, ini: s.ini, du: 2.4 + h.lvl * .048, dan: r.dan, cur: r.cur * (1 + s.cur / 100), esc: r.esc * (1 + s.esc / 100), ame: s.ame, pla: r.pla || 0, maxInv: s.inv, rec: c.rec ? (c.rec.ini || 0) + s.reci : 0, recMax: c.rec ? c.rec.max + s.rec : 0, comp: s.comp, chis: s.chis, hk: ganchos(partesDe(h)), spells: heroSpells(h) });
 }
 // Un héroe sin compañeros no debe eternizarse por haber elegido curar o aguantar: a solas pega algo más.
-const SOLO = { sanador: 1.45, tanque: 1.15, apoyo: 1.15 };
+const SOLO = { sanador: 1.45, tanque: 1.15, apoyo: 1.35 };
 const tropa = hs => { const us = hs.map(heroUnit); if (us.length === 1) { us[0].dan *= SOLO[us[0].rol] || 1; us[0].solo = 1; } us.forEach(acompana); return us; }; // solo: las desventajas de elemento le cuentan la mitad, porque no tiene a quién ceder el sitio
 // Curvas pensadas a partir de lo que pega y aguanta un héroe equipado a su nivel.
 const expDmg = l => (6 + l / 45) * (2.4 + .048 * l) * (1 + .05 * l);

@@ -13,7 +13,7 @@ const ROL = {
   dano: { n: 'Daño', ico: 'crossed-swords', c: '#ff8a5c', hp: 1, res: 0, dan: 1.1, cur: 1, esc: 1, ame: 1, d: 'Hace el trabajo sucio: tumba enemigos.' },
   tanque: { n: 'Tanque', ico: 'checked-shield', c: '#6fb4ff', hp: 1.35, res: 8, dan: .85, cur: 1, esc: 1.2, ame: 3.5, pla: 1, d: 'Atrae los golpes, los aguanta y protege al grupo.' },
   sanador: { n: 'Sanador', ico: 'healing', c: '#86e88f', hp: 1.05, res: 2, dan: .78, cur: 1.3, esc: 1.1, ame: .8, d: 'Mantiene al grupo en pie.' },
-  apoyo: { n: 'Apoyo', ico: 'hourglass', c: '#cfa4ff', hp: 1.05, res: 2, dan: 1, cur: 1.1, esc: 1.1, ame: .9, d: 'Potencia a los suyos y desbarata al rival.' },
+  apoyo: { n: 'Apoyo', ico: 'hourglass', c: '#cfa4ff', hp: 1.05, res: 2, dan: .85, cur: 1.1, esc: 1.1, ame: .9, d: 'Potencia a los suyos y desbarata al rival.' },
 };
 const SIN_ROL = { hp: 1, res: 0, dan: 1, cur: 1, esc: 1, ame: 1 };
 
