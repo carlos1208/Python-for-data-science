@@ -38,9 +38,26 @@ Por dentro no hay servidor: todos los aparatos juegan el mismo combate con la mi
 
 ## Vestimenta
 
-El equipo se ve en el personaje. Casco, capa, botas y arma cambian con cada pieza; la ropa y las hombreras llegan con tres piezas del mismo conjunto, la estela de los poderes con cuatro, el adorno de espalda con seis y el aura con ocho.
+El equipo se ve en el personaje, y **cada clase tiene su propia armadura**: con el mismo conjunto puesto, a cada una se la reconoce por la silueta.
 
-En **Personaje → Vestidor** se elige el aspecto aparte del equipo, sin tocar las características: cada parte puede ir con lo que se lleva puesto, con la ropa de oficio, sin nada o con cualquier aspecto que se haya tenido alguna vez, aunque la pieza ya no esté. Tocar uno que aún no se tiene lo enseña de prueba. En **Poderes** se elige la estela: el dibujo del conjunto (estrellas, lunas, flores, copos…) que acompaña a los hechizos de ese héroe. En **Rasgos** se cambian el rostro, el pelo, la piel y el color.
+| Clase | Cómo se la reconoce |
+|---|---|
+| Baluarte | Caballero: yelmo con penacho, hombreras enormes y estandartes a la espalda |
+| Saeta | Explorador: sombrero de ala con plumas, carcajes y abanico de plumas |
+| Filo | Encapuchado: máscara, púas y espadas cruzadas a la espalda |
+| Piromante | Sombrero de pico en llamas, braseros en los hombros y sol de fuego |
+| Savia | Corona de pétalos, falda de flor y alas de mariposa |
+| Domador | Piel de bestia con cuernos, garras y costillar de hueso |
+| Cronista | Reloj en el sombrero, anillos de astrolabio y engranajes |
+| Sanguino | Yelmo de cuernos, pinchos y alas de murciélago |
+| Tahúr | Chistera, dados, abanico de cartas y ruleta |
+| Rúnico | Coraza de piedra, losas que flotan y monolitos con runas |
+
+La armadura crece cada 10 niveles y da un salto cada 40: tela, placas, armadura, gala y leyenda. El conjunto pone el metal, los adornos, la luz y el emblema; la tela lleva el color del personaje.
+
+Casco, capa, botas y arma cambian con cada pieza; la ropa y las hombreras llegan con tres piezas del mismo conjunto, la estela de los poderes con cuatro, el adorno de espalda con seis y el aura con ocho.
+
+En **Personaje → Vestidor** se elige el aspecto aparte del equipo, sin tocar las características: cada parte puede ir con lo que se lleva puesto, con la ropa de oficio, sin nada o con cualquier aspecto que se haya tenido alguna vez, aunque la pieza ya no esté. Tocar uno que aún no se tiene lo enseña de prueba. En **Poderes** se elige la estela: el dibujo del conjunto (estrellas, lunas, flores, copos…) que acompaña a los hechizos de ese héroe. En **Rasgos** se cambian el rostro, el pelo, la piel y el color, se puede teñir toda la tela de ese color y también cambiar la armadura de la clase por el traje del conjunto (zorro, molino, faraón…), que es igual para todas.
 
 El aspecto viaja en diez letras, once con estela (`aspectoDe`, en `partida.js`) y lo ven los demás en la compañía y en la arena. No entra en las reglas del combate.
 
@@ -140,7 +157,8 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 | `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
 | `modelos.js`, `aspecto.js`, `modelos/` | Personajes y monstruos animados |
 | `gente.js` | Las figuras de la gente de la historia y de lo que se recoge en el mapa |
-| `ropero.js` | Vestimenta: colores, casco, hombreras, capa, adorno de espalda y aura de cada conjunto |
+| `arnes.js` | La armadura propia de cada clase, de la tela a la leyenda: casco, hombros, pecho, cadera, brazos, piernas, espalda y capa |
+| `ropero.js` | Colores, emblema, aura y traje de cada conjunto, y las formas con las que se cosen las piezas |
 | `efectos.js` | Efectos de los hechizos: sellos, proyectiles, impactos, remates y estelas |
 | `interfaz.js`, `tablero.js`, `lucha.js`, `viaje.js`, `paneles.js`, `portada.js`, `juego.js`, `style.css` | Pantallas, controles y bucle del juego |
 | `vivo.js`, `sala.js` | Jugar en compañía: reglas de las mesas y del combate compartido, sin pantalla (`vivo.js`), y conexión, ventanas y recompensas (`sala.js`) |
@@ -174,7 +192,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `tests/motores.html`: ábrela en varios navegadores o aparatos; si el código que enseña coincide, todos calculan los combates igual.
 - `node tests/duelos.js <héroes por bando> <nivel> [vueltas]`: equilibrio de los duelos: qué sendas ganan, cuánto duran y si empezar decide.
 - `node tests/figuras.js`: cada monstruo, vecino, personaje de la historia e invocación tiene su modelo cargado en todas las regiones, y las mascotas, el suyo.
-- `node tests/ropero.js [reglas|pc|movil|tumbado|todo] [carpeta de capturas]`: qué aspecto toca con cada equipo, los 20 conjuntos en las diez clases y el vestidor en pantalla. Necesita Playwright.
+- `node tests/ropero.js [reglas|pc|movil|tumbado|todo] [carpeta de capturas]`: qué aspecto toca con cada equipo, los 20 conjuntos en las diez clases, que con el mismo conjunto no haya dos clases parecidas, que la armadura crezca con el nivel y el vestidor en pantalla. Necesita Playwright.
 - `node tests/nombres.js`: ningún nombre global se repite entre archivos.
 - `node tests/imposibles.js [navegadores] [semilla] [regiones]`: ningún sombreador hace cuentas que en un móvil salgan en negro (potencias de negativos, normalizar cero…). Recorre las 10 regiones con un chivato en cada sombreador. También avisa si alguna pieza del mundo tiene triángulos enormes, que según la cámara tapan lo que tienen encima.
 

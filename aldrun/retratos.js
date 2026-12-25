@@ -32,7 +32,7 @@ const RETRATO = (() => {
       vivos.add(r); return r;
     },
     cuadro(dt) { // se llama una vez por cuadro, antes de pintar el mundo
-      let n = 0; for (const k of cola.keys()) { if (n++ > 1) break; try { pinta(k); } catch (e) { cola.delete(k); console.warn(e); } }
+      let n = 0; const t0 = performance.now(); for (const k of cola.keys()) { if (n > 2 || n && performance.now() - t0 > 9) break; n++; try { pinta(k); } catch (e) { cola.delete(k); console.warn(e); } }
       for (const r of vivos) {
         const { lienzo: l, a, x } = r; if (!l.isConnected) { vivos.delete(r); r.muerto = 1; a.libera(); continue; } if (!l.clientWidth) continue; const e = Math.min(2, devicePixelRatio || 1), W = Math.round(l.clientWidth * e), H = Math.round(l.clientHeight * e), g = M3.ren.domElement, f = Math.min(1.6 / e + .4, g.width / W, g.height / H); if (l.width !== W || l.height !== H) { l.width = W; l.height = H; }
         a.update(dt); const m = r.an ? [r.m[0], Math.max(r.m[1], r.an * H / W)] : r.m; if (r.o.peana !== 0) { if (!peana) { peana = pieza(une([tinte(new T3.CylinderGeometry(1.02, 1.16, .2, 40).translate(0, -.1, 0), '#4a4d68', 0, .5), tinte(new T3.TorusGeometry(.95, .035, 6, 48).rotateX(Math.PI / 2).translate(0, .012, 0), '#ffc94a', 1), tinte(new T3.TorusGeometry(.72, .018, 6, 48).rotateX(Math.PI / 2).translate(0, .01, 0), '#6fd0ff', 2)])); esc.add(peana); } peana.visible = true; peana.scale.setScalar(r.o.suelo ? m[1] * Math.min(1, W / H * 1.08) / 2.7 : Math.max(.75, r.m[1] / 2.3)); }
