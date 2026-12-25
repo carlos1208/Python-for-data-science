@@ -67,6 +67,14 @@ Cada hechizo se cuenta en tres pasos: el oficio lo prepara a su manera, con su s
 
 La receta de cada hechizo sale sola de lo que hace (`receta`, en `efectos.js`); con `vfx` se le puede dar otra. Los efectos no cambian ninguna regla del combate.
 
+Los golpes, las explosiones y las curas llevan además cuerpos de luz con volumen (`velos.js`): cúpulas, muros de choque, columnas, filos y ondas por el suelo. Mientras dura un poder la luz del día cede un poco; al impactar, el aire se deforma y la cámara se acerca un instante, y en los críticos y remates el tiempo se detiene un parpadeo. Quien tiene pedido «menos movimiento» en su aparato no ve ni la deformación ni el acercamiento.
+
+## Auras
+
+Lo que le ponen a un personaje se ve en su figura mientras dura, además de en los iconos de su barra. Lo que ayuda sube y brilla; lo que pesa cae, ata, mancha o tiñe. Cada poder que mejora tiene su propia aura (las alas de Ira justa, las espadas de Vendaval de filos, las cartas de Repóquer de ases…) y cada estado la suya: llamas, veneno, hielo a los pies, raíces, estrellas de aturdido, una diana sobre el marcado, un hilo hasta quien provoca o protege. Las acumulaciones se notan. Si alguien lleva varias, los velos se turnan y lo demás se reparte por alturas.
+
+Las recetas están en `auras.js`: `EST_` para los estados, `PODER` para los poderes con nombre y `SUELTA` y `PENA` para lo que no lo tiene, del color de quien lo da. Un poder nuevo que mejore necesita la suya: `tests/auras.js` avisa si falta o si dos se parecen demasiado. Las auras solo miran lo que el motor ya guarda (`u.buffs`) y no cambian ninguna regla. Aparecen cuando el combate lo cuenta, no antes, y no delatan a quien está oculto.
+
 ## Jefes
 
 Cada jefe pide algo distinto, lo avisa antes y tiene una respuesta. Lo que hay que hacer se explica en la puerta de su guarida, antes del primer combate, en su ficha y, mientras hace falta, en el recuadro de arriba. Por debajo del 40 % de vida se enfurecen: pegan un 15 % más y su mecánica se complica.
@@ -160,6 +168,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 | `arnes.js` | La armadura propia de cada clase, de la tela a la leyenda: casco, hombros, pecho, cadera, brazos, piernas, espalda y capa |
 | `ropero.js` | Colores, emblema, aura y traje de cada conjunto, y las formas con las que se cosen las piezas |
 | `efectos.js` | Efectos de los hechizos: sellos, proyectiles, impactos, remates y estelas |
+| `velos.js`, `auras.js` | Cuerpos de luz con volumen, y el aura de cada mejora y de cada maldición |
 | `interfaz.js`, `tablero.js`, `lucha.js`, `viaje.js`, `paneles.js`, `portada.js`, `juego.js`, `style.css` | Pantallas, controles y bucle del juego |
 | `vivo.js`, `sala.js` | Jugar en compañía: reglas de las mesas y del combate compartido, sin pantalla (`vivo.js`), y conexión, ventanas y recompensas (`sala.js`) |
 | `arena.js`, `ruedo.js`, `coliseo.js` | La arena: puntos, ligas, rivales y comprobación de combates, sin pantalla (`arena.js`); ventanas, combate, repeticiones y datos compartidos (`ruedo.js`), y el coliseo en 3D (`coliseo.js`) |
@@ -193,6 +202,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/duelos.js <héroes por bando> <nivel> [vueltas]`: equilibrio de los duelos: qué sendas ganan, cuánto duran y si empezar decide.
 - `node tests/figuras.js`: cada monstruo, vecino, personaje de la historia e invocación tiene su modelo cargado en todas las regiones, y las mascotas, el suyo.
 - `node tests/ropero.js [reglas|pc|movil|tumbado|todo] [carpeta de capturas]`: qué aspecto toca con cada equipo, los 20 conjuntos en las diez clases, que con el mismo conjunto no haya dos clases parecidas, que la armadura crezca con el nivel y el vestidor en pantalla. Necesita Playwright.
+- `node tests/auras.js [carpeta de capturas]`: cada estado y cada poder que mejora tiene su aura, no hay dos iguales, se ven al ponerlas, no dejan rastro al quitarlas y no delatan a quien está oculto. Necesita Playwright.
 - `node tests/nombres.js`: ningún nombre global se repite entre archivos.
 - `node tests/imposibles.js [navegadores] [semilla] [regiones]`: ningún sombreador hace cuentas que en un móvil salgan en negro (potencias de negativos, normalizar cero…). Recorre las 10 regiones con un chivato en cada sombreador. También avisa si alguna pieza del mundo tiene triángulos enormes, que según la cámara tapan lo que tienen encima.
 

@@ -51,7 +51,7 @@ function vestida(m, look) { let o = VESTIDAS.get(look.key); if (o) VESTIDAS.dele
 // En los sombreadores, nunca pow() de algo que pueda ser negativo: en muchos móviles no da un número y acaba en manchas negras (en los bordes, el suavizado saca un color por debajo de cero). Lo vigila tests/imposibles.js
 const RELOJ = { value: 0 }, CIMA = { value: new THREE.Color(1, 1, 1) }, CIMAK = { value: 0 }, VIENTO = { value: 1 }, OLA = { value: 0 }; // OLA: cuánto salta el público de la arena, de 0 a 1
 function material({ hoja = 0, cima = 0, std = {}, rim = 0, brizna = 0 } = {}) { // brizna: la cara de atrás no invierte la luz
-  const u = { uT: RELOJ, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uRim: { value: new THREE.Color(1, .95, .85) }, uRimK: { value: rim }, uAlfa: { value: 1 }, uLuz: { value: 1.7 }, uCima: CIMA, uCimaK: cima ? CIMAK : { value: 0 }, uViento: VIENTO, uOla: OLA };
+  const u = { uT: RELOJ, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uAura: { value: new THREE.Vector4(1, 1, 1, 0) }, uTinte: { value: new THREE.Vector4(1, 1, 1, 0) }, uRim: { value: new THREE.Color(1, .95, .85) }, uRimK: { value: rim }, uAlfa: { value: 1 }, uLuz: { value: 1.7 }, uCima: CIMA, uCimaK: cima ? CIMAK : { value: 0 }, uViento: VIENTO, uOla: OLA };
   const m = new THREE.MeshStandardMaterial({ roughness: .82, metalness: 0, ...std }); m.userData.u = u; m.customProgramCacheKey = () => 'aldrun' + hoja + brizna;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
@@ -68,15 +68,15 @@ function material({ hoja = 0, cima = 0, std = {}, rim = 0, brizna = 0 } = {}) { 
       #ifdef USE_INSTANCING
       if(aCol.a*255.>5.5&&aCol.a*255.<6.5){float q=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9,78.2)))*437.5),s=sin(uT*(6.+q*4.)+q*40.);transformed.y+=max(0.,s)*(.012+uOla*.3);transformed.x+=sin(uT*(.8+q)+q*20.)*.05*position.y;}
       #endif` : ''}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vC;varying vec4 vI;uniform vec4 uFlash;uniform vec3 uRim,uCima;uniform float uRimK,uAlfa,uLuz,uCimaK;\nfloat b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}\nfloat b4(vec2 a){return b2(.5*a)*.25+b2(a);}')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat alf=uAlfa*vI.a;if(alf<.995&&b4(gl_FragCoord.xy)>=alf)discard;float cod=floor(vC.a*255.+.5);diffuseColor.rgb*=pow(max(vC.rgb,0.),vec3(2.2))*vI.rgb;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vC;varying vec4 vI;uniform vec4 uFlash,uAura,uTinte;uniform vec3 uRim,uCima;uniform float uRimK,uAlfa,uLuz,uCimaK;\nfloat b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}\nfloat b4(vec2 a){return b2(.5*a)*.25+b2(a);}')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat alf=uAlfa*vI.a;if(alf<.995&&b4(gl_FragCoord.xy)>=alf)discard;float cod=floor(vC.a*255.+.5);diffuseColor.rgb*=pow(max(vC.rgb,0.),vec3(2.2))*vI.rgb;if(uTinte.a>0.)diffuseColor.rgb=mix(diffuseColor.rgb,uTinte.rgb*(dot(diffuseColor.rgb,vec3(.3,.59,.11))*1.3+.07),uTinte.a);')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>' + (brizna ? '\nnormal=normalize(vNormal);nonPerturbedNormal=normal;' : ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif(cod==1.)roughnessFactor=.36;else if(cod==3.||cod==5.)roughnessFactor=.18;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(cod==1.)metalnessFactor=.72;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float arr=smoothstep(.35,.75,inverseTransformDirection(normal,viewMatrix).y);if(cod!=2.&&cod!=5.)diffuseColor.rgb=mix(diffuseColor.rgb,uCima,arr*uCimaK);
         if(cod==2.)totalEmissiveRadiance+=diffuseColor.rgb*uLuz;if(cod==5.)totalEmissiveRadiance+=diffuseColor.rgb*.75;
-        float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);totalEmissiveRadiance+=uRim*fr*uRimK*(.35+.65*arr)+uFlash.rgb*uFlash.a*(.3+1.3*fr);`)
+        float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);totalEmissiveRadiance+=uRim*fr*uRimK*(.35+.65*arr)+uFlash.rgb*uFlash.a*(.3+1.3*fr)+uAura.rgb*uAura.a*(.05+1.5*fr);`)
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb=min(gl_FragColor.rgb,vec3(14.));'); // un filo pulido con una luz pegada llega a brillar miles de veces más que lo demás, y el halo haría de ese punto un destello
   };
   return m;
@@ -126,9 +126,9 @@ class Actor { // look: {m modelo, p piezas, t tinta, k códigos, h alto, y vuelo
     a.reset(); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.setEffectiveTimeScale(v); a.setEffectiveWeight(1); a.fadeIn(f); a.play(); this.oa = a; const d = a.getClip().duration / v; this.fin = queda ? 1e9 : this.reloj + d - .16; if (this.ba) { this.ba.fadeOut(f); } return d;
   }
   suelta(f = .18) { if (!this.oa) return; this.oa.fadeOut(f); this.oa = null; if (this.ba) { this.ba.reset(); this.ba.fadeIn(f); this.ba.play(); } }
-  reloj = 0;
+  reloj = 0; lento = 1; // lento: cuánto se mueve en reposo (0, quieto del todo), por lo que le hayan puesto encima
   update(dt) {
-    this.reloj += dt; if (this.oa && this.reloj > this.fin) this.suelta(); this.mx.update(dt); if (this.hs.length) this.proporcion();
+    this.reloj += dt; if (this.oa && this.reloj > this.fin) this.suelta(); this.mx.update(this.oa ? dt : dt * this.lento); if (this.hs.length) this.proporcion();
     let d = this.rot - this.ang; d = Math.atan2(Math.sin(d), Math.cos(d)); this.ang += d * Math.min(1, dt * 14); this.g.rotation.y = this.ang; if (this.look.y) this.c.position.y = this.y0 + Math.sin(this.reloj * 2.1 + this.t) * .05;
     if (this.tick) this.tick(dt, this.reloj);
   }

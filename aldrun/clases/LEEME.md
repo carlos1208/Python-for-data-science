@@ -105,6 +105,8 @@ Si el efecto de un `FN` es un golpe (cartas, dados, arrancar un veneno…), añ�
 
 `vfx: [forma, paleta, opciones]`. **Formas:** `golpe` cuerpo a cuerpo · `tiro` proyectil · `cielo` cae de arriba · `nova` onda desde quien lanza · `linea` aliento o grieta · `cadena` · `rayos` · `aura` · `cura` · `escudo` · `zona` glifo o trampa · `permuta` · `invoca` · `salto` · `humareda` · `brote` sale del suelo · `nube`. **Paletas:** `'*'` la del elemento, `t f a v`, `luz` dorada, `vida` verde y rosa, `som` sombra, `san` sangre, `hie` hielo, `tie` tiempo. **Opciones:** `s` tamaño del tajo, `n` número de golpes o proyectiles, `obj` o `lluvia` (`flecha daga carta piedra bola lanza meteoro dado espadon estandarte sol cometa moneda raices`), `gran` tamaño de la explosión, `esc` escala, `gira`, `h` altura del arco, `piso` elemento que queda en el suelo, `clip` animación (`slice chop chop2 stab spin dual dual2 kick punch block shoot throw cast raise long summon taunt cheer use leap`).
 
+Si el poder mejora a alguien (`k: 'buff'`), escribe también su aura en `PODER`, en `auras.js`: es lo que se verá en la figura mientras dure. `node tests/auras.js` avisa si falta.
+
 ## Invocaciones
 
 `look` elige el modelo: `lobo`, `halcon` (es un búho), `oso` (es un tricornio), `totem`, `ancestral` (dragón), `0_1` zorro, `1_3` ciervo, `3_2` murciélago, `4_0` abeja acorazada, `4_1` fuego fatuo, `5_0` raptor, `6_0` husky, `6_2` dragoncillo, `3_1` gólem, `copia` (una copia del propio héroe: señuelos). El nombre debe corresponder a lo que se ve. `vida: 3` hace que se vaya a los 3 turnos; `pla: 1` placa; `ame` amenaza. En el hechizo, `vinv: 5` es lo que vale la invocación para la IA.
