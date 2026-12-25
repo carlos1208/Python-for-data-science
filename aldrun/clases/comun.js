@@ -13,7 +13,7 @@ const ROL = {
   dano: { n: 'Daño', ico: 'crossed-swords', c: '#ff8a5c', hp: 1, res: 0, dan: 1.1, cur: 1, esc: 1, ame: 1, d: 'Hace el trabajo sucio: tumba enemigos.' },
   tanque: { n: 'Tanque', ico: 'checked-shield', c: '#6fb4ff', hp: 1.35, res: 8, dan: .85, cur: 1, esc: 1.2, ame: 3.5, pla: 1, d: 'Atrae los golpes, los aguanta y protege al grupo.' },
   sanador: { n: 'Sanador', ico: 'healing', c: '#86e88f', hp: 1.05, res: 2, dan: .78, cur: 1.3, esc: 1.1, ame: .8, d: 'Mantiene al grupo en pie.' },
-  apoyo: { n: 'Apoyo', ico: 'hourglass', c: '#cfa4ff', hp: 1.05, res: 2, dan: .85, cur: 1.1, esc: 1.1, ame: .9, d: 'Potencia a los suyos y desbarata al rival.' },
+  apoyo: { n: 'Apoyo', ico: 'hourglass', c: '#cfa4ff', hp: 1.05, res: 2, dan: .78, cur: 1.1, esc: 1.1, ame: .9, d: 'Potencia a los suyos y desbarata al rival.' },
 };
 const SIN_ROL = { hp: 1, res: 0, dan: 1, cur: 1, esc: 1, ame: 1 };
 
@@ -64,6 +64,27 @@ ESTADO('provocado', { n: 'Provocado', malo: 1, t: 1, ico: 'shouting', c: '#ff6a5
 ESTADO('tenacidad', { n: 'Tenacidad', t: 3, ico: 'muscle-up', c: '#c9d3c4', oculto: 1, d: 'No se le puede aturdir.' });
 ESTADO('regeneracion', { n: 'Regeneración', max: 5, t: 3, hot: 1, p: .6, ico: 'healing', c: '#86e88f', d: 'Recupera vida al empezar su turno por cada acumulación.' });
 ESTADO('protegido', { n: 'Protegido', t: 2, v: 30, ico: 'guarded-tower', c: '#6fb4ff', val: .8, d: 'Parte del daño que recibe se lo lleva quien lo protege.' });
+
+// ---- Remate básico ----
+// Nadie debería tener la barra de recurso llena sin nada en qué gastarla. Mientras la senda no enseñe un hechizo propio que la gaste, cada clase tiene uno prestado desde el nivel 1: daño, y además escudo si es un tanque; o cura, si es sanador. El de la senda siempre es mejor.
+// Las clases que no están aquí (Piromante y Savia) ya gastan lo suyo desde los primeros niveles.
+const FUERZA_REMATE = { dano: [1.5, 2.7], tanque: [1.1, 1.6, 2, 3], sanador: [2, 2.9] }; // potencia de salida y la que suma la barra entera; en el tanque, además, el escudo en % de su vida
+const REMATES = { // golpe: [nombre, alcance, icono, efecto, texto]; cura: lo mismo, para las clases con sanador que la necesita
+  baluarte: { golpe: ['Honor desatado', [1, 1], 'sword-clash', ['golpe', 'luz', { clip: 'chop2', s: 1.6 }], 'Todo lo que has aguantado, de una vez y en la cara.'] },
+  saeta: { golpe: ['Flecha contenida', [2, 7], 'charged-arrow', ['tiro', 'v', { obj: 'flecha', esc: 1.2 }], 'La cuerda tensa un segundo más de la cuenta.'] },
+  filo: { golpe: ['Última puntada', [1, 1], 'quick-slash', ['golpe', 'ace', { clip: 'dual2', s: 1.4 }], 'Todos los tajos de antes eran para llegar a este.'] },
+  domador: { golpe: ['A dentelladas', [1, 2], 'claw-slashes', ['golpe', 'san', { clip: 'chop2', s: 1.5 }], 'Dejas de pensar y muerdes primero.'], cura: ['Lametón', [0, 5], 'tongue', ['cura', 'vida'], 'No es muy fino, pero funciona.'] },
+  cronista: { golpe: ['Vaciar el reloj', [1, 5], 'sands-of-time', ['tiro', 'luz', { obj: 'bola' }], 'Toda la arena cae a la vez, y cae encima de alguien.'], cura: ['Minuto de oro', [0, 6], 'stopwatch', ['cura', 'tie'], 'Los sesenta segundos que salvan una vida.'] },
+  sanguino: { golpe: ['Furia suelta', [1, 1], 'enrage', ['golpe', 'san', { clip: 'chop2', s: 1.6 }], 'Cuanto más la aguantas, peor sale.'], cura: ['Pulso prestado', [0, 5], 'heart-drop', ['cura', 'san'], 'Tu corazón late un rato por los dos.'] },
+  tahur: { golpe: ['Enseñar las cartas', [1, 4], 'card-play', ['tiro', 'luz', { obj: 'carta' }], 'Se acabó el farol: esto es lo que tenías.'], cura: ['Suerte prestada', [0, 5], 'shamrock', ['cura', 'vida'], 'Por una vez, la buena racha es para otro.'] },
+  runico: { golpe: ['Borrón', [1, 5], 'ink-swirl', ['tiro', 'som', { clip: 'cast' }], 'El tintero entero de una vez. No es elegante, pero mancha.'] },
+};
+// El que le toca a quien sabe los hechizos l, o nada si ya tiene en qué gastar
+function remateBasico(c, e, l) {
+  const R = REMATES[c.id]; if (!R || !c.rec || l.some(s => s.todo || s.gasta && s.esp)) return null;
+  const m = c.rec.max, rol = e ? e.rol : 'dano', q = rol === 'sanador' && R.cura || R.golpe, f = q === R.cura ? FUERZA_REMATE.sanador : rol === 'tanque' ? FUERZA_REMATE.tanque : FUERZA_REMATE.dano, por = v => Math.round(v / m * 1e3) / 1e3;
+  return S(q[0], 3, q[1], q === R.cura ? [H(f[0], { rec: por(f[1]) })] : [D('*', f[0], { rec: por(f[1]) }), ...(rol === 'tanque' ? [SHV(f[2], 2, { recv: por(f[3]), self: 1 })] : [])], { todo: m, min: Math.ceil(m / 2), pt: 1, base: 1, lv: 1, ico: q[2], vfx: q[3], d: q[4] });
+}
 
 // ---- Registro ----
 // c: id n d col dif els rec pas estados inv sp[14] esp[3]{id n rol el st d ico pas cum sp[10]} tal[6][3]

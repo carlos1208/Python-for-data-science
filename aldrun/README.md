@@ -5,6 +5,7 @@ RPG táctico por turnos en 3D para el navegador, con el estilo de combate de Dof
 Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y funciona sin conexión.
 
 - **10 clases con 3 sendas cada una** (30 maneras de jugar): la misma clase puede ser tanque, sanador, apoyo o atacante según la senda y la característica que subas. Cada senda tiene 10 hechizos propios además de los 14 de su clase (uno nuevo cada 10 niveles, hasta el 200), 18 talentos a elegir en 6 filas y una cumbre a nivel 200.
+- **Remate básico**: el recurso de cada clase sirve para algo desde el nivel 1. Mientras la senda no enseñe un hechizo propio que lo gaste (al nivel 10, al 30 o al 90, según la senda), cada clase tiene uno prestado: pega, y al tanque además le da escudo; al sanador le sirve para curar. Cuando llega el de la senda, que es mejor, el prestado se retira solo.
 - **Niveles 1 a 200**, 10 regiones de 9 mapas, 40 monstruos y 10 mazmorras de 3 salas con jefe, en tres dificultades. Cada jefe tiene su propia mecánica.
 - **Combate en cuadrícula**: PA y PM, línea de visión, empujes, trampas, glifos, invocaciones, escudos, venenos y estados que se combinan entre clases.
 - **Ventajas entre elementos**: agua vence a fuego, fuego a tierra, tierra a aire y aire a agua. Un golpe al elemento que vences hace un 25 % más de daño, y al que te vence, un 20 % menos. Cuenta el elemento del monstruo o el de la senda del héroe. Quien lucha en solitario sufre solo la mitad de cada desventaja.
@@ -229,7 +230,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/figuras.js`: cada monstruo, vecino, personaje de la historia e invocación tiene su modelo cargado en todas las regiones, y las mascotas, el suyo.
 - `node tests/ropero.js [reglas|pc|movil|tumbado|todo] [carpeta de capturas]`: qué aspecto toca con cada equipo, los 20 conjuntos en las diez clases, que con el mismo conjunto no haya dos clases parecidas, que la armadura crezca con el nivel y el vestidor en pantalla. Necesita Playwright.
 - `node tests/auras.js [carpeta de capturas]`: cada estado y cada poder que mejora tiene su aura, no hay dos iguales, se ven al ponerlas, no dejan rastro al quitarlas y no delatan a quien está oculto. Necesita Playwright.
-- `node tests/nombres.js`: ningún nombre global se repite entre archivos.
+- `node tests/nombres.js`: ningún nombre global se repite entre archivos, y ningún héroe sabe dos hechizos que se llamen igual.
 - `node tests/imposibles.js [navegadores] [semilla] [regiones]`: ningún sombreador hace cuentas que en un móvil salgan en negro (potencias de negativos, normalizar cero…). Recorre las 10 regiones con un chivato en cada sombreador. También avisa si alguna pieza del mundo tiene triángulos enormes, que según la cámara tapan lo que tienen encima.
 
 Las licencias de los modelos, iconos, sonidos y letras están en [CREDITOS.md](CREDITOS.md).

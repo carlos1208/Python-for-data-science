@@ -58,6 +58,7 @@ const heroSpells = h => {
   const c = CLS[h.cls], e = sendaDe(h), el = e ? e.el : c.els[0];
   const orden = l => l.filter(s => s.lv <= h.lvl).sort((a, b) => a.lv - b.lv); let l = orden(c.sp).concat(e ? orden(e.sp) : []).map(s => fijaEl(s, el));
   for (const p of partesDe(h)) if (p.hech) l = l.map(s => p.hech[s.n] ? p.hech[s.n](s, h) : s);
+  const rb = remateBasico(c, e, l); if (rb) { const i = l.findIndex(s => s.esp); l.splice(i < 0 ? l.length : i, 0, fijaEl(rb, el)); }
   if (h.eq.arma) { const w = h.eq.arma.e; l.push(S('Golpe de arma', 4, [1, 1], [D(w === 'x' ? el : w, 5)], { pt: 1, arma: 1, lv: 1, ico: 'gladius' })); }
   return l;
 };
@@ -70,7 +71,7 @@ function heroUnit(h) {
     res: { t: s.res, f: s.res, a: s.res, v: s.res }, ini: s.ini, du: 2.4 + h.lvl * .048, dan: r.dan, cur: r.cur * (1 + s.cur / 100), esc: r.esc * (1 + s.esc / 100), ame: s.ame, pla: r.pla || 0, maxInv: s.inv, rec: c.rec ? (c.rec.ini || 0) + s.reci : 0, recMax: c.rec ? c.rec.max + s.rec : 0, comp: s.comp, chis: s.chis, hk: ganchos(partesDe(h)), spells: heroSpells(h) });
 }
 // Un héroe sin compañeros no debe eternizarse por haber elegido curar o aguantar: a solas pega algo más.
-const SOLO = { sanador: 1.45, tanque: 1.15, apoyo: 1.35 };
+const SOLO = { sanador: 1.45, tanque: 1.15, apoyo: 1.45 };
 const tropa = hs => { const us = hs.map(heroUnit); if (us.length === 1) { us[0].dan *= SOLO[us[0].rol] || 1; us[0].solo = 1; } us.forEach(acompana); return us; }; // solo: las desventajas de elemento le cuentan la mitad, porque no tiene a quién ceder el sitio
 // Curvas pensadas a partir de lo que pega y aguanta un héroe equipado a su nivel.
 const expDmg = l => (6 + l / 45) * (2.4 + .048 * l) * (1 + .05 * l);

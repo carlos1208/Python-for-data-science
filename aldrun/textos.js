@@ -67,9 +67,11 @@ function datosHechizo(sp, u, F = SIN_COMBATE) {
   return l.join('');
 }
 const efectosHechizo = (sp, u, F = SIN_COMBATE) => sp.fx.map(f => textoEfecto(f, u, F, sp)).filter(Boolean).map(([k, h]) => `<li>${icoLinea(k, u)}<span>${h}</span></li>`).join('');
+// Hasta cuándo se tiene el remate básico: hasta que la senda enseñe algo propio en lo que gastar el recurso
+const hastaRemate = u => { const c = CLS[u.cls], e = c.esp.find(q => q.id === u.esp), l = (e ? e.sp : c.esp.flatMap(q => q.sp)).filter(s => s.todo || s.gasta).map(s => s.lv); return `Lo tendrás hasta que ${e ? 'tu senda' : 'la senda que elijas'} te enseñe el suyo${e ? `, al nivel ${Math.min(...l)}` : ''}.`; };
 function fichaHechizo(sp, u, F = SIN_COMBATE, pie = '') {
-  const c = CLS[u.cls], de = sp.arma ? 'Ataque básico' : sp.esp ? 'Hechizo de senda' : 'Hechizo de clase', fx = efectosHechizo(sp, u, F);
-  return `<div class="ficha"><header>${ranura(sp, u, { suelta: 1 })}<div><b>${sp.n}</b><small>${c ? de : ''}</small></div>${dibujoArea(sp.a)}</header><div class="datos">${datosHechizo(sp, u, F)}</div>${fx ? `<ul class="fx">${fx}</ul>` : ''}${sp.d ? `<p>${sp.d}</p>` : ''}${pie}</div>`;
+  const c = CLS[u.cls], de = sp.arma ? 'Ataque básico' : sp.base ? 'Remate básico' : sp.esp ? 'Hechizo de senda' : 'Hechizo de clase', fx = efectosHechizo(sp, u, F);
+  return `<div class="ficha"><header>${ranura(sp, u, { suelta: 1 })}<div><b>${sp.n}</b><small>${c ? de : ''}</small></div>${dibujoArea(sp.a)}</header><div class="datos">${datosHechizo(sp, u, F)}</div>${fx ? `<ul class="fx">${fx}</ul>` : ''}${sp.d ? `<p>${sp.d}</p>` : ''}${sp.base && c ? `<p class="mut">${hastaRemate(u)}</p>` : ''}${pie}</div>`;
 }
 // Icono de un hechizo dentro de su marco. o: suelta (sin botón), tecla, n (índice), clases, cd, pa
 function ranura(sp, u, o = {}) {

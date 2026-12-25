@@ -94,6 +94,8 @@ No uses `Math.random`: el azar sale de `f.prob` o `f.rnd()`. Limita lo que se di
 - `salta: 1` marca los hechizos que acercan de un brinco: la IA los guarda hasta que el tanque ha entrado. `cerca: 1` en la senda da un poco más de aguante a quien pega cuerpo a cuerpo sin ser tanque.
 - Nadie pierde más de la mitad de sus PA en un turno (los jefes, el 30 %) ni dos turnos seguidos.
 - Con el recurso lleno, la IA lo gasta casi sin pensarlo.
+- Remate básico (`REMATES` y `FUERZA_REMATE`, en `comun.js`): se añade solo a quien no sabe ningún hechizo con `todo`, ni uno de senda con `gasta`. Una clase nueva que tarde en enseñar el suyo debe llevar aquí su nombre, alcance, icono, efecto y texto; `cura` hace falta si alguna senda es de sanador. No repitas el nombre de otro hechizo de la clase: las recargas van por nombre.
+- Un `FN` que pega debe llevar `pega: 1` además de `val`: así la IA lo valora como un golpe y ve si remata.
 - Un héroe sin compañeros que sea sanador, tanque o apoyo pega más (`SOLO` en `engine.js`).
 - Desde la ronda 21 se pega más y se cura menos: ningún combate es eterno.
 

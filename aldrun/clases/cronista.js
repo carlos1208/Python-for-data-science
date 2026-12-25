@@ -24,7 +24,7 @@
       S('Péndulo', 4, [1, 1], [D('*', 1.75), D('*', 1.75)], { a: ['l', 4], lin: 1, pt: 1, gana: 1, ico: 'pendulum-swing', vfx: ['linea', 'tie', { clip: 'chop' }], d: 'Va y vuelve: golpea dos veces a todo el que pille en línea.' }),
       S('Salto temporal', 2, [1, 4], [TP], { free: 1, nl: 1, cd: 2, ico: 'extra-time', vfx: ['salto', 'tie'], d: 'Estabas ahí. Ya no.' }),
       S('Ralentizar', 2, [1, 7], [D('*', .9), RPA(1), RPM(2)], { pt: 1, gana: 1, ico: 'empty-hourglass', vfx: ['aura', 'tie', { clip: 'cast' }], d: 'Sus segundos pesan el doble. Deja al enemigo listo para sufrir Desfase.' }),
-      S('Reloj de arena', 3, [1, 6], [ZONE('glyph', 2, 2, [D('*', 1.9), RPA(2)])], { cd: 3, nl: 1, gana: 1, ico: 'hourglass', vfx: ['zona', 'tie'], d: 'Donde cae, el tiempo se atasca. Quien empiece ahí su turno pierde PA.' }),
+      S('Reloj de arena', 3, [1, 6], [ZONE('glyph', 2, 2, [D('*', 2.2), RPA(1)])], { cd: 3, nl: 1, gana: 1, ico: 'hourglass', vfx: ['zona', 'tie'], d: 'Donde cae, el tiempo se atasca. Quien empiece ahí su turno pierde PA.' }),
       S('Permuta', 2, [1, 6], [SWAP], { cd: 2, nl: 1, ico: 'body-swapping', vfx: ['permuta', 'tie'], d: 'Cambia tu sitio por el de otro, amigo o enemigo.' }),
       S('Acelerar', 2, [0, 5], [B('pa', 2, 1), B('pm', 1, 1)], { cd: 3, ico: 'fast-forward-button', vfx: ['aura', 'tie'], d: 'Un aliado vive su próximo turno más deprisa que los demás.' }),
       S('Déjà vu', 3, [0, 0], [FN((f, u) => { for (const k in u.cds) f.cd(u, k, 2); f.pa(u, 2); if (u.mem.vu) f.gana(u, 2); }, { val: (f, u) => Object.values(u.cds).filter(n => n > 0).length * .9 - 1 })], { cd: 5, ico: 'backward-time', vfx: ['aura', 'tie', { clip: 'summon' }], d: 'Esto ya ha pasado: adelanta 2 turnos todas tus recargas y recuperas 2 PA.' }),
@@ -59,11 +59,11 @@
         id: 'relojero', n: 'Relojero', rol: 'apoyo', el: 'v', rep: { agi: 2, vit: 1 }, ico: 'gears', tal: [2, 1, 1, 0, 0, 0],
         d: 'Ajusta el combate como una máquina: a los suyos les sobra el tiempo y a los demás les falta.',
         juego: 'Quédate cerca de quien más pega: le das 1 PA cada turno. Dar cuerda le adelanta las recargas y Contratiempo deja vendido al objetivo. Ahorra 4 de Arena para Un turno más, y úsalo justo cuando tu mejor atacante tenga todo listo.',
-        pas: { n: 'Engranaje perfecto', ico: 'clockwork', d: 'Al empezar su turno, el aliado atacante más cercano a 5 casillas o menos tendrá 1 PA más en su próximo turno.', turno(f, u) { const l = f.aliados(u, 5).filter(w => w !== u && !w.owner).sort((a, b) => (a.rol === 'dano' ? 0 : 9) + dist(a, u) - (b.rol === 'dano' ? 0 : 9) - dist(b, u)); if (l[0]) f.mejora(u, l[0], 'pa', 1, 1); } },
+        pas: { n: 'Engranaje perfecto', ico: 'clockwork', d: 'Al empezar su turno, el atacante aliado más cercano a 5 casillas o menos tendrá 1 PA más en el suyo. Si no hay ninguno, se lo da a otro aliado una ronda de cada dos.', turno(f, u) { const l = f.aliados(u, 5).filter(w => w !== u && !w.owner).sort((a, b) => (a.rol === 'dano' ? 0 : 9) + dist(a, u) - (b.rol === 'dano' ? 0 : 9) - dist(b, u)); if (l[0] && (l[0].rol === 'dano' || f.round % 2)) f.mejora(u, l[0], 'pa', 1, 1); } },
         cum: { n: 'Reloj maestro', ico: 'cuckoo-clock', d: 'Mientras siga en pie, él y todos sus compañeros tienen 1 PA más cada turno.', turno(f, u) { for (const w of f.aliados(u)) if (!w.owner) f.mejora(u, w, 'pa', 1, 1); } },
         sp: [
-          S('Dar cuerda', 2, [0, 5], [B('dp', 8, 1), FN((f, u, w) => { for (const k in w.cds) f.cd(w, k, 1); }, { ally: 1, val: (f, u, w) => w === u ? -4 : Object.values(w.cds).filter(n => n > 0).length * .8 })], { gasta: 2, pt: 1, ico: 'pocket-watch', vfx: ['aura', 'tie'], d: 'Adelanta 1 turno todas las recargas de un aliado y lo deja listo para pegar.' }),
-          S('Contratiempo', 3, [1, 6], [D('*', 2.3), PON('expuesto', 1, 2), RPA(1)], { pt: 1, gana: 1, ico: 'heavy-timer', vfx: ['tiro', 'tie', { obj: 'dado' }], d: 'Llega tarde a su propia defensa: deja al enemigo Expuesto y con menos PA.' }),
+          S('Dar cuerda', 2, [0, 5], [B('dp', 8, 1), FN((f, u, w) => { for (const k in w.cds) f.cd(w, k, 1); }, { ally: 1, val: (f, u, w) => w === u ? -4 : Object.values(w.cds).filter(n => n > 0).length * .8 })], { gasta: 3, pt: 1, ico: 'pocket-watch', vfx: ['aura', 'tie'], d: 'Adelanta 1 turno todas las recargas de un aliado y lo deja listo para pegar.' }),
+          S('Contratiempo', 3, [1, 6], [D('*', 2.6), PON('expuesto', 1, 2), RPA(1)], { cd: 2, gana: 1, ico: 'heavy-timer', vfx: ['tiro', 'tie', { obj: 'dado' }], d: 'Llega tarde a su propia defensa: deja al enemigo Expuesto y con menos PA.' }),
           S('Sincronía', 3, [0, 5], [SH(3, 2), B('eva', 8, 2), B('crit', 8, 2)], { a: ['c', 2], cd: 2, ico: 'time-synchronization', vfx: ['escudo', 'tie'], d: 'Todos los que quepan en la esfera van un segundo por delante: esquivan más y aciertan mejor.' }),
           S('Un turno más', 4, [1, 6], [FN((f, u, w) => { f.otroTurno(w); }, { ally: 1, val: (f, u, w) => w === u || w.owner ? -9 : (w.rol === 'dano' ? 9 : 5) + (f.enemigos(w, 5).length ? 2 : -4) })], { gasta: 4, nl: 1, cd: 6, ico: 'player-time', vfx: ['aura', 'tie', { clip: 'summon' }], d: 'Le regalas a un aliado un turno entero, que jugará en cuanto acabe el tuyo.' }),
           S('Engrasar', 1, [1, 6], [B('pm', 1, 1), B('crit', 10, 2)], { cd: 2, gana: 1, ico: 'oil-can', vfx: ['aura', 'tie', { clip: 'cast' }], d: 'Una gota en cada bisagra. El aliado corre más y afina mejor.' }),
@@ -98,7 +98,7 @@
       [ // 15: técnica
         TAL('Aguja y contraaguja', 'Aguja salta a otro enemigo a 2 casillas y le hace la mitad de daño.', 'sewing-string', { golpe(f, u, c) { if (!c.sp || c.sp.n !== 'Aguja') return; const q = f.enemigos(u).filter(q => q !== c.w && dist(q, c.w) <= 2)[0]; if (q) f.pega(u, q, 1.3); } }),
         TAL('Péndulo largo', 'Péndulo alcanza 2 casillas más y da 1 de Arena más.', 'hammer-drop', { hech: { 'Péndulo': s => ({ ...s, a: ['l', 6], gana: 2 }) } }),
-        TAL('Arena en los ojos', 'Aguja deja 1 de Debilitado.', 'evil-eyes', { hech: { 'Aguja': s => ({ ...s, fx: [...s.fx, PON('debilitado', 1, 2)] }) } }),
+        TAL('Arena en los ojos', 'Aguja deja 1 de Debilitado durante 1 turno.', 'evil-eyes', { hech: { 'Aguja': s => ({ ...s, fx: [...s.fx, PON('debilitado', 1, 1)] }) } }),
       ],
       [ // 35: aguante
         TAL('Cuerpo sin edad', 'Un 12 % más de vida máxima y 3 % más de resistencia.', 'body-balance', { stats(s) { s.hp *= 1.12; s.res += 3; } }),
@@ -107,7 +107,7 @@
       ],
       [ // 60: movilidad y control
         TAL('Salto largo', 'Salto temporal alcanza 3 casillas más y recarga 1 turno antes.', 'journey', { hech: { 'Salto temporal': s => ({ ...s, r: [1, 7], cd: 1 }) } }),
-        TAL('Arenas movedizas', 'Reloj de arena ocupa 1 casilla más de radio y quita además 2 PM.', 'sandstorm', { hech: { 'Reloj de arena': s => ({ ...s, fx: [{ ...s.fx[0], n: 3, fx: [...s.fx[0].fx, RPM(2)] }] }) } }),
+        TAL('Arena hasta la rodilla', 'Reloj de arena quita además 2 PM y hace un 25 % más de daño.', 'sandstorm', { hech: { 'Reloj de arena': s => ({ ...s, fx: [{ ...s.fx[0], fx: [...s.fx[0].fx.map(f => f.k === 'dmg' ? { ...f, p: 2.75 } : f), RPM(2)] }] }) } }),
         TAL('Plomo en las botas', 'Ralentizar puede usarse 2 veces por turno.', 'leg-armor', { hech: { 'Ralentizar': s => ({ ...s, pt: 2 }) } }),
       ],
       [ // 85: arena
