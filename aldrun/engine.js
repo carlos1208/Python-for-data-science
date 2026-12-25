@@ -62,8 +62,8 @@ const heroSpells = h => {
   return l;
 };
 let UID = 1;
-const mkUnit = o => ({ id: UID++, x: 0, y: 0, st: { fue: 0, int: 0, sue: 0, agi: 0 }, pow: 0, fl: 0, crit: 5, mcrit: 1.4, ran: 0, res: { t: 0, f: 0, a: 0, v: 0 }, buffs: [], cds: {}, uses: {}, hechos: [], dead: false, ini: 0, s: 1, el: 't',
-  rec: 0, recMax: 0, hk: {}, mem: {}, rol: null, dan: 1, cur: 1, esc: 1, ame: 1, pla: 0, maxInv: 2, log: { dano: 0, cura: 0, escudo: 0, recibido: 0, mata: 0 }, v: { x: -99, y: 0, hp: 1, a: 0, hit: 0, jump: 0 }, ...o });
+const mkUnit = o => ({ id: UID++, x: 0, y: 0, st: { fue: 0, int: 0, sue: 0, agi: 0 }, pow: 0, fl: 0, crit: 5, mcrit: 1.4, ran: 0, res: { t: 0, f: 0, a: 0, v: 0 }, buffs: [], cds: {}, uses: {}, hechos: [], racha: [], dead: false, ini: 0, s: 1, el: 't',
+  rec: 0, recMax: 0, hk: {}, mem: {}, rol: null, dan: 1, cur: 1, esc: 1, ame: 1, pla: 0, maxInv: 2, log: { dano: 0, cura: 0, escudo: 0, recibido: 0, mata: 0, reac: 0 }, v: { x: -99, y: 0, hp: 1, a: 0, hit: 0, jump: 0 }, ...o });
 function heroUnit(h) {
   const s = heroStats(h), c = CLS[h.cls], e = sendaDe(h), r = e ? ROL[e.rol] : SIN_ROL;
   return mkUnit({ name: h.name, hero: h, cls: h.cls, esp: e && e.id, rol: e && e.rol, el: e ? e.el : c.els[0], elc: e && e.elc || 'f', side: 0, lvl: h.lvl, hp: s.hp, mhp: s.hp, mpa: s.pa, mpm: s.pm, st: { fue: s.fue, int: s.int, sue: s.sue, agi: s.agi }, pow: s.pow, fl: s.fl, crit: s.crit, mcrit: s.mcrit, ran: s.ran,
@@ -119,7 +119,7 @@ const MALOS = { dmg: 1, dot: 1, rpa: 1, rpm: 1, push: 1, pull: 1 };
 const contra = f => !!(MALOS[f.k] || f.foe || (f.k === 'est' && EST[f.id].malo));   // ¿este efecto va contra enemigos?
 class Fight {
   constructor(map, heroes, foes, rnd = Math.random) {
-    this.map = map; this.rnd = rnd; this.units = [...heroes, ...foes]; this.zones = []; this.round = 1; this.over = null; this.ev = []; this.i = -1; this.cola = []; this.extra = null; this.meta = null; this.hitos = {};
+    this.map = map; this.rnd = rnd; this.units = [...heroes, ...foes]; this.zones = []; this.round = 1; this.over = null; this.ev = []; this.i = -1; this.cola = []; this.extra = null; this.meta = null; this.hitos = {}; this.toca = null; // toca: el poder que se está lanzando y lo que le da el ritmo (combos.js)
     this.starts = [[], []];
     for (const c of CELLS) { const u = c.x - c.y, v = c.x + c.y; if (this.solid(c.x, c.y) || v < 5 || v > 23) continue; if (u >= -6 && u <= -3) this.starts[0].push(c); if (u >= 3 && u <= 6) this.starts[1].push(c); }
     const put = (l, s) => l.forEach(u => { const o = s.filter(c => !this.at(c.x, c.y)); const c = o[rnd() * o.length | 0]; u.x = c.x; u.y = c.y; });
@@ -135,7 +135,7 @@ class Fight {
   sum(u, s) { let v = 0; for (const b of u.buffs) { if (b.s === s) v += b.v; else if (b.s === 'est') { const m = EST[b.id].mod; if (m && m[s]) v += m[s] * b.k; } } return v; }
   take() { const e = this.ev; this.ev = []; for (const q of e) this.apunta(q); return e; }
   apunta(e) { // lo que ha ido pasando, para los logros (logros.js): no cambia nada del combate
-    const h = this.hitos, u = e.u, mas = k => { h[k] = (h[k] || 0) + 1; }; if (e.t === 'dmg') { if (u.side) { if (e.crit) mas('crit'); if (!e.sec) { if (eficacia(e.e, u.el) > 1) mas('eficaz'); h.golpe = Math.max(h.golpe || 0, e.v + e.abs); } } } else if (e.t === 'est') { if (!u.side && e.id === 'enraizado' && e.n > 0) mas('raices'); } else if (e.t === 'stun') { if (!u.side) mas('hielo'); } else if (e.t === 'die') { if (u.farol) mas('farol'); } else if (/^(come|arranca|apaga|calla)$/.test(e.t)) mas(e.t);
+    const h = this.hitos, u = e.u, mas = k => { h[k] = (h[k] || 0) + 1; }; if (e.t === 'dmg') { if (u.side) { if (e.crit) mas('crit'); if (!e.sec) { if (eficacia(e.e, u.el) > 1) mas('eficaz'); h.golpe = Math.max(h.golpe || 0, e.v + e.abs); } } } else if (e.t === 'est') { if (!u.side && e.id === 'enraizado' && e.n > 0) mas('raices'); } else if (e.t === 'stun') { if (!u.side) mas('hielo'); } else if (e.t === 'reac') { if (u.side) { mas('reac'); (h.reacs ||= {})[e.id] = 1; } } else if (e.t === 'compas') { if (!u.side) h.ritmo = Math.max(h.ritmo || 0, e.n); } else if (e.t === 'die') { if (u.farol) mas('farol'); } else if (/^(come|arranca|apaga|calla)$/.test(e.t)) mas(e.t);
   }
 
   // ---- Ganchos ----
@@ -151,7 +151,7 @@ class Fight {
     this.next(); return this.take();
   }
   finTurno(u) { // acaba el turno de u: gana quien aguanta, caducan sus mejoras
-    if (!u.dead) this.run(u, 'fin');
+    if (!u.dead) this.run(u, 'fin'); u.racha = [];
     const fuera = []; for (const b of u.buffs) { b.t--; if (b.t <= 0 && b.s === 'est' && EST[b.id].baja && b.k > 1) { b.k--; b.t = 1; } if (b.t <= 0) fuera.push(b); }
     if (fuera.length) u.buffs = u.buffs.filter(b => b.t > 0);
     if (!u.dead) for (const b of fuera) if (b.s === 'est' && EST[b.id].expira) EST[b.id].expira(this, u, {}, b);
@@ -166,7 +166,7 @@ class Fight {
     }
   }
   begin(u) { // false si no llega a jugar (muere o está aturdido)
-    u.uses = {}; u.hechos = []; for (const k in u.cds) if (u.cds[k] > 0) u.cds[k]--;
+    u.uses = {}; u.hechos = []; u.racha = []; for (const k in u.cds) if (u.cds[k] > 0) u.cds[k]--;
     for (const z of this.zones) if (z.owner === u) z.t--;
     this.zones = this.zones.filter(z => z.t > 0);
     this.ev.push({ t: 'turn', u }); if (u.vida !== undefined && u.vida-- <= 0) { this.kill(u); return false; }
@@ -260,7 +260,7 @@ class Fight {
       if (f.con) { const k = this.est(w, f.con); if (k) m += (f.mas || 0) + (f.cada || 0) * k; }
       if (f.rem && w.hp < w.mhp * f.rem[0] / 100) m += f.rem[1];
     }
-    const q = { ...c, w, fx: f, e }; m += this.num(u, 'dano', q); d *= Math.max(10, m) / 100 * u.dan * (1 + .1 * this.fatiga) * this.kd;
+    const q = { ...c, w, fx: f, e }; m += this.num(u, 'dano', q); d *= Math.max(10, m) / 100 * u.dan * (1 + .1 * this.fatiga) * this.kd * (1 + this.brio(u, c) / 100);
     if (w && this.duelo) { const pr = u.buffs.find(b => b.s === 'est' && b.id === 'provocado'); if (pr && pr.src && pr.src !== w && !pr.src.dead && pr.src.side !== u.side) d *= .5; } // a una persona no se le puede obligar a obedecer una provocación, pero desobedecer cuesta la mitad del daño
     if (w) { const ef = eficacia(e, w.el); d *= ef > 1 && w.solo || ef < 1 && u.solo ? (1 + ef) / 2 : ef; }
     if (w) d *= (1 - Math.min(75, w.res[e] + this.sum(w, 'res')) / 100) * Math.max(.2, 1 + (this.sum(w, 'vul') - this.num(w, 'recibe', { ...q, src: u, w: undefined })) / 100);
@@ -275,12 +275,13 @@ class Fight {
     c.crit = sp.fx.some(f => f.k === 'dmg' || f.k === 'heal') && this.rnd() * 100 < u.crit + this.sum(u, 'crit') + this.num(u, 'critico', c);
     this.ev.push({ t: 'cast', u, sp, x, y, cells, crit: c.crit });
     if (!sp.sigilo && sp.fx.some(f => contra(f) || f.k === 'fn' && f.foe)) u.buffs = u.buffs.filter(b => b.s !== 'inv');
+    this.toca = { u, v: this.compas(u, sp) }; if (u.hero) this.marcha(u, sp, this.toca.v);
     this.run(u, 'antes', c);
     this.effects(u, sp.fx, hit, c, c.crit);
     if (sp.gana) this.gana(u, sp.gana);
     if (!this.over && !u.dead) this.run(u, 'lanza', c);
     if (u.mira && !u.dead) this.gira(u, { x, y });
-    u.hechos.push(sp.n);
+    u.hechos.push(sp.n); this.toca = null;
     return this.take();
   }
   effects(u, fx, hit, c, crit) {
@@ -369,9 +370,9 @@ class Fight {
     if (this.cur === w && b.s === 'pm') w.pm = Math.max(0, w.pm + b.v);
     w.buffs.push(b); if (show) this.ev.push({ t: 'buff', u: w, b });
   }
-  shield(w, v, t, src) { if (src) v *= this.kc * src.esc * (1 + (this.sum(src, 'esc') + this.num(src, 'escudo', { w })) / 100); v = Math.round(v); if (v < 1 || w.dead) return 0; w.buffs.push({ s: 'sh', v, t: t + (this.cur === w ? 1 : 0), src }); this.ev.push({ t: 'shield', u: w, v }); return v; }
+  shield(w, v, t, src) { if (src) v *= (1 + this.brio(src) / 100) * this.kc * src.esc * (1 + (this.sum(src, 'esc') + this.num(src, 'escudo', { w })) / 100); v = Math.round(v); if (v < 1 || w.dead) return 0; w.buffs.push({ s: 'sh', v, t: t + (this.cur === w ? 1 : 0), src }); this.ev.push({ t: 'shield', u: w, v }); return v; }
   heal(w, v, src, o = {}) { // devuelve lo que curó de verdad
-    if (w.dead) return 0; if (src && !o.ls) v *= this.kc * src.cur * (1 + (this.sum(src, 'cur') + this.num(src, 'cura', { ...o.c, w, o })) / 100);
+    if (w.dead) return 0; if (src && !o.ls) v *= (1 + this.brio(src) / 100) * this.kc * src.cur * (1 + (this.sum(src, 'cur') + this.num(src, 'cura', { ...o.c, w, o })) / 100);
     v = Math.round(v * Math.max(.1, 1 + this.sum(w, 'recu') / 100) * Math.max(.2, 1 - .06 * this.fatiga)); const r = Math.min(w.mhp - w.hp, v);
     if (r > 0) { w.hp += r; this.ev.push({ t: 'heal', u: w, v: r, hp: w.hp, crit: o.crit }); if (src) (src.owner || src).log.cura += r; }
     if (src && !src.dead && !o.sec && !o.ls) this.run(src, 'curado', { ...o.c, w, v: r, sobra: v - r, hot: o.hot });
@@ -393,6 +394,7 @@ class Fight {
     if (!o.sec) {
       const c = { ...o.c, w, src, d, abs, e, crit, fx: o.fx };
       if (otro && !src.dead) this.run(src, 'golpe', c);
+      if (otro && !src.dead && !this.over) this.reacciona(src, w, e);
       if (!w.dead) { this.run(w, 'herido', c); const es = this.sum(w, 'esp'); if (es > 0 && otro && !src.dead && !w.dead) this.hurt(src, (d + abs) * es / 100, e, w, 0, { sec: 1, espinas: 1 }); }
       for (const a of this.units) if (a !== w && !a.dead && a.side === w.side && a.hk.aliado) this.run(a, 'aliado', c);
     }
@@ -443,15 +445,15 @@ class Fight {
 
   // ---- Vista previa para la interfaz: qué pasaría con cada objetivo ----
   preve(u, sp, x, y) {
-    const k = new Set(areaCells(sp.a, x, y, u).map(c => K(c.x, c.y))), c = { u, sp, x, y, gastado: this.gasto(u, sp), n: sp.a ? sp.a[1] : 0 }, o = [];
+    const k = new Set(areaCells(sp.a, x, y, u).map(c => K(c.x, c.y))), c = { u, sp, x, y, gastado: this.gasto(u, sp), n: sp.a ? sp.a[1] : 0 }, o = [], kb = 1 + this.compas(u, sp) / 100;
     const tp = sp.fx[0].k === 'tp', cerca = w => tp ? Math.abs(w.x - x) + Math.abs(w.y - y) <= c.n : k.has(K(w.x, w.y));
     for (const w of this.units) {
       if (w.dead) continue; const q = { w, min: 0, max: 0, cura: 0, escudo: 0, est: [] };
       for (const f of sp.fx) {
         if (!(f.self ? w === u : cerca(w) && (contra(f) ? w.side !== u.side : w.side === u.side))) continue;
-        if (f.k === 'dmg') { const d = this.calc(u, f, w, c), v = f.w ?? .12; q.min += d * (1 - v); q.max += d * (1 + v); }
-        else if (f.k === 'heal') q.cura += this.bruto(u, f, c.gastado) * this.kc * u.cur * (1 + (this.sum(u, 'cur') + this.num(u, 'cura', { ...c, w, o: {} })) / 100) * Math.max(.1, 1 + this.sum(w, 'recu') / 100);
-        else if (f.k === 'shield') q.escudo += this.bruto(u, f, c.gastado) * this.kc * u.esc * (1 + (this.sum(u, 'esc') + this.num(u, 'escudo', { w })) / 100);
+        if (f.k === 'dmg') { const d = this.calc(u, f, w, c), v = f.w ?? .12; q.min += d * (1 - v); q.max += d * (1 + v); if (!q.reac) q.reac = this.reaccion(u, w, f.e === '*' ? u.el : f.e); }
+        else if (f.k === 'heal') q.cura += kb * this.bruto(u, f, c.gastado) * this.kc * u.cur * (1 + (this.sum(u, 'cur') + this.num(u, 'cura', { ...c, w, o: {} })) / 100) * Math.max(.1, 1 + this.sum(w, 'recu') / 100);
+        else if (f.k === 'shield') q.escudo += kb * this.bruto(u, f, c.gastado) * this.kc * u.esc * (1 + (this.sum(u, 'esc') + this.num(u, 'escudo', { w })) / 100);
         else if (f.k === 'est') q.est.push([f.id, f.n]);
       }
       if (q.max) { const sh = this.sum(w, 'sh'); q.mata = q.min - sh >= w.hp; q.puede = q.max - sh >= w.hp; }
@@ -466,12 +468,12 @@ class Fight {
     const mejor = this.best(u), pw = u.du * mejor, R = u.hero && CLS[u.cls].rec, foes = this.units.filter(w => !w.dead && w.side !== u.side); return { mejor, pw, rv: R ? (R.val ?? .4) * pw : 0, foes, near: Math.min(...foes.map(w => dist(u, w))) };
   }
   value(u, sp, x, y, from, ve = this.ojea(u), hit = sp.a ? this.units.filter(w => !w.dead && enArea(sp.a, x, y, from, w)) : this.units.filter(w => !w.dead && w.x === x && w.y === y)) {
-    const { mejor, pw, rv, foes, near } = ve, gastado = this.gasto(u, sp), c = { u, sp, x, y, from, hit, gastado, n: sp.a ? sp.a[1] : 0, ia: 1 };
+    const { mejor, pw, rv, foes, near } = ve, gastado = this.gasto(u, sp), c = { u, sp, x, y, from, hit, gastado, n: sp.a ? sp.a[1] : 0, ia: 1 }, kb = 1 + this.compas(u, sp) / 100, yaR = new Set();
     let v = Math.min(sp.gana || 0, u.recMax - u.rec) * rv - gastado * rv * (u.rec >= u.recMax ? .3 : u.rec > u.recMax * .7 ? .7 : 1); // con el recurso lleno, guardarlo es tirarlo
     if (sp.val) v += (typeof sp.val === 'function' ? sp.val(this, u, c) : sp.val) * pw;
     const sn = u.rol === 'sanador' ? 1.35 : 1, imp = w => (w.owner ? .7 : 1) * (u.hero ? 1 : w.ame * (1 + this.sum(w, 'ame') / 100));  // los monstruos van a por quien más amenaza
     const uno = (f, w, n) => {
-      if (f.k === 'dmg') { const d = this.calc(u, f, w, c), q = d >= w.hp; let r = Math.min(d, w.hp) * (1 + .6 * (1 - w.hp / w.mhp)) * imp(w) + (q ? u.du * 3 * (w.owner ? .5 : 1) * mejor : 0); if (f.ls) r += Math.min(d * f.ls, u.mhp - u.hp) * .7; return w.presa ? r + w.presa * pw * Math.min(1, d / w.hp) : w.boss ? r + this.num(w, 'valora', { ...c, e: f.e === '*' ? u.el : f.e }) * pw : r; }
+      if (f.k === 'dmg') { const d = this.calc(u, f, w, c), q = d >= w.hp; let r = Math.min(d, w.hp) * (1 + .6 * (1 - w.hp / w.mhp)) * imp(w) + (q ? u.du * 3 * (w.owner ? .5 : 1) * mejor : 0); if (f.ls) r += Math.min(d * f.ls, u.mhp - u.hp) * .7; if (!yaR.has(w)) { yaR.add(w); r += Math.min(w.hp, this.valeGolpe(u, w, f.e === '*' ? u.el : f.e, ve) * pw * kb) * imp(w); } return w.presa ? r + w.presa * pw * Math.min(1, d / w.hp) : w.boss ? r + this.num(w, 'valora', { ...c, e: f.e === '*' ? u.el : f.e }) * pw : r; }
       if (f.k === 'dot') return w.buffs.some(b => b.s === 'dot' && b.src === u) ? 0 : Math.min(w.hp, this.calc(u, f, w, c) * f.t) * .75;
       if (f.k === 'est') {
         const E = EST[f.id], h = this.est(w, f.id), m = Math.min(f.n, (f.max || E.max) - h); if (f.id === 'provocado') return h || dist(u, w) > 6 ? 0 : (E.val * pw) * (u.rol === 'tanque' ? 1.3 : .5);
@@ -479,8 +481,8 @@ class Fight {
         if (E.hot) return near > 9 && w.hp === w.mhp ? 0 : (f.p || E.p) * m * (f.t || E.t) * pw * u.cur * sn * (w.hp < w.mhp * .6 ? 1 : w.hp < w.mhp * .85 ? .75 : .25) * (w.owner ? .4 : 1);
         return (E.malo || near < 9 ? 1 : 0) * Math.max(0, m) * (E.val ?? .35) * pw * (w.owner ? .5 : 1);
       }
-      if (f.k === 'heal') { const m = w.mhp - w.hp, q = w.hp / w.mhp; if (m < w.mhp * .15) return 0; return Math.min(m, this.bruto(u, f, gastado) * u.cur) * sn * (w.owner ? .4 : q < .35 ? 2 : q < .6 ? 1.4 : 1); }
-      if (f.k === 'shield') return near < 9 && !w.buffs.some(b => b.s === 'sh' && b.v > w.mhp * .06) ? this.bruto(u, f, gastado) * u.esc * .7 * (w.owner ? .3 : w.rol === 'tanque' ? 1.25 : 1) : 0;
+      if (f.k === 'heal') { const m = w.mhp - w.hp, q = w.hp / w.mhp; if (m < w.mhp * .15) return 0; return Math.min(m, this.bruto(u, f, gastado) * u.cur * kb) * sn * (w.owner ? .4 : q < .35 ? 2 : q < .6 ? 1.4 : 1); }
+      if (f.k === 'shield') return near < 9 && !w.buffs.some(b => b.s === 'sh' && b.v > w.mhp * .06) ? this.bruto(u, f, gastado) * u.esc * kb * .7 * (w.owner ? .3 : w.rol === 'tanque' ? 1.25 : 1) : 0;
       if (f.k === 'buff') return near < 9 && !w.buffs.some(b => b.s === f.s && b.v === f.v && b.src === u) ? pw * ({ dp: Math.abs(f.v) * .07, pa: 3 * f.v, pm: f.v, res: f.v * .06, crit: f.v * .06, ran: .5, inv: 1.5, eva: f.v * .06, esp: f.v * .04, cur: f.v * .04, robo: f.v * .05, vul: f.v * .08, firme: .5 }[f.s] || 1) * (w.owner ? .4 : 1) * (f.t > 1 ? 1 : .7) : 0;
       if (f.k === 'rpa') return this.sum(w, 'temple') ? 0 : Math.max(0, f.n + Math.min(0, this.sum(w, 'pa') + 3)) * w.du * .35 * this.best(w);
       if (f.k === 'rpm') return this.sum(w, 'pm') < 0 ? 0 : f.n * pw * .15;
@@ -590,21 +592,25 @@ class Fight {
   copia() { // copia para ensayar: comparte lo que no cambia (mapa, hechizos, ganchos) y tiene su propio azar, siempre igual, para que todos los aparatos decidan lo mismo
     const f = Object.create(Object.getPrototypeOf(this)), m = new Map(); for (const k of Object.keys(this)) if (typeof this[k] !== 'function') f[k] = this[k];
     const de = q => m.get(q) || q, val = q => q && typeof q === 'object' ? m.has(q) ? m.get(q) : Array.isArray(q) ? q.map(val) : q instanceof Set ? new Set([...q].map(val)) : q instanceof Map ? new Map([...q].map(([a, b]) => [de(a), val(b)])) : Object.getPrototypeOf(q) === Object.prototype ? Object.fromEntries(Object.entries(q).map(([a, b]) => [a, val(b)])) : q : q;
-    for (const u of this.units) m.set(u, { ...u, log: { ...u.log }, cds: { ...u.cds }, uses: { ...u.uses }, usado: { ...u.usado }, hechos: u.hechos.slice() });
+    for (const u of this.units) m.set(u, { ...u, log: { ...u.log }, cds: { ...u.cds }, uses: { ...u.uses }, usado: { ...u.usado }, hechos: u.hechos.slice(), racha: u.racha.slice() });
     for (const w of m.values()) { w.buffs = w.buffs.map(b => b.src ? { ...b, src: de(b.src) } : { ...b }); w.mem = val(w.mem); if (w.owner) w.owner = de(w.owner); if (w.mira) w.mira = { ...w.mira }; }
     f.units = this.units.map(de); f.order = this.order.map(de); f.cola = this.cola.map(de); f.extra = this.extra && de(this.extra); f.jefe = this.jefe && de(this.jefe); f.zones = this.zones.map(z => ({ ...z, owner: de(z.owner) }));
     if (this.meta) f.meta = { ...this.meta, olas: this.meta.olas && this.meta.olas.map(l => l.map(q => ({ ...q, buffs: q.buffs.slice() }))) }; f.hitos = {}; f.ev = []; f.rnd = () => .5; f.ensayo = 1; f.de = de; return f;
   }
-  ensaya(u, o) { // lo que vale empezar el turno por la jugada o y seguir después con lo que más rinda
-    const f = this.copia(), w = f.de(u); let v = 0;
+  ensaya(u, o, guia) { // lo que vale empezar el turno por la jugada o y seguir después con lo que más rinda o, si hay guia, con los poderes en ese orden. Devuelve { v: lo que vale, l: [poder, su fuerza] }
+    const f = this.copia(), w = f.de(u), l = [], gana = sp => { const h = u.usado && u.usado[sp.n]; return h === undefined ? 1.12 : this.round - h > 3 ? 1.1 : this.round - h > 1 ? 1.05 : 1; }; let v = 0; // gana: a igualdad, mejor lo que hace más que no usa
     for (let n = 0; o && n < 9; n++) {
-      v += o.v * (1 - .22 * Math.min(4, w.uses[o.sp.n] || 0)); if (o.move) f.move(w, o.move); if (f.over || w.dead || f.cur !== w) break; if (!f.cast(w, o.sp, o.x, o.y).length || f.over || w.dead) break; o = f.jugadas(w)[0];
+      v += o.v * gana(o.sp) * (1 - .22 * Math.min(4, w.uses[o.sp.n] || 0)); l.push([o.sp.n, o.sp.fx.some(q => q.p && q.k !== 'dot') ? o.v / (1 + f.compas(w, o.sp) / 100) : 0]);
+      if (o.move) f.move(w, o.move); if (f.over || w.dead || f.cur !== w) break; if (!f.cast(w, o.sp, o.x, o.y).length || f.over || w.dead) break; const js = f.jugadas(w, guia ? 14 : 1); o = guia && guia[n + 1] && js.find(q => q.sp.n === guia[n + 1]) || js[0];
     }
-    return v;
+    return { v, l };
   }
-  planea(u, l) { // de entre las jugadas posibles, la que abre el mejor turno. A igualdad, la que hace más que no usa
-    const id = UID; let m = null, mv = -1;
-    for (const o of l) { const hace = u.usado && u.usado[o.sp.n], v = this.ensaya(u, o) * (hace === undefined ? 1.12 : this.round - hace > 3 ? 1.1 : this.round - hace > 1 ? 1.05 : 1); if (v > mv) { mv = v; m = o; } }
+  planea(u, l) { // de entre las jugadas posibles, la que abre el mejor turno
+    const id = UID; let m = null, b = { v: -1, l: [] };
+    for (const o of l) { const q = this.ensaya(u, o); if (q.v > b.v) { b = q; m = o; } }
+    if (u.hero && b.l.length > 1) { // y los mismos poderes con lo flojo delante y lo fuerte al final, que es cuando el ritmo aprieta
+      const g = b.l.map((q, i) => [...q, i]).sort((p, q) => p[1] - q[1] || p[2] - q[2]).map(q => q[0]), o = g[0] !== m.sp.n && (l.find(q => q.sp.n === g[0]) || this.jugadas(u, 14).find(q => q.sp.n === g[0])); if (o && this.ensaya(u, o, g).v > b.v) m = o;
+    }
     UID = id; return m;
   }
   ai(u) { // lo que hace ahora quien juega solo

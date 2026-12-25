@@ -20,7 +20,7 @@ function pintaHud() { // rehace el tablero al cambiar de modo
 }
 TIP.xp = () => { const h = lider(); return `<div class="ficha"><header><div><b>${escapa(h.name)}</b><small>${CLS[h.cls].n} de nivel ${h.lvl}</small></div></header><p>${h.lvl >= MAXLV ? 'Has llegado al nivel máximo.' : `Experiencia: ${cifra(h.xp)} de ${cifra(xpNeed(h.lvl))}.`}</p></div>`; };
 TIP.uni = id => { const u = F && F.units.find(u => u.id === +id); return u ? fichaUnidad(u, F, duenoVivo(u)) : ''; };
-TIP.hz = i => { const u = LU && LU.u, sp = u && u.spells[i]; if (!sp) return ''; const no = modo === 'lucha' ? porQueNo(u, sp) : ''; return fichaHechizo(sp, u, F, no ? `<p class="no">${no}</p>` : ''); };
+TIP.hz = i => { const u = LU && LU.u, sp = u && u.spells[i]; if (!sp) return ''; const no = modo === 'lucha' ? porQueNo(u, sp) : ''; return fichaHechizo(sp, u, F, pieCompas(u, sp) + (no ? `<p class="no">${no}</p>` : '')); };
 const orbeEn = (id, v, m, n, sub) => { const o = $(id); if (!o) return; if (!o.firstChild) o.innerHTML = '<div class="liq"><i></i><i></i></div><b></b><small></small>'; o.style.setProperty('--h', Math.max(0, Math.min(100, v / m * 100)).toFixed(1) + '%'); o.children[1].textContent = n; o.children[2].textContent = sub; };
 
 const refresca = () => protege('el tablero', ponAlDia);
@@ -32,13 +32,13 @@ function ponAlDia() { // pone al día las cifras sin rehacer nada
   $('npa').textContent = u.pa ?? u.mpa; $('npm').textContent = u.pm ?? u.mpm; pintaRecurso(); $('fin').disabled = !miTurno(); $('fin').textContent = LU.vivo ? textoFin(yo) : yo ? 'Pasar turno' : F.cur && F.cur.side ? 'Turno rival' : 'Espera…'; $('fin').classList.toggle('ya', yo && !LU.hz && u.pa < 2); if ($('bauto')) $('bauto').classList.toggle('on', !!LU.auto); if ($('britmo')) $('britmo').querySelector('b').textContent = '×' + G.opt.spd; document.body.classList.toggle('mio', !!miTurno());
   const dos = dosHojas(u), ver = hojaVista(u), hay = [0, 0], botones = u.spells.map((sp, i) => {
     const ok = F.usable(u, sp), cd = u.cds[sp.n] || 0, listo = ok && yo && (sp.req || sp.todo && u.rec >= Math.min(u.recMax, sp.todo === true ? u.recMax : sp.todo)), h = hojaDe(sp); if (ok && yo) hay[h] = Math.max(hay[h], listo ? 2 : 1);
-    return [h, ranura(sp, u, { n: i, tecla: teclaDe(u, i).toUpperCase(), cd, pa: F.ap(u, sp), clases: `${ok && yo ? '' : 'no'} ${u.pa < F.ap(u, sp) ? 'caro' : ''} ${LU.hz === sp ? 'sel' : ''} ${listo ? 'listo' : ''} ${sp.esp ? 'esp' : ''}` }).replace('<button', `<button data-a="hz:${i}" data-tip="hz:${i}"`)];
+    return [h, ranura(sp, u, { n: i, tecla: teclaDe(u, i).toUpperCase(), cd, pa: F.ap(u, sp), clases: `${ok && yo ? '' : 'no'} ${u.pa < F.ap(u, sp) ? 'caro' : ''} ${LU.hz === sp ? 'sel' : ''} ${listo ? 'listo' : ''} ${sp.esp ? 'esp' : ''} ${ok && yo && u.racha.length > 1 && u.racha.includes(sp.n) ? 'corta' : ''}` }).replace('<button', `<button data-a="hz:${i}" data-tip="hz:${i}"`)];
   });
   $('hechizos').classList.toggle('muchos', !dos && u.spells.length > 12); $('medio').classList.toggle('hojas', dos); ponH('hechizos', dos ? [0, 1].map(h => `<div class="hj ${h === ver ? 'on' : ''}">${botones.filter(b => b[0] === h).map(b => b[1]).join('')}</div>`).join('') : botones.map(b => b[1]).join(''));
   ponH('hojas', dos ? [[CLS[u.cls].n, icoHtml(u.cls, CLS[u.cls].pas.ico, 'luz')], [(sendaDe(u.hero) || {}).n || 'Senda', icoHtml(u.cls, (sendaDe(u.hero) || {}).ico, u.el)]].map(([n, i], h) => `<button data-a="hoja:${h}" class="${h === ver ? 'on' : hay[h] > 1 ? 'pide' : ''}" aria-label="Hechizos de ${n}" aria-pressed="${h === ver}">${i}</button>`).join('') : '');
 }
 function pintaRecurso(sube) { // fichas del recurso de la clase
-  const u = LU.u, c = CLS[u.cls].rec, e = $('recu'); if (!e || !c) return; const n = u.rec, m = u.recMax; ponH('recu', `<span class="nom" data-tip="rec:${u.cls}" style="--c:${c.c}">${c.n}</span>${m <= 12 ? Array.from({ length: m }, (_, i) => `<span class="pip ${i < n ? 'on' : ''}">${icoRec(u.cls)}</span>`).join('') : `<span class="tira" style="--c:${c.c}"><i style="width:${n / m * 100}%"></i><b>${n} / ${m}</b></span>`}`); if (sube) { e.classList.remove('late'); void e.offsetWidth; e.classList.add('late'); }
+  const u = LU.u, c = CLS[u.cls].rec, e = $('recu'); if (!e || !c) return; const n = u.rec, m = u.recMax; ponH('recu', `<span class="nom" data-tip="rec:${u.cls}" style="--c:${c.c}">${c.n}</span>${m <= 12 ? Array.from({ length: m }, (_, i) => `<span class="pip ${i < n ? 'on' : ''}">${icoRec(u.cls)}</span>`).join('') : `<span class="tira" style="--c:${c.c}"><i style="width:${n / m * 100}%"></i><b>${n} / ${m}</b></span>`}${modo === 'lucha' ? compasHtml(u) : ''}`); if (sube) { e.classList.remove('late'); void e.offsetWidth; e.classList.add('late'); }
 }
 TIP.rec = c => { const r = CLS[c].rec; return `<div class="ficha"><header>${`<span class="ran">${icoRec(c)}</span>`}<div><b>${r.n}</b><small>Recurso de ${CLS[c].n}</small></div></header><p>${r.d}</p></div>`; };
 function pintaTurnos() {

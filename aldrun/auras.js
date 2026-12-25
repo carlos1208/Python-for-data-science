@@ -157,10 +157,11 @@ const AURA = (() => {
     f: () => EST_.quemado, v: () => EST_.veneno, vida: () => EST_.veneno, san: () => EST_.sangrado, hie: () => EST_.helado,
     a: () => EST_.empapado, t: () => GOTA_T, som: () => EST_.parasito, tie: () => EST_.eco, luz: () => GOTA_L,
   }, GOTA_T = R('#c89a5a', { pri: 4, luz: .4, tinte: ['#a07a4a', .35], velo: ['bruma', 1.6, .9, .9, .1], em: [8, varias(cae(A.roca, .1, { ad: 0 }), vapor(cl('#c8a878'), .34))], suelo: [A.grietas, 1.2, 0, 0, .9, '#5a4028'] }), GOTA_L = R('#ffd76a', { pri: 4, luz: 1.2, late: 'arde', velo: ['gloria', 1.5, 1.3, .7, 1], em: [6, cae(A.destello, .12, { ad: 1 })], suelo: [A.circulo, 1.3, -.8, 1, .9] });
+  const HUELLA_ = Object.fromEntries([['t', A.roca], ['f', A.llama], ['a', A.gota], ['v', A.hoja]].map(([e, ti]) => [e, R(ELS[e].c, { pri: 1, luz: .4, orb: [{ ti, n: 3, s: .2, r: 1.3, y: .16, v: .8, ad: e === 't' || e === 'v' ? .2 : .7 }], suelo: [A.aro, 1.05, .3, .3, .6] })])); // lo que queda de un golpe hasta que reacciona
   const deQuien = s => { const q = s && (s.owner || s); return q ? q.hero && CLS[q.hero.cls] ? CLS[q.hero.cls].col : (ELS[q.el] || {}).c || '#ffe08a' : '#ffe08a'; };
   const sueltas = new Map(), una = (k, f) => { let o = sueltas.get(k); if (!o) sueltas.set(k, o = f()); return o; };
   function de(b) { // { k clave, r receta, mal } de una mejora del motor, o nada si no se enseña
-    if (b.s === 'sh' || b.s === 'temple' || b.s === 'firme' && b.t > 90) return null; const mal = mejoraMala(b);
+    if (b.s === 'sh' || b.s === 'temple' || b.s === 'firme' && b.t > 90) return null; const mal = mejoraMala(b); if (b.s === 'huella') return { k: 'h:' + b.e, r: HUELLA_[b.e] || HUELLA_.t, mal: true };
     if (b.s === 'est') { const E = EST[b.id]; if (!E || E.oculto) return null; return { k: 'e:' + b.id, r: EST_[b.id] || una('e:' + b.id, () => R(E.c, E.malo ? { pri: 4, luz: .7, late: 'parpadea', velo: ['pesar', 1.3, 1.1, .8, .3], suelo: [A.circulo, 1.3, -.6, .8, .8] } : { pri: 4, luz: .8, velo: ['llama', 1.3, 1.25, .6, .9], suelo: [A.circulo, 1.3, .5, 1, .8] })), mal }; }
     if (b.s === 'dot') return { k: 'd:' + b.e, r: (GOTA_[b.e] || GOTA_.v)(), mal: true };
     if (mal) return { k: 'p:' + b.s, r: (PENA[b.s] || PENA.dp)(), mal }; if (b.n && PODER[b.n]) return { k: 'n:' + b.n, r: PODER[b.n], mal };
@@ -246,5 +247,5 @@ const AURA = (() => {
     EF.luz(x, 1.1, z, C[1], mal ? 9 : 13, .45);
   }
   EF.alLimpiar = limpia;
-  return { de, escudo, entra, nota, casa, sincro, cuadro, limpia, quita: quitaTodo, pal, EST_, PODER, SUELTA, PENA, GOTA_, get vivas() { let n = 0; for (const u of LL) if (u.v && u.v.aur) n += u.v.aur.size; return n; } };
+  return { de, escudo, entra, nota, casa, sincro, cuadro, limpia, quita: quitaTodo, pal, EST_, PODER, SUELTA, PENA, GOTA_, HUELLA_, get vivas() { let n = 0; for (const u of LL) if (u.v && u.v.aur) n += u.v.aur.size; return n; } };
 })();

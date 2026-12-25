@@ -20,6 +20,7 @@ const INTERFAZ = { // iconos sueltos de la interfaz
   vit: ['hearts', 'san'], sab: ['open-book', 'som'], fue: ['biceps', 't'], int: ['brain', 'f'], sue: ['clover', 'a'], agi: ['sprint', 'v'], pow: ['fist', 'luz'], fl: ['bloody-sword', 'ace'], crit: ['bullseye', 'luz'], res: ['shield', 'hie'], ran: ['bow-arrow', 'v'], ini: ['running-shoe', 'tie'],
   oficios: ['stone-crafting', 't'], pedidos: ['notebook', 'vida'], jugadores: ['trade', 'tie'], puesto: ['price-tag', 't'], cobro: ['receive-money', 'luz'],
   liga0: ['gladius', '#d08a58'], liga1: ['spartan-helmet', '#c9d6ea'], liga2: ['laurel-crown', '#ffcf5c'], liga3: ['trophy-cup', '#6fe0cf'], liga4: ['cut-diamond', '#8ab6ff'], liga5: ['imperial-crown', '#ff86d0'],
+  compas: ['musical-notes', 'luz'],
   t: ['stone-pile', 't'], f: ['flame', 'f'], a: ['drop', 'a'], v: ['whirlwind', 'v'], arma: ['sword-hilt', 'ace'], cura: ['health-normal', 'vida'], escudo: ['shield', 'hie'],
 };
 const FILA_TAL = ['luz', 'hie', 'v', 'tie', 'som']; // paleta de cada fila de talentos; la última toma la del rol

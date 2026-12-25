@@ -19,6 +19,9 @@ const LOGROS = Object.entries({
   c_san: ['combate', 'Ni un rasguño', 'Gana {g} combates con más del 90 % de la vida', [10, 75, 300], () => cta('san')],
   c_rap: ['combate', 'Con prisa', 'Gana {g} combates en 2 rondas o menos', [5, 50, 250], () => cta('rap'), 'Visto y no visto'],
   c_ret: ['combate', 'Apuesta ganada', 'Cumple {g} retos de combate', [5, 50, 250], () => cta('ret')],
+  c_rit: ['combate', 'Sin perder el compás', 'Encadena 5 poderes distintos en un turno en {g} {combate|combates}', [1, 40, 200], () => cta('rit'), 'Sin perder el compás'],
+  c_rea: ['combate', 'Química básica', 'Provoca {g} reacciones entre elementos', [10, 250, 1500], () => cta('rea')],
+  c_sie: ['combate', 'Las siete a la vez', 'Provoca {g} reacciones distintas', [3, 7], () => p1s(cta('sie')), 'Alquimista de campo'],
   j_0: ['jefes', 'A dieta', 'Vence al Rey Jalatín sin que se coma ni un pedazo', [1], () => cta('j0')],
   j_1: ['jefes', 'Pies ligeros', 'Vence a Madre Zarza sin que sus raíces atrapen a nadie', [1], () => cta('j1')],
   j_2: ['jefes', 'Por la espalda', 'Vence al Capitán Percebe dándole por la espalda el doble de golpes que de frente', [1], () => cta('j2')],
@@ -73,7 +76,7 @@ function revisaLogros() { // mira si hay grados nuevos y los apunta. La primera 
 }
 const PERFECTO = [f => !f.hitos.come, f => !f.hitos.raices, f => (f.hitos.espalda || 0) >= 2 * (f.hitos.frente || 0), f => f.hitos.apaga > 0, f => f.round <= 8, f => f.hitos.rebote > 2, f => !f.hitos.hielo, f => f.hitos.arranca > 3, f => !f.hitos.abrasa, (f, hs) => hs.every(u => !u.dead)]; // lo que pide el logro de cada jefe
 function apuntaLucha(f, { gana, reto, junto, arena } = {}) { // lo que un combate suma a las cuentas; se llama una vez, al acabar
-  if (arena) { if (gana) suma('are'); if (G.ar) tope('lig', ligaDe(G.ar.b)); return; } const h = f.hitos, hs = f.units.filter(u => u.hero && !u.k && !u.side); if (h.crit) suma('cri', h.crit); if (h.eficaz) suma('efi', h.eficaz); tope('gol', h.golpe || 0); if (!gana) return;
+  if (arena) { if (gana) suma('are'); if (G.ar) tope('lig', ligaDe(G.ar.b)); return; } const h = f.hitos, hs = f.units.filter(u => u.hero && !u.k && !u.side); if (h.crit) suma('cri', h.crit); if (h.eficaz) suma('efi', h.eficaz); tope('gol', h.golpe || 0); if (h.reac) { suma('rea', h.reac); Object.keys(REAC).forEach((k, i) => { if (h.reacs[k]) marcaBit('sie', i); }); } if (h.ritmo > 4) suma('rit'); if (!gana) return;
   if (hs.reduce((a, u) => a + Math.max(0, u.hp), 0) > .9 * hs.reduce((a, u) => a + u.mhp, 0)) suma('san'); if (f.round < 3) suma('rap'); if (reto) suma('ret'); if (junto) suma('com'); const rol = r => hs.some(u => u.rol === r); if (rol('tanque') && rol('sanador') && rol('dano')) suma('rol');
   if (f.jefe) { const r = +f.jefe.mob[0]; if (PERFECTO[r](f, hs)) tope('j' + r, 1); if (hs.length === 1) marcaBit('sol', r); }
 }
