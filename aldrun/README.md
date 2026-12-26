@@ -12,10 +12,12 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Historia en diez capítulos**, uno por región: personajes con los que hablar, respuestas que se recuerdan, pistas que buscar, combates con objetivo y un final que depende de lo que se elija. Cada jefe tiene su porqué.
 - **20 mascotas** que nacen de huevos, crecen, siguen a su dueño por el mapa y pelean a su lado, con un gran truco que se lanza a mano y cuatro pelajes cada una.
 - **9 oficios**: cuatro recogen materiales por el mapa (minería, tala, herboristería y arqueología), tres fabrican equipo (herrería, joyería y sastrería) y dos preparan lo que se come y se bebe (cocina y alquimia). Los vecinos hacen pedidos.
-- **160 objetos únicos**, con nombre y poder propios, que son lo mejor del juego y solo salen de los talleres.
+- **Poderes a medida**: de todos los que sabe un héroe se eligen los ocho que lleva a la pelea y su orden, se suben de nivel con puntos y se programa qué hace en automático.
+- **160 objetos únicos**, con nombre y poder propios, que solo salen de los talleres.
+- **40 piezas ancestrales**, cuatro por jefe, que solo salen de las mazmorras: tan fuertes como las de los talleres, y con lo que ellas no dan.
 - **Ritmo y reacciones**: encadenar poderes distintos en el turno pega cada vez más, y juntar dos elementos sobre el mismo enemigo provoca una reacción.
 - **Mercado entre jugadores**: cada persona tiene su puesto y vende materiales, equipo y comida a las demás, siempre con el oro del juego. También compran y venden mercaderes de paso, y con `index.html` suelto son los únicos.
-- **62 logros** con 165 grados, puntos, cofres y títulos.
+- **63 logros** con 168 grados, puntos, cofres y títulos.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
 - **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos con 1, 2 o 3 héroes por bando. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
 - **Arena**: combates contra los grupos de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
@@ -26,9 +28,9 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Casillas tapadas**: si un enemigo tapa la casilla a la que quieres ir, pulsa dos veces sobre él.
 - **Cámara**: rueda o dos dedos para acercar, y arrastrar para moverla.
 - **Fichas**: pasa el ratón por encima de cualquier cosa. En pantalla táctil, tócala o mantenla pulsada.
-- **Barra de hechizos**: con más de 14 hechizos se reparte en dos hojas, la de la clase y la de la senda. En el móvil se cambia de hoja con los dos botones de encima o deslizando el dedo por la barra; el botón brilla cuando en la otra hoja hay un remate listo. En pantalla grande se ven las dos.
-- **Teclado en combate**: cada hechizo lleva su tecla escrita (`1`–`0`, `Z`, `X`, `C` y `V` para los de la clase; la fila de la `Q` para los de la senda), `Espacio` pasa el turno, `Esc` suelta el hechizo y `A` activa el combate automático.
-- **Automático**: no mira solo el golpe más fuerte. Prueba varias maneras de gastar el turno entero, las juega por dentro y se queda con la mejor: prepara antes de rematar, coloca los estados que otro hechizo aprovecha, se mueve para alcanzar a más enemigos y guarda las curas para cuando hacen falta. Repetir un hechizo en el mismo turno le vale cada vez menos.
+- **Barra de poderes**: los ocho que lleva cada héroe, en el orden que se quiera. Se cambia en **Hechizos** (tecla `H` o el menú).
+- **Teclado en combate**: cada poder lleva su tecla escrita, del `1` al `8`; `Espacio` pasa el turno, `Esc` suelta el poder y `A` activa el combate automático.
+- **Automático**: no mira solo el golpe más fuerte. Prueba varias maneras de gastar el turno entero, las juega por dentro y se queda con la mejor: prepara antes de rematar, coloca los estados que otro hechizo aprovecha, se mueve para alcanzar a más enemigos y guarda las curas para cuando hacen falta. Repetir un hechizo en el mismo turno le vale cada vez menos. También puede seguir una secuencia escrita por quien juega.
 
 ## Jugar con más gente
 
@@ -147,6 +149,29 @@ Las partidas en las que ya se había aprendido artesanía conservan ese nivel en
 
 En la tienda, la vitrina, la forja, los talleres, el mercado entre jugadores y el botín, cada pieza lleva debajo la cara de los tres héroes con lo que ganarían o perderían al ponérsela: en verde, quien mejora; en rojo, quien sale perdiendo; en gris, quien no tiene nivel. La cuenta mira la senda de cada uno y también los conjuntos que se completan o se rompen. En la bolsa, la cara de quien gana sale en la esquina de la casilla, y la flecha verde deja a la vista solo lo que mejora a alguien. Al comprar o fabricar algo que sirve, se puede poner sin salir de la ventana. Vender de golpe nunca se lleva lo que le mejora el equipo a alguien.
 
+## Poderes a medida
+
+En la ventana **Hechizos**, cada héroe tiene lo suyo, y todo se cambia gratis y cuando se quiera:
+
+- **La barra**: ocho poderes de todos los que sabe, hasta 25. Se cambian de sitio con las flechas o arrastrando, y un poder de la lista entra tocando el hueco donde va. Si nadie la toca, lleva la recomendada para su senda y su nivel, y se renueva sola al aprender.
+- **Niveles**: un punto cada cuatro niveles del héroe, 50 en total. Cada poder sube hasta cuatro niveles más de los que trae: gana un 7 % de fuerza en cada uno y, algunos, alcance, un turno menos de recarga o 1 PA menos de coste. Los niveles altos cuestan más puntos, así que no llega para todo.
+- **Automático**: el de base piensa por su cuenta con los ocho de la barra. Con **Mi secuencia** se le escribe una lista de hasta diez pasos, cada uno con su condición («Si alguien está mal», «Alcanza a dos o más», «Tiene el recurso lleno»…), si cada turno empieza por el primero o sigue por donde iba, y qué hace al acabarla. El movimiento sigue siendo cosa suya. Vale también en compañía y para el grupo que defiende en la arena.
+
+`poderes.js` son las reglas y `libro.js`, la ventana.
+
+## El botín de las mazmorras
+
+Cada jefe guarda cuatro **piezas ancestrales**, siempre las mismas, con nombre y poder propios. La ventana de la mazmorra las enseña y dice cuáles se han conseguido ya.
+
+- **Cuándo salen**: en el 35 % de las victorias en normal, en el 60 % en heroica y siempre en mítica. A la tercera victoria sin ninguna sale seguro, y primero salen las que nunca se han tenido.
+- **Temple**, de 0 a 9: manda en sus números. Lo pone la dificultad (0 a 3 en normal, 4 a 6 en heroica y 7 a 9 en mítica) y sube en la forja con trofeos de ese jefe, sin pasar del tope de la dificultad en la que salió. Una normal queda algo por debajo de una única de taller, una heroica se le parece y una mítica la supera.
+- **Maestría**: en cada jefe hay una pieza que sube un nivel a todos los poderes de la clase y otra a los de la senda, también por encima de su tope.
+- **Legado**: con dos piezas del mismo jefe hay una mejora, y con las cuatro, un poder nuevo.
+
+No se venden ni se fabrican. Lo del taller se elige y sale seguro; esto hay que ganarlo. La idea junta dos juegos: de Diablo 2, los tesoros propios de cada jefe y los niveles para los poderes; de World of Warcraft, que la dificultad marque hasta dónde se puede mejorar una pieza y que la mala suerte tenga un límite.
+
+`tesoros.js` son las reglas y `guarida.js`, la ventana.
+
 ## Ritmo y reacciones
 
 - **Ritmo**: cada poder distinto que se encadena en el mismo turno suma un 10 % a lo que hace el siguiente, hasta un 40 %. Repetir uno corta la racha.
@@ -191,7 +216,9 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 | `logros.js` | Logros, puntos, cofres y títulos |
 | `mascotas.js`, `crias.js`, `nido.js`, `manada.js` | Mascotas: reglas, figuras, ventana y combate |
 | `combos.js`, `chispazos.js` | Ritmo y reacciones entre elementos: reglas, y cómo se ven |
+| `poderes.js`, `libro.js` | Barra de ocho, niveles de los poderes y automático programable: reglas, y ventana |
 | `obras.js` | Objetos únicos: nombres y poderes |
+| `tesoros.js`, `guarida.js` | Piezas ancestrales de los jefes: reglas, y ventana de la mazmorra |
 | `oficios.js`, `cosecha.js`, `taller.js` | Oficios: reglas, yacimientos del mapa y ventana |
 | `mercado.js`, `feria.js` | Mercado entre jugadores: reglas, y ventana con los datos compartidos |
 | `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
@@ -215,7 +242,10 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/variedad.js [nivel] [combates] [clase]`: que el modo automático no viva de los mismos hechizos: cuánto pesan los tres más usados de cada senda, cuántas veces repite y si alguna cura se pierde.
 - `node tests/combos.js [nivel] [combates por trío] [tríos] [detalle]`: que el modo automático juegue los combos: cuánto ritmo encadena, cuántas reacciones provoca frente a una IA que no sabe de ellas, y si los hechizos que piden un estado o un recurso se lanzan cuando toca.
 - `node tests/ensayo.js [combates] [semilla]`: que pensar no cambie nada. La IA ensaya turnos en una copia del combate; si algo se filtrara al de verdad, dos pantallas de la misma mesa dejarían de ver lo mismo.
-- `node tests/barra.js [carpeta de capturas]`: la barra con todos los hechizos en móvil, tumbado y pantalla grande: que quepan, que las hojas se pasen con el dedo y que cada tecla elija el suyo. Necesita Playwright.
+- `node tests/barra.js [carpeta de capturas] [lucha|libro] [móvil|ordenador]`: los ocho poderes en combate, que quepan y que cada tecla elija el suyo; y el libro tocándolo de verdad: ordenar, arrastrar, cambiar, subir niveles y escribir una secuencia. Necesita Playwright.
+- `node tests/poderes.js [reglas|secuencia|todo]`: barra, puntos, niveles, guardado y cartas; y que cada paso y cada condición de una secuencia se cumplan en combate.
+- `node tests/barras.js`: mide qué poderes echa más de menos el automático en cada senda y nivel. De ahí sale la barra recomendada.
+- `node tests/tesoros.js`: las 40 piezas ancestrales y los diez legados: cuándo salen, el temple, el guardado, y que cada poder cambie algo en combate.
 - `node tests/sim.js`: combates simulados por toda la progresión.
 - `node tests/campana.js [clase:senda,…] [héroes] [semilla] [detalle|resumen] [sin|solos|oficios]`: la campaña entera del nivel 1 al 200, solo con el equipo y el oro que da el juego. Dice cuántos combates y jefes se pierden en cada tramo y cuándo se cierra cada capítulo. Para comparar, `sin` se salta la historia, los logros y las mascotas, y `solos`, únicamente las mascotas; `oficios` añade recoger, fabricar, cocinar y vender todo lo posible.
 - `node tests/historia.js`: el guion no tiene cabos sueltos, los diez capítulos se cierran por cualquier camino y los combates con objetivo se pueden ganar.
@@ -231,7 +261,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/trama.js [movil|pc|tumbado] [capítulos: 0,1,2] [carpeta de capturas]`: la historia jugada en un navegador, con todas sus conversaciones, perdiendo un combate y cortando un diálogo a medias. Cada capítulo tarda alrededor de medio minuto. Necesita Playwright.
 - `node tests/play.js [pc|movil|tumbado|panel|todo|ANCHOxALTO] [carpeta de capturas]`: una partida real en Chromium. Necesita Playwright.
 - `node tests/jefes.js`: cada mecánica castiga a quien no responde y perdona a quien sí. Con `mide <región> <héroes> <dificultad> <combates>` dice cuánto se gana respondiendo y sin responder.
-- `node tests/aguante.js [sendas|alto|jefes|fallos|todo] [semilla]`: ningún combate puede quedarse parado. Juega las 30 sendas (con `alto`, a nivel 200 y con todos sus hechizos) tocando la pantalla y termina en automático; juega contra los diez jefes; después estropea cosas a propósito (figuras que no llegan, efectos rotos, descargas colgadas) y comprueba que se puede seguir. Necesita Playwright.
+- `node tests/aguante.js [sendas|alto|jefes|fallos|todo] [semilla]`: ningún combate puede quedarse parado. Juega las 30 sendas (con `alto`, a nivel 200) tocando la pantalla y termina en automático; juega contra los diez jefes; después estropea cosas a propósito (figuras que no llegan, efectos rotos, descargas colgadas) y comprueba que se puede seguir. Necesita Playwright.
 - `node tests/vivo.js [partidas] [semilla]`: duelos y mazmorras entre varios aparatos simulados con una red que pierde, retrasa y corta mensajes; todos tienen que acabar viendo lo mismo.
 - `node tests/juntos.js [duelo|mazmorra|corte|todo] [carpeta de capturas]`: lo mismo con el juego entero en dos o tres navegadores a la vez: mesas, colocación, turnos, recargas, cortes y recompensas. Necesita Playwright.
 - `node tests/arena.js [semilla]`: reglas de la arena: puntos, ligas, temporadas, grabaciones y trampas. Con `fuerza <héroes> <nivel>` mide a los rivales del juego.

@@ -83,7 +83,7 @@ const REMATES = { // golpe: [nombre, alcance, icono, efecto, texto]; cura: lo mi
 function remateBasico(c, e, l) {
   const R = REMATES[c.id]; if (!R || !c.rec || l.some(s => s.todo || s.gasta && s.esp)) return null;
   const m = c.rec.max, rol = e ? e.rol : 'dano', q = rol === 'sanador' && R.cura || R.golpe, f = q === R.cura ? FUERZA_REMATE.sanador : rol === 'tanque' ? FUERZA_REMATE.tanque : FUERZA_REMATE.dano, por = v => Math.round(v / m * 1e3) / 1e3;
-  return S(q[0], 3, q[1], q === R.cura ? [H(f[0], { rec: por(f[1]) })] : [D('*', f[0], { rec: por(f[1]) }), ...(rol === 'tanque' ? [SHV(f[2], 2, { recv: por(f[3]), self: 1 })] : [])], { todo: m, min: Math.ceil(m / 2), pt: 1, base: 1, lv: 1, ico: q[2], vfx: q[3], d: q[4] });
+  return S(q[0], 3, q[1], q === R.cura ? [H(f[0], { rec: por(f[1]) })] : [D('*', f[0], { rec: por(f[1]) }), ...(rol === 'tanque' ? [SHV(f[2], 2, { recv: por(f[3]), self: 1 })] : [])], { todo: m, min: Math.ceil(m / 2), pt: 1, base: 1, lv: 1, cod: 'o', ico: q[2], vfx: q[3], d: q[4] });
 }
 
 // ---- Registro ----
@@ -91,8 +91,8 @@ function remateBasico(c, e, l) {
 function CLASE(c) {
   for (const k in c.estados || {}) ESTADO(k, { cls: c.id, ...c.estados[k] });
   for (const k in c.inv || {}) SUMMONS[k] = { cls: c.id, ...c.inv[k] };
-  c.sp.forEach((s, i) => { s.lv = LV_COMUN[i]; });
-  (c.esp || []).forEach((e, i) => { e.i = i; e.cls = c.id; e.sp.forEach((s, j) => { s.lv = LV_ESP[j]; s.esp = e.id; }); });
+  c.sp.forEach((s, i) => { s.lv = LV_COMUN[i]; s.cod = i.toString(36); }); // cod: la letra con la que se guarda (poderes.js)
+  (c.esp || []).forEach((e, i) => { e.i = i; e.cls = c.id; e.sp.forEach((s, j) => { s.lv = LV_ESP[j]; s.esp = e.id; s.cod = (14 + j).toString(36); }); });
   CLASSES.push(c); CLS[c.id] = c;
 }
 const sendaDe = h => { const c = CLS[h.cls]; return c.esp && h.lvl >= LV_SENDA ? c.esp[h.esp] || c.esp[0] : null; };
@@ -103,6 +103,6 @@ function partesDe(h) { // todo lo que puede llevar ganchos: pasiva de clase, sen
   const c = CLS[h.cls], e = sendaDe(h), l = [c.pas];
   if (e) { l.push(e.pas); if (h.lvl >= LV_CUMBRE && e.cum) l.push(e.cum); }
   for (const t of talentosDe(h)) if (t.abierto && t.ops[t.sel]) l.push(t.ops[t.sel]);
-  return l.concat(poderesDe(h)).filter(Boolean); // y los poderes de los objetos únicos que lleve (obras.js)
+  return l.concat(poderesDe(h), poderesJefe(h)).filter(Boolean); // y los poderes de los objetos únicos (obras.js) y de las piezas de jefe (tesoros.js) que lleve
 }
 const fijaEl = (o, el) => Array.isArray(o) ? o.map(q => fijaEl(q, el)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === '*' ? el : fijaEl(v, el)])) : o;

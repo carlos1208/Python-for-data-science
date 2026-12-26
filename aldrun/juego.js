@@ -106,7 +106,7 @@ function ponEntrada() {
   cv.addEventListener('wheel', e => { if (!enJuego()) return; e.preventDefault(); M3.acerca(Math.exp(-e.deltaY * .0012), e.clientX, e.clientY); mueveCamara(); }, { passive: false });
   $('pclose').onclick = () => cierra(); $('velo').addEventListener('pointerdown', e => { if (e.target === $('velo') && PN && !P[PN.id].fijo) cierra(); }); document.addEventListener('pointerdown', despiertaSonido, true);
   document.addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(), q = !$('duda').hidden; despiertaSonido();
+    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase(), q = !$('duda').hidden; despiertaSonido();
     if (q) { if (k === 'escape') $('duda').querySelector('[data-no]').click(); else if (k === 'enter') { e.preventDefault(); $('duda').querySelector('[data-yes]').click(); } return; }
     if (CH && !PN) { e.preventDefault(); return teclaCharla(k); }
     if (PN) { if (k === 'escape') cierra(); else if (modo === 'mundo' && !P[PN.id].fijo) { const m = MENU.find(m => m[2].toLowerCase() === k); if (m) m[0] === PN.id ? cierra() : abre(m[0]); } else if (PN.id === 'fin' && (k === ' ' || k === 'enter')) { e.preventDefault(); AC.sigue(); } return; }

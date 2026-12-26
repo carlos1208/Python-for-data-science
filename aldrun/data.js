@@ -76,13 +76,13 @@ const IEL = { t: 'de tierra', f: 'de fuego', a: 'de agua', v: 'de aire', x: 'equ
 const SN = { vit: 'Vitalidad', sab: 'Sabiduría', fue: 'Fuerza', int: 'Inteligencia', sue: 'Suerte', agi: 'Agilidad', pow: 'Potencia', fl: 'Daños', crit: '% crítico', res: '% resistencia', pa: 'PA', pm: 'PM', ran: 'Alcance', ini: 'Iniciativa' };
 
 function itemStats(it) {
-  const T = TIERS[it.t], m = QUAL[it.q].m, o = {}, a = (k, v) => { v = Math.round(v); if (v) o[k] = (o[k] || 0) + v; };
+  const T = TIERS[it.t], m = esAncestral(it) ? fuerzaTemple(it.k) : QUAL[it.q].m, o = {}, a = (k, v) => { v = Math.round(v); if (v) o[k] = (o[k] || 0) + v; };
   const main = (T * .27 + 3) * m;
   a('vit', (T * .5 + 4) * m * (it.s === 'cinto' ? 1.8 : 1));
   if (it.e === 'x') a('pow', main * .8); else a(ELS[it.e].st, main);
   if (it.s === 'arma') a('fl', (T * .06 + 1) * m);
-  if (it.s === 'casco') a('crit', 2 + T / 50 + it.q);
-  if (it.s === 'capa') a('res', 2 + T / 40 + it.q);
+  if (it.s === 'casco') a('crit', 2 + T / 50 + Math.min(4, it.q));
+  if (it.s === 'capa') a('res', 2 + T / 40 + Math.min(4, it.q));
   if (it.s === 'amuleto') { a('sab', (T * .15 + 2) * m); if (T >= 60) a('pa', 1); }
   if (it.s === 'anillo') { a('sab', (T * .15 + 2) * m); if (T >= 80) a('ran', 1); }
   if (it.s === 'botas') { a('ini', T + 10); if (T >= 40) a('pm', 1); }
@@ -90,8 +90,8 @@ function itemStats(it) {
   if (it.s === 'capa' && T >= 140) a('pa', 1);
   return o;
 }
-const itemName = it => esUnico(it) ? nombreObra(it.t, it.s) : `${SLOTS[it.s].w} ${SETS[it.t]}`;
-const itemPrice = it => Math.round((15 + TIERS[it.t] * 14) * [1, 2.2, 4, 8, 11][it.q]);
+const itemName = it => esUnico(it) ? nombreObra(it.t, it.s) : esAncestral(it) ? nombreTesoro(it.t, it.s) : `${SLOTS[it.s].w} ${SETS[it.t]}`;
+const itemPrice = it => Math.round((15 + TIERS[it.t] * 14) * [1, 2.2, 4, 8, 11, 10 + (it.k || 0) * .5][it.q]);
 function setBonus(t, n) {
   const T = TIERS[t];
   if (n < 3) return null;

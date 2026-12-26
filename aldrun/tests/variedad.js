@@ -11,7 +11,7 @@ for (const c of X.CLASSES) if (!CL || c.id === CL) c.esp.forEach((e, k) => {
     dis += vistos.size;
   }
   const t3 = Object.values(usa).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0) / tiros, q = { t3, dis: dis / N, rep: rep / turnos, ig: igual / turnos }; for (const s in q) T[s] += q[s]; T.n++;
-  if (t3 > (l < 150 ? .66 : .5) || /* con menos hechizos aprendidos hay menos donde elegir */ q.ig > .2 || vacias) malos.push(`${e.n}: sus tres más usados son el ${Math.round(t3 * 100)} %, repite el turno entero el ${Math.round(q.ig * 100)} % de las veces${vacias ? ` y tira ${vacias} curas al suelo` : ''}`);
+  if (t3 > .7 || /* con ocho en la barra, tres son ya el 38 % aunque se usen todos por igual */ q.ig > .2 || vacias) malos.push(`${e.n}: sus tres más usados son el ${Math.round(t3 * 100)} %, repite el turno entero el ${Math.round(q.ig * 100)} % de las veces${vacias ? ` y tira ${vacias} curas al suelo` : ''}`);
 });
 const p = v => Math.round(v / T.n * 100); console.log(`Nivel ${l}: ${(T.dis / T.n).toFixed(1)} hechizos distintos por combate; los tres más usados son el ${p(T.t3)} %; repite hechizo en el ${p(T.rep)} % de los turnos y el turno entero en el ${p(T.ig)} %`);
 console.log(malos.length ? 'DEMASIADO REPETITIVO\n - ' + malos.join('\n - ') : 'Automático variado'); process.exitCode = malos.length ? 1 : 0;

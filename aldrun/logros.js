@@ -61,6 +61,7 @@ const LOGROS = Object.entries({
   o_coc: ['oficios', 'Buen provecho', 'Cocina {g} veces', [3, 40, 150], () => cta('coc'), 'Cucharón de Aldrún'],
   o_uni: ['oficios', 'Pieza de museo', 'Fabrica {g} {objeto único|objetos únicos distintos}', [1, 20, 80], () => cuantosUnicos(), 'Pieza de museo'],
   o_eli: ['oficios', 'Agítese antes de usar', 'Prepara {g} {elixir|elixires}', [1, 25, 100], () => cta('eli'), 'Agítese antes de usar'],
+  e_anc: ['equipo', 'Lo que guardan los jefes', 'Consigue {g} {pieza ancestral distinta|piezas ancestrales distintas}', [1, 12, 40], () => TESOROS.reduce((a, _, r) => a + cuantasJefe(r), 0), 'Lo que guardan los jefes'],
   e_uni: ['equipo', 'No hay dos iguales', 'Lleva {g} {pieza única|piezas únicas a la vez}', [1, 4, 8], () => Math.max(...G.heroes.map(h => Object.values(h.eq).filter(i => i && i.q === UNICO).length)), 'No hay dos iguales'],
   o_ped: ['oficios', 'Para lo que haga falta', 'Entrega {g} {pedido|pedidos}', [1, 25, 100], () => cta('ped')],
   a_ven: ['otros', 'Tendero', 'Vende {g} {cosa|cosas} a otras personas', [1, 15, 60], () => cta('ven'), 'Con puesto propio'],

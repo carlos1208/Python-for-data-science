@@ -54,21 +54,22 @@ function heroStats(h) {
   s.ini += s.fue + s.int + s.sue + s.agi;
   return s;
 }
-const heroSpells = h => {
+const golpeDeArma = e => S('Golpe de arma', 4, [1, 1], [D(e, 5)], { pt: 1, arma: 1, lv: 1, cod: 'p', ico: 'gladius' });
+const heroSpells = h => { // todos los que sabe, a nivel 1. Los que lleva a la pelea y lo que ha subido cada uno, en poderes.js
   const c = CLS[h.cls], e = sendaDe(h), el = e ? e.el : c.els[0];
   const orden = l => l.filter(s => s.lv <= h.lvl).sort((a, b) => a.lv - b.lv); let l = orden(c.sp).concat(e ? orden(e.sp) : []).map(s => fijaEl(s, el));
   for (const p of partesDe(h)) if (p.hech) l = l.map(s => p.hech[s.n] ? p.hech[s.n](s, h) : s);
   const rb = remateBasico(c, e, l); if (rb) { const i = l.findIndex(s => s.esp); l.splice(i < 0 ? l.length : i, 0, fijaEl(rb, el)); }
-  if (h.eq.arma) { const w = h.eq.arma.e; l.push(S('Golpe de arma', 4, [1, 1], [D(w === 'x' ? el : w, 5)], { pt: 1, arma: 1, lv: 1, ico: 'gladius' })); }
+  if (h.eq.arma) l.push(golpeDeArma(h.eq.arma.e === 'x' ? el : h.eq.arma.e));
   return l;
 };
 let UID = 1;
 const mkUnit = o => ({ id: UID++, x: 0, y: 0, st: { fue: 0, int: 0, sue: 0, agi: 0 }, pow: 0, fl: 0, crit: 5, mcrit: 1.4, ran: 0, res: { t: 0, f: 0, a: 0, v: 0 }, buffs: [], cds: {}, uses: {}, hechos: [], racha: [], dead: false, ini: 0, s: 1, el: 't',
   rec: 0, recMax: 0, hk: {}, mem: {}, rol: null, dan: 1, cur: 1, esc: 1, ame: 1, comp: 0, chis: 0, pla: 0, maxInv: 2, log: { dano: 0, cura: 0, escudo: 0, recibido: 0, mata: 0, reac: 0 }, v: { x: -99, y: 0, hp: 1, a: 0, hit: 0, jump: 0 }, ...o });
 function heroUnit(h) {
-  const s = heroStats(h), c = CLS[h.cls], e = sendaDe(h), r = e ? ROL[e.rol] : SIN_ROL;
+  const s = heroStats(h), c = CLS[h.cls], e = sendaDe(h), r = e ? ROL[e.rol] : SIN_ROL, spells = barraHz(h);
   return mkUnit({ name: h.name, hero: h, cls: h.cls, esp: e && e.id, rol: e && e.rol, el: e ? e.el : c.els[0], elc: e && e.elc || 'f', side: 0, lvl: h.lvl, hp: s.hp, mhp: s.hp, mpa: s.pa, mpm: s.pm, st: { fue: s.fue, int: s.int, sue: s.sue, agi: s.agi }, pow: s.pow, fl: s.fl, crit: s.crit, mcrit: s.mcrit, ran: s.ran,
-    res: { t: s.res, f: s.res, a: s.res, v: s.res }, ini: s.ini, du: 2.4 + h.lvl * .048, dan: r.dan, cur: r.cur * (1 + s.cur / 100), esc: r.esc * (1 + s.esc / 100), ame: s.ame, pla: r.pla || 0, maxInv: s.inv, rec: c.rec ? (c.rec.ini || 0) + s.reci : 0, recMax: c.rec ? c.rec.max + s.rec : 0, comp: s.comp, chis: s.chis, hk: ganchos(partesDe(h)), spells: heroSpells(h) });
+    res: { t: s.res, f: s.res, a: s.res, v: s.res }, ini: s.ini, du: 2.4 + h.lvl * .048, dan: r.dan, cur: r.cur * (1 + s.cur / 100), esc: r.esc * (1 + s.esc / 100), ame: s.ame, pla: r.pla || 0, maxInv: s.inv, rec: c.rec ? (c.rec.ini || 0) + s.reci : 0, recMax: c.rec ? c.rec.max + s.rec : 0, comp: s.comp, chis: s.chis, hk: ganchos(partesDe(h)), spells, rut: rutinaDe(h, spells) });
 }
 // Un héroe sin compañeros no debe eternizarse por haber elegido curar o aguantar: a solas pega algo más.
 const SOLO = { sanador: 1.45, tanque: 1.15, apoyo: 1.45 };
@@ -273,7 +274,7 @@ class Fight {
     u.pa -= ap; u.uses[sp.n] = (u.uses[sp.n] || 0) + 1; if (u.hero) (u.usado ||= {})[sp.n] = this.round; if (sp.cd) u.cds[sp.n] = sp.cd; if (gastado) this.gasta(u, gastado);
     const cells = areaCells(sp.a, x, y, u), k = new Set(cells.map(c => K(c.x, c.y))), hit = this.units.filter(w => !w.dead && k.has(K(w.x, w.y)));
     const c = { u, sp, x, y, cells, hit, gastado, ap, n: sp.a ? sp.a[1] : 0, line: sp.a && sp.a[0] === 'l', muertos: 0 };
-    c.crit = sp.fx.some(f => f.k === 'dmg' || f.k === 'heal') && this.rnd() * 100 < u.crit + this.sum(u, 'crit') + this.num(u, 'critico', c);
+    c.crit = sp.fx.some(f => f.k === 'dmg' || f.k === 'heal') && this.rnd() * 100 < u.crit + (sp.cri || 0) + this.sum(u, 'crit') + this.num(u, 'critico', c);
     this.ev.push({ t: 'cast', u, sp, x, y, cells, crit: c.crit });
     if (!sp.sigilo && sp.fx.some(f => contra(f) || f.k === 'fn' && f.foe)) u.buffs = u.buffs.filter(b => b.s !== 'inv');
     this.toca = { u, v: this.compas(u, sp) }; if (u.hero) this.marcha(u, sp, this.toca.v);
@@ -435,8 +436,8 @@ class Fight {
     let w;
     if (f.mob) { const [r] = u.mob.split('_'); w = mobUnit(+r, f.id, u.lvl); w.hp = w.mhp = Math.round(w.mhp * .5); w.du *= .6; w.s = .85; }
     else {
-      const d = SUMMONS[f.id], hp = Math.round(u.mhp * d.hp);
-      w = mkUnit({ name: d.n, art: d.art, c: d.c, hp, mhp: hp, mpa: d.pa, mpm: d.pm, du: u.du * this.best(u) * d.du, spells: d.sp, lvl: u.lvl, st: { fue: 0, int: 0, sue: 0, agi: Math.round(u.lvl * 1.5) }, s: (d.s || 1) * .9, el: u.el, ame: d.ame || 1, pla: d.pla || 0, hk: ganchos(d.pas ? [d.pas] : []) });
+      const d = SUMMONS[f.id], m = f.m || 1, hp = Math.round(u.mhp * d.hp * m); // m: lo que ha subido el poder que lo llama
+      w = mkUnit({ name: d.n, art: d.art, c: d.c, hp, mhp: hp, mpa: d.pa, mpm: d.pm, du: u.du * this.best(u) * d.du * m, spells: d.sp, lvl: u.lvl, st: { fue: 0, int: 0, sue: 0, agi: Math.round(u.lvl * 1.5) }, s: (d.s || 1) * .9, el: u.el, ame: d.ame || 1, pla: d.pla || 0, hk: ganchos(d.pas ? [d.pas] : []) });
       w.sum = f.id; w.look = d.look; if (d.vida) w.vida = d.vida;
     }
     w.owner = u; w.side = u.side; w.x = o.x; w.y = o.y; w.pa = w.mpa; w.pm = w.mpm;
@@ -523,14 +524,14 @@ class Fight {
     if (u.lejos === undefined) { let a = 0, b = 0; for (const s of u.spells) for (const f of s.fx) if (f.k === 'dmg') if (s.r[1] > 3) a += f.p / s.ap; else b += f.p / s.ap; u.lejos = a > b && u.rol !== 'tanque'; } return u.lejos;
   }
   // Las n mejores jugadas que u puede hacer ya, cada una con un hechizo distinto y, si hace falta, el paso previo: { sp, x, y, move, v: lo que vale, t: lo que rinde por PA }
-  jugadas(u, n = 1) {
-    const foes = this.rivalesDe(u), pals = this.units.filter(w => !w.dead && w.side === u.side); if (!foes.length || this.over || u.dead) return [];
-    const reach = [...this.reach(u).values()], opts = [], ve = this.ojea(u), vistas = new Map(), corros = new Map(), vivos = this.units.filter(w => !w.dead);
+  jugadas(u, n = 1, de = u.spells, vale) { // de: entre qué hechizos; vale(o): si se pide, solo las que lo cumplan
+    const foes = this.rivalesDe(u), pals = this.units.filter(w => !w.dead && w.side === u.side); if (!foes.length || this.over || u.dead) return []; let opts = [];
+    const reach = [...this.reach(u).values()], ve = this.ojea(u), vistas = new Map(), corros = new Map(), vivos = this.units.filter(w => !w.dead);
     const vision = (q, x, y) => { const k = K(q.x, q.y) * 40000 + K(x, y); let r = vistas.get(k); if (r === undefined) { const ox = u.x, oy = u.y; u.x = q.x; u.y = q.y; r = this.los(q, { x, y }); u.x = ox; u.y = oy; vistas.set(k, r); } return r; };
     const corro = a => { // desde dónde se alcanza a quién con un hechizo centrado en uno mismo. Dos casillas que alcanzan a los mismos valen lo mismo: van juntas, con la más cercana delante
       const id = a[0] + a[1]; let l = corros.get(id); if (!l) { const g = new Map(); l = []; for (const q of reach) { const hit = []; let k = 0; vivos.forEach((w, i) => { if (enArea(a, q.x, q.y, q, w)) { hit.push(w); k += 2 ** i; } }); /* por puesto en la lista: el id de una unidad cambia de un aparato a otro */ l.push({ q, hit, otra: g.has(k) }); g.set(k, 1); } corros.set(id, l); } return l;
     };
-    for (const sp of u.spells) {
+    for (const sp of de) {
       const of = sp.fx.some(f => contra(f) || (f.k === 'zone' && f.fx.some(contra)));
       if (!this.usable(u, sp)) continue;
       const ap = PESO_PA[Math.max(0, this.ap(u, sp))]; let cs;
@@ -556,7 +557,7 @@ class Fight {
         }
       }
     }
-    const far = this.peleaLejos(u); if (u.hero && far && !foes.some(w => dist(u, w) < 2)) for (const o of opts) if (o.sp.r[1] === 1 && foes.some(w => w.x === o.c.x && w.y === o.c.y)) o.v *= .55; // quien pelea de lejos no se mete entre los enemigos solo por dar un golpe
+    if (vale) opts = opts.filter(vale); const far = this.peleaLejos(u); if (u.hero && far && !foes.some(w => dist(u, w) < 2)) for (const o of opts) if (o.sp.r[1] === 1 && foes.some(w => w.x === o.c.x && w.y === o.c.y)) o.v *= .55; // quien pelea de lejos no se mete entre los enemigos solo por dar un golpe
     opts.sort((a, b) => b.v - a.v);
     const nearF = c => Math.min(...foes.map(w => dist(c, w))), { mala, pide } = this.sitio(u), tq = this.esperaA(u), espera = tq && nearF(tq) > 2 && nearF(u) > 4, l = [], ya = new Set();
     for (let i = 0; i < opts.length && i < 40 + (n - 1) * 20 && l.length < n; i++) {
