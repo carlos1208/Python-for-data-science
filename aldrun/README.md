@@ -220,6 +220,13 @@ Quien está invitado solo para ver el juego puede leer, pero no guardar. Su pág
 
 Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 'arena', read: 'view', write: 'owner' }, { path: 'arena/{self}', write: 'interact' }, { path: 'mercado', read: 'view', write: 'owner' }, { path: 'mercado/{self}', write: 'interact' }] }`, `user` y `room`.
 
+## En el móvil
+
+- **Gráficos**: bajos, medios o altos, en Ajustes. Los mismos nombres piden menos en un móvil que en un ordenador: menos puntos, sombras más pequeñas y menos hierba.
+- **Entrada a un mapa**: el suelo se pinta por trozos y los materiales se preparan con el telón echado, para no pedirle todo a la gráfica de una vez.
+- **Si el móvil cierra el juego**: antes de entrar en un mapa queda una marca en el aparato, que se quita cuando lleva unos segundos yendo bien. Si al abrir sigue puesta, el juego entra con los gráficos en bajos y lo cuenta. Si vuelve a pasar con los gráficos en bajos, además lleva al grupo a la Pradera. No se pierde nada más.
+- **Modo seguro**: el enlace que hay debajo de «Continuar», en la portada, entra directamente así.
+
 ## Archivos
 
 | Archivo | Contenido |
@@ -240,6 +247,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 | `oficios.js`, `cosecha.js`, `taller.js` | Oficios: reglas, yacimientos del mapa y ventana |
 | `mercado.js`, `feria.js` | Mercado entre jugadores: reglas, y ventana con los datos compartidos |
 | `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
+| `testigo.js` | La marca que se deja antes de lo más pesado, para saber al abrir si la vez anterior el móvil cerró el juego |
 | `modelos.js`, `aspecto.js`, `modelos/` | Personajes y monstruos animados |
 | `gente.js` | Las figuras de la gente de la historia y de lo que se recoge en el mapa |
 | `arnes.js` | La armadura propia de cada clase, de la tela a la leyenda: casco, hombros, pecho, cadera, brazos, piernas, espalda y capa |
@@ -292,6 +300,6 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/auras.js [carpeta de capturas]`: cada estado y cada poder que mejora tiene su aura, no hay dos iguales, se ven al ponerlas, no dejan rastro al quitarlas y no delatan a quien está oculto. Necesita Playwright.
 - `node tests/nombres.js`: ningún nombre global se repite entre archivos, y ningún héroe sabe dos hechizos que se llamen igual.
 - `node tests/imposibles.js [navegadores] [semilla] [regiones]`: ningún sombreador hace cuentas que en un móvil salgan en negro (potencias de negativos, normalizar cero…). Recorre las 10 regiones con un chivato en cada sombreador. También avisa si alguna pieza del mundo tiene triángulos enormes, que según la cámara tapan lo que tienen encima.
-- `node tests/grafica.js [fuga|vuelve|nuevo|oculta|seguro|todo] [carpeta de capturas]`: que el juego no llene la gráfica del móvil al cambiar de mapa y de combate, y que siga solo si se la quitan, con y sin vuelta. También el modo seguro de la portada. Necesita Playwright.
+- `node tests/grafica.js [fuga|vuelve|nuevo|oculta|seguro|trozos|cierre|todo] [carpeta de capturas]`: que el juego no llene la gráfica del móvil al cambiar de mapa y de combate, y que siga solo si se la quitan, con y sin vuelta. También el modo seguro de la portada, que el suelo se pinte por trozos y que, si el móvil cierra el juego de golpe, la vez siguiente entre con menos. Necesita Playwright.
 
 Las licencias de los modelos, iconos, sonidos y letras están en [CREDITOS.md](CREDITOS.md).

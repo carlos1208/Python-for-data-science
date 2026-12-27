@@ -5,7 +5,7 @@ const HUECO = [[0, 0], [.92, .12], [.1, .95], [-.8, .42]]; // sitio de cada mons
 
 const traePaquete = p => MODELOS.carga(p).catch(e => anota(e, 'la carga de modelos')), LENTOS = new Set();
 async function cargaRegion(r, hs = grupo()) { // si algo no llega a tiempo se juega con figuras de repuesto; sigue bajando, pero no se le vuelve a esperar
-  const faltan = new Set(paquetesDe(r, hs).filter(p => !LENTOS.has(p))), b = $('telon').querySelector('b'), t = setTimeout(() => { b.textContent = `Trayendo a los habitantes de ${REGIONS[r].n}… La primera vez tarda un poco`; }, 5000);
+  const faltan = new Set(paquetesDe(r, hs).filter(p => !LENTOS.has(p))), b = $('telon').querySelector('b'); await ponTestigo('mapa'); const t = setTimeout(() => { b.textContent = `Trayendo a los habitantes de ${REGIONS[r].n}… La primera vez tarda un poco`; }, 5000);
   await Promise.race([Promise.all([...faltan].map(p => traePaquete(p).then(() => faltan.delete(p)))), pausa(30000)]); clearTimeout(t); setTimeout(() => { b.textContent = 'Cargando…'; }, 600);
   for (const p of faltan) { LENTOS.add(p); anota(Error(`El paquete ${p} tarda más de 30 segundos`), 'la carga de modelos'); }
 }
@@ -21,7 +21,7 @@ const DENTRO = { oeste: [1, -1], este: [-1, 1], norte: [1, 1], sur: [-1, -1] };
 async function llega(desde, o = {}) { // si un mapa no se puede montar, se vuelve al campamento
   try { await montaMapa(desde, o); } catch (e) { anota(e, 'el viaje'); if (o.otra) { ocupado = false; await telon(0); return aviso('No se ha podido montar el mapa. Vuelve a abrir la página.', 'mal'); } G.mx = G.my = 1; G.x = 8; G.y = 10; return llega(null, { ...o, otra: 1 }); }
   const r = G.r, id = 'r' + r, camp = esCampamento(); if (camp && !G.visto[id]) { G.visto[id] = 1; guarda(); await dormir(.5); protege('el relato', () => relato(r, 0)); } else guarda();
-  if (!sigueCamino(o)) protege('un consejo', () => aConsejo(camp ? 'camina' : tocaGemas() ? 'gemas' : !G.visto.c_libro && grupo().some(h => h.lvl >= 8) ? 'libro' : G.visto.c_grupos ? 'cosecha' : 'grupos'));
+  if (!cuentaCierre() && !sigueCamino(o)) protege('un consejo', () => aConsejo(camp ? 'camina' : tocaGemas() ? 'gemas' : !G.visto.c_libro && grupo().some(h => h.lvl >= 8) ? 'libro' : G.visto.c_grupos ? 'cosecha' : 'grupos'));
 }
 function sigueCamino(o) { if (guia === null || o.callado) return false; dormir(.25).then(() => conRed(sigueGuia)); return true; } // iba siguiendo la historia de mapa en mapa
 async function montaMapa(desde, { sinTelon } = {}) { // monta el mapa actual de la partida y pone al grupo en él
@@ -31,7 +31,7 @@ async function montaMapa(desde, { sinTelon } = {}) { // monta el mapa actual de 
   for (const o of esp.objs) { const u = { ...o, name: PUESTOS[o.k][0] }; encarna(u, TOPE); MUN.vecinos.push(u); }
   pisaMapa(); protege('los logros', avisaLogros); protege('la historia', () => ponHistoria(p));
   if (!camp) { const n = esMazmorra() ? 1 : (MUN.pelea ? 2 : 3) + (rnd() < .5), puestos = MUN.grupos.slice(); for (let i = 0; i < n; i++) { const c = CELLS.filter(c => libre(c.x, c.y) && dist(c, p) > 4 && c.x + c.y > 3 && c.x + c.y < 25 && Math.abs(c.x - c.y) < 7 && Object.values(EXITS).every(e => dist(e, c) > 3) && MUN.vecinos.every(v => dist(v, c) > 3) && MUN.cosas.every(z => dist(z, c) > 1) && lejosDeYac(c, 2) && puestos.every(q => dist(q, c) > 4)); if (!c.length) break; const q = c[rnd() * c.length | 0]; puestos.push(q); nuevoGrupo(genGroup(r, nz[0], nz[1], G.party.length, rnd), q); } hayCaza(nz); }
-  modo = 'mundo'; pintaHud(); ponMusica('mundo', r); if (!sinTelon) await telon(0); ocupado = false; protege('la posada', avisaMesas); const c0 = cercana({ x: p.x + dx * 2, y: p.y + dy * 2 }); if (desde && c0) camina(c0.x, c0.y);
+  await M3.listo(); modo = 'mundo'; pintaHud(); ponMusica('mundo', r); if (!sinTelon) await telon(0); ocupado = false; protege('la posada', avisaMesas); const c0 = cercana({ x: p.x + dx * 2, y: p.y + dy * 2 }); if (desde && c0) camina(c0.x, c0.y);
 }
 function revisteGrupo() { // tras cambiar de equipo o de aspecto, las figuras del mapa se visten igual
   if (!MUN || !MUN.lider) return; for (const u of [MUN.lider, ...MUN.siguen]) { const a = u.v && u.v.act; if (!a || !G.heroes.includes(u.hero) || a.look.key === lookHeroe(u.hero).key) continue; const { x, y, ox, oz, mas } = u.v, rot = a.rot; u.v.mas = null; desencarna(u); encarna(u, rot); Object.assign(u.v, { x, y, ox, oz, mas }); }

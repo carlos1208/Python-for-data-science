@@ -50,9 +50,9 @@ const MED = { n: 0, t: 0, malos: 0, ms: 0, gpu: '' };
 function calInicial() { // sin tarjeta gráfica, lo más ligero; en lo demás se empieza por la mitad y se mide
   try { const g = document.createElement('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_debug_renderer_info'), n = MED.gpu = String((x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '') || ''); g.getExtension('WEBGL_lose_context')?.loseContext(); return /swiftshader|llvmpipe|software|basic render/i.test(n) ? 0 : 1; } catch { return 1; }
 }
-function ponGraficos() { const c = G.opt.gfx ? G.opt.gfx - 1 : MED.auto ?? calInicial(); MED.n = MED.t = MED.malos = 0; if (c !== M3.calidad) { M3.ponCalidad(c); talla(); } }
+function ponGraficos() { const c = G.opt.gfx ? G.opt.gfx - 1 : MED.auto ?? calInicial(); MED.n = MED.t = MED.malos = 0; if (c !== M3.calidad) { if (c > M3.calidad) ponTestigo('ajuste'); M3.ponCalidad(c); talla(); } }
 function mide(ms) { // cada 70 cuadros, o cada 2,5 segundos si van lentos. Dos medidas malas seguidas bajan un escalón: primero la calidad y al final la resolución
-  if (document.hidden || ms > 400 && !MED.lentos++) return; if (ms <= 400) MED.lentos = 0; MED.t += Math.min(ms, 2000); if (++MED.n < 4 || MED.n < 70 && MED.t < 2500) return; const m = MED.ms = MED.t / MED.n, c = M3.calidad; MED.n = MED.t = 0; if (G && G.opt.gfx) return;
+  if (document.hidden || ms > 400 && !MED.lentos++) return; if (ms <= 400) MED.lentos = 0; MED.t += Math.min(ms, 2000); if (++MED.n < 4 || MED.n < 70 && MED.t < 2500) return; const m = MED.ms = MED.t / MED.n, c = M3.calidad; MED.n = MED.t = 0; if (G && G.opt.gfx) { MED.malos = m > 50 ? MED.malos + 1 : 0; if (MED.malos > 1 && M3.ahorro > .75) { MED.malos = 0; M3.ahorra(M3.ahorro > .9 ? .85 : .7); } return; } // si los ha elegido quien juega se respetan, pero a menos de 20 cuadros por segundo se afloja la resolución
   if (m > 38) { // algunos móviles van fijos a 30 cuadros por segundo para ahorrar batería: eso no es ir mal
     if (++MED.malos < 2) return; MED.malos = 0; MED.tope = 1; if (c) { MED.auto = c - 1; M3.ponCalidad(c - 1); talla(); } else if (M3.ahorro > .6) M3.ahorra(M3.ahorro > .8 ? .75 : .55);
   } else { MED.malos = 0; if (m < 17.6 && c === 1 && !MED.tope && !estrecho() && !bajo()) { MED.auto = 2; MED.tope = 1; M3.ponCalidad(2); talla(); } }
@@ -62,7 +62,7 @@ function mide(ms) { // cada 70 cuadros, o cada 2,5 segundos si van lentos. Dos m
 // Pasa al volver de segundo plano, y también si le falta memoria. Sin esto el mundo se queda congelado o en negro mientras lo demás sigue, y nadie sabe por qué
 const CAIDA = { n: 0, sin: 0, baja: 0 }; // veces que ha pasado; si ahora mismo no hay; y si ha sido con el juego a la vista, que es cuando conviene bajar la calidad
 async function seCae(e) {
-  e.preventDefault(); const id = ++CAIDA.n; CAIDA.sin = 1; if (!document.hidden) { CAIDA.baja = 1; anota(Error('El móvil ha retirado la gráfica'), 'los gráficos'); if (G && modo !== 'titulo' && modo !== 'crear') guarda(); }
+  e.preventDefault(); const id = ++CAIDA.n; CAIDA.sin = 1; if (!document.hidden) { CAIDA.baja = 1; ponTestigo('caida'); anota(Error('El móvil ha retirado la gráfica'), 'los gráficos'); if (G && modo !== 'titulo' && modo !== 'crear') guarda(); }
   const sigue = () => CAIDA.n === id && CAIDA.sin; while (document.hidden && sigue()) await pausa(300); await pausa(400); if (!sigue()) return; $('caida').innerHTML = '<b>Un momento…</b><p>El móvil ha parado los gráficos. Los estoy volviendo a encender.</p>'; $('caida').hidden = false;
   for (let i = 0; i < 12 && sigue(); i++) await pausa(250); if (sigue()) otroLienzo();
 }
@@ -97,7 +97,7 @@ function coloca(vivos, dt = 0) { // lleva cada figura a su sitio
     if (u.hero && !u.k && !u.owner && modo !== 'titulo' && modo !== 'crear') protege('una mascota', () => cuidaMascota(u, dt));
   }
 }
-function bucle(t) { requestAnimationFrame(bucle); const ms = t - antes; antes = t; if (modo === 'carga' || __aldrun.quieto) return; protege('la medida', () => mide(ms)); cuadro(Math.min(.3, Math.max(0, ms / 1000))); } // primero se mide: cambiar de calidad borra el lienzo y, al revés, ese cuadro saldría en negro
+function bucle(t) { requestAnimationFrame(bucle); const ms = t - antes; antes = t; if (modo === 'carga' || __aldrun.quieto || M3.prepara) return; miraTestigo(); protege('la medida', () => mide(ms)); cuadro(Math.min(.3, Math.max(0, ms / 1000))); } // primero se mide: cambiar de calidad borra el lienzo y, al revés, ese cuadro saldría en negro
 
 // ---- Ratón y dedos sobre el mundo ----
 const dedos = new Map(); let toque = null, pinza = 0, fichaT = 0;
@@ -137,19 +137,19 @@ function ponEntrada() {
     else if (modo === 'lucha') { const i = LU && LU.u ? LU.u.spells.findIndex((s, i) => teclaDe(LU.u, i) === k) : -1; if (k === ' ') { e.preventDefault(); finDeTurno(); } else if (k === 'escape') { if (LU.hz) { LU.hz = null; calcula(); refresca(); } else abre('cfg'); } else if (k === 'a') ponAuto(); else if (k === 'g') AC.gran(); else if (i >= 0) eligeHechizo(i); }
   });
   new ResizeObserver(mideBarra).observe($('muelle'));
-  addEventListener('resize', () => { talla(); CAM.u = null; if (modo === 'titulo' || modo === 'crear') reforma(); }); addEventListener('pagehide', () => { if (modo !== 'titulo' && modo !== 'crear') guarda(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { callaSonido(1); if (modo !== 'titulo' && modo !== 'crear') guarda(); } else callaSonido(0); });
+  addEventListener('resize', () => { talla(); CAM.u = null; if (modo === 'titulo' || modo === 'crear') reforma(); }); addEventListener('pagehide', () => { quitaTestigo(); if (modo !== 'titulo' && modo !== 'crear') guarda(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { quitaTestigo(); callaSonido(1); if (modo !== 'titulo' && modo !== 'crear') guarda(); } else callaSonido(0); });
 }
 
 // ---- Arranque ----
 async function empieza() { // entra en el mundo con la partida G
-  ocupado = true; await telon(1); $('portada').hidden = $('crear').hidden = true; vacia(); ESC = null; M3.cine.k = 0; nPlano++; modo = 'mundo'; quien = G.party[0]; talla(); ponGraficos(); ajustaSonido(); await llega(null, { sinTelon: 1 }); await telon(0); pideSenda(); vuelveMesa(); vuelveArena();
+  ocupado = true; await telon(1); trasCierre(); $('portada').hidden = $('crear').hidden = true; vacia(); ESC = null; M3.cine.k = 0; nPlano++; modo = 'mundo'; quien = G.party[0]; talla(); ponGraficos(); ajustaSonido(); await llega(null, { sinTelon: 1 }); await telon(0); pideSenda(); vuelveMesa(); vuelveArena();
 }
 async function arranca(d) {
   const L = leeLocal(), barra = $('carga').querySelector('i'), di = (k, t) => { barra.style.width = k * 100 + '%'; if (t) $('carga').querySelector('p').textContent = t; }; if (d && d.s) nube.otra = validaPartida(d.s); if (nube.otra && L && L.ts >= nube.otra.ts) nube.otra = null;
   const lento = setTimeout(() => di(.1, 'Tarda más de lo normal. Comprueba la conexión y espera un poco…'), 20000);
   try {
-    di(.08); MED.auto = calInicial(); let n = 0; const va = p => p.then(() => di(.1 + .3 * ++n)); for (const w of [700, 800]) document.fonts.load(w + ' 20px "Texto Aldrun"').catch(() => { }); await Promise.all([va(MODELOS.carga('heroes')), va(MODELOS.carga('decorado'))]); clearTimeout(lento); di(.75, 'Levantando el campamento…'); await pausa(30);
-    M3.inicia($('cv'), L && L.opt.gfx ? L.opt.gfx - 1 : MED.auto); OV.inicia(); talla(); ponEntrada(); await portada(1); EF.inicia(); EF.en = (x, y) => F ? F.at(x, y) : null; di(1); cuadro(.016); await pausa(60); $('carga').classList.add('fuera'); setTimeout(() => $('carga').remove(), 700); antes = performance.now(); requestAnimationFrame(bucle); iniciaNube(); iniciaSala();
+    di(.08); MED.auto = calInicial(); if (await leeTestigo()) { MED.auto = 0; MED.tope = 1; } const flojo = MED.tope; let n = 0; const va = p => p.then(() => di(.1 + .3 * ++n)); for (const w of [700, 800]) document.fonts.load(w + ' 20px "Texto Aldrun"').catch(() => { }); await Promise.all([va(MODELOS.carga('heroes')), va(MODELOS.carga('decorado'))]); clearTimeout(lento); di(.75, 'Levantando el campamento…'); await pausa(30);
+    M3.inicia($('cv'), L && L.opt.gfx && !flojo ? L.opt.gfx - 1 : MED.auto); await ponTestigo('portada'); OV.inicia(); talla(); ponEntrada(); await portada(1); await M3.listo(); EF.inicia(); EF.en = (x, y) => F ? F.at(x, y) : null; di(1); cuadro(.016); await pausa(60); $('carga').classList.add('fuera'); setTimeout(() => $('carga').remove(), 700); antes = performance.now(); requestAnimationFrame(bucle); iniciaNube(); iniciaSala();
   } catch (e) { clearTimeout(lento); console.error(e); di(1, /webgl/i.test(e.message) || !document.createElement('canvas').getContext('webgl2') ? 'Este juego necesita WebGL 2 y tu navegador no lo tiene activado. Prueba con otro navegador o activa la aceleración gráfica.' : 'No se ha podido cargar el juego. Vuelve a abrir la página.'); }
 }
 const cal = window.claude && window.claude.hot; // al actualizarse la página se conserva la partida

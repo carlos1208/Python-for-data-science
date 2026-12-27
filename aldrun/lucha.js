@@ -12,7 +12,7 @@ async function interrumpe() { ocupado = true; if (LU) LU.ido = 1; if (LU && LU.a
 async function montaLucha(foes, o) { // o.vivo: combate en compañía, que ya trae a los suyos y a los enemigos
   const V = o.vivo, tarde = V && V.x.p, azar = V ? V.x.s : Math.random() * 1e6 | 0; ocupado = true; cierra(1); suena('cuerno'); await telon(1); await cargaRegion(o.r ?? G.r, V ? V.gente : undefined); vacia(); if (o.arena) escenarioArena(V.x.s); else if (o.sala || V) escenario(o.r, ...(V ? V.sitio : [0, 0]), o.sala); M3.rejilla.value = o.sala ? 0 : .6; CAM.libre = 0; CAM.u = null;
   F = V ? montaCombate(V.m, V.x) : o.hist ? preparaHist(new Fight(mapa, conElixir(tropa(grupo()), o.r ?? G.r).concat(o.hist.ali), foes), o.hist) : new Fight(mapa, conElixir(tropa(grupo()), o.r ?? G.r), foes); if (o.arena && V.x.p) ponSitios(F, V.x.p); if (V) foes = F.units.filter(u => !u.hero); LU = { r: G.r, sala: 0, dif: 0, ...o, foes, reto: o.duelo || o.hist ? null : CHALLENGES[azar % CHALLENGES.length], auto: 0, hz: null, alc: null, jefe: foes.find(u => u.boss), r0: G.r, hilo: 0, quieto: 0, ahora: '' }; LU.u = F.units.find(mio) || F.units.find(u => !ene(u)) || F.units[0];
-  for (const u of F.units) planta(u); $('diario').innerHTML = $('diario').className = ''; modo = 'previa'; pintaHud(); ponMusica(LU.jefe ? 'jefe' : 'lucha', LU.r); if (o.arena) return salidaArena(); await telon(0);
+  for (const u of F.units) planta(u); $('diario').innerHTML = $('diario').className = ''; modo = 'previa'; pintaHud(); ponMusica(LU.jefe ? 'jefe' : 'lucha', LU.r); await M3.listo(); if (o.arena) return salidaArena(); await telon(0);
   if (tarde) cartel('Vuelves al combate'); else if (LU.jefe) await presenta(LU.jefe, o.dif ? 'Mazmorra ' + DIFICULTAD[o.dif].n.toLowerCase() : 'Jefe de mazmorra'); else if (o.hist) cartel(`<small>${o.hist.L.n}</small>${o.hist.L.o}`, 'mision', 3200); else cartel(o.duelo ? '<small>Duelo</small>Coloca a los tuyos' : V ? 'Coloca a los tuyos' : 'Coloca a tu grupo');
   ocupado = false; if (V) colocaVivo(); if (!LU.jefe || tarde || !consejoJefe(LU.jefe)) aConsejo('coloca');
 }
@@ -149,10 +149,10 @@ function marcasLucha() {
 }
 const elGolpe = (sp, u) => { const f = sp && sp.fx.find(f => f.k === 'dmg'); return f ? f.e === '*' ? u.el : f.e : ''; }; // con qué elemento pega un hechizo
 function rotulosLucha() {
-  if (LU.cine) return;
+  if (LU.cine) return; if (LU.vista) OV.cuida();
   const f = foco && foco.u, cur = modo === 'lucha' ? F.cur : LU.u, ea = modo === 'lucha' && miTurno() ? elGolpe(LU.hz, F.cur) : '', l = F.units.filter(u => u.v && u.v.act && !u.v.fin && !oculto(u)).sort((a, b) => (a === f) - (b === f) || a.v.x + a.v.y - b.v.x - b.v.y); for (const u of l) OV.barra(u, { fuerte: u === cur, ef: ea && ene(u) ? eficacia(ea, u.el) : 1, reac: ea && ene(u) ? F.reaccion(F.cur, u, ea) : '', nombre: f ? (f === u ? u.name : '') : u.boss || u.clave ? u.name : '' }); // el señalado, encima y con el único nombre
   rotulosMas(l);
-  if (LU.vista) for (const q of LU.vista.pre) { const [x, y] = OV.copa(q.w), Y = Math.min(y - 28, (q.w.v.techo ?? y) - 7); let k = 0; if (q.max) { OV.texto(`${cifra(q.min)}–${cifra(q.max)}`, x + (q.puede ? 12 : 0), Y, 21, q.mata ? '#ffdf5a' : '#ffb3a0'); if (q.puede) OV.ico('comun', 'skull-crossed-bones|san', x - 62, Y - 18, 22, q.mata ? '#ffdf5a' : '#6a2030'); k++; } if (q.cura) OV.texto('+' + cifra(q.cura), x, Y - 24 * k++, 20, '#a6ff94'); if (q.escudo) OV.texto(`+${cifra(q.escudo)} escudo`, x, Y - 24 * k++, 17, '#a8dcff'); if (q.reac) OV.texto(REAC[q.reac].n, x, Y - 24 * k++, 17, REAC[q.reac].c); }
+  if (LU.vista) for (const q of LU.vista.pre) { const [x, y] = OV.copa(q.w), Y = Math.min(y - 28, (q.w.v.techo ?? y) - 7); let k = 0; if (q.max) { OV.texto(`${cifra(q.min)}–${cifra(q.max)}`, x + (q.puede ? 12 : 0), Y, 21, q.mata ? '#ffdf5a' : '#ffb3a0', { libre: 1 }); if (q.puede) OV.ico('comun', 'skull-crossed-bones|san', x - 62, Y - 18, 22, q.mata ? '#ffdf5a' : '#6a2030'); k++; } if (q.cura) OV.texto('+' + cifra(q.cura), x, Y - 24 * k++, 20, '#a6ff94'); if (q.escudo) OV.texto(`+${cifra(q.escudo)} escudo`, x, Y - 24 * k++, 17, '#a8dcff'); if (q.reac) OV.texto(REAC[q.reac].n, x, Y - 24 * k++, 17, REAC[q.reac].c); }
 }
 
 // ---- Final ----

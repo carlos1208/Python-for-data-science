@@ -65,10 +65,13 @@ TIP.txt = (...t) => `<div class="ficha"><p>${t.join(':')}</p></div>`;
 
 // ---- Lo que se dibuja encima del mundo: vidas, estados, nombres y números ----
 const OV = (() => {
-  let x, W = 1, H = 1, e = 1; const img = {}, num = [], FU = '"Texto Aldrun","Alegreya Sans",sans-serif';
+  let x, W = 1, H = 1, e = 1, puestos = null; const img = {}, num = [], FU = '"Texto Aldrun","Alegreya Sans",sans-serif';
   const lamina = g => { if (!img[g]) { img[g] = new Image(); img[g].src = LAMINAS[g].f; } return img[g]; };
   function ico(g, k, px, py, t, borde = '#0b0e1a') { const q = casilla(g, k); if (!q) return; const [L, i] = q, im = lamina(g); x.fillStyle = borde; x.beginPath(); x.roundRect(px - 1.5, py - 1.5, t + 3, t + 3, 4); x.fill(); if (im.complete && im.naturalWidth) { const w = im.naturalWidth / L.c; x.drawImage(im, i % L.c * w + w * .06, (i / L.c | 0) * w + w * .06, w * .88, w * .88, px, py, t, t); } }
-  function texto(s, px, py, t, c, o = {}) { x.font = `${o.peso || 800} ${t}px ${FU}`; x.textAlign = o.al || 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.lineWidth = o.borde || Math.max(3, t * .2); x.strokeStyle = o.fondo || 'rgba(8,8,18,.92)'; x.strokeText(s, px, py); x.fillStyle = c; x.fillText(s, px, py); }
+  function texto(s, px, py, t, c, o = {}) { x.font = `${o.peso || 800} ${t}px ${FU}`; x.textAlign = o.al || 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.lineWidth = o.borde || Math.max(3, t * .2); x.strokeStyle = o.fondo || 'rgba(8,8,18,.92)'; if (puestos) py = aparta(s, px, py, o); x.strokeText(s, px, py); x.fillStyle = c; x.fillText(s, px, py); }
+  function aparta(s, px, py, o) { // con un hechizo apuntando se apunta dónde va cada rótulo, y el daño previsto (o.libre) sube hasta no pisar ninguno
+    const m = x.measureText(s), l = o.al === 'right' ? px - m.width : px - m.width / 2, r = l + m.width, ar = m.actualBoundingBoxAscent, ab = m.actualBoundingBoxDescent; if (o.libre) for (let i = 0, q; i < 8 && (q = puestos.find(q => Math.min(r, q[1]) - Math.max(l, q[0]) > 0 && Math.min(py + ab, q[3]) - Math.max(py - ar, q[2]) > 0)); i++) py = q[2] - ab - 2; puestos.push([l, r, py - ar, py + ab]); return py;
+  }
   const alto = u => { const a = u.v.act; return (a ? (a.alto + (a.look.copete || 0) * a.s * .8) * a.g.scale.y : 1.5) + .22; }, pie = u => M3.pantalla(u.v.x + u.v.ox, 0, u.v.y + u.v.oz), copa = u => M3.pantalla(u.v.x + u.v.ox, alto(u), u.v.y + u.v.oz);
   function barra(u, o = {}) { // vida, escudo, recurso y estados sobre la cabeza
     const [px, py] = copa(u); if (px < -60 || px > W + 60) return; const w = u.boss ? 86 : 54, h = u.boss ? 9 : 7, x0 = Math.round(px - w / 2), y0 = Math.round(py - h), k = Math.max(0, Math.min(1, u.v.hp / u.mhp)), sh = F ? F.sum(u, 'sh') : 0; u.v.eco = u.v.eco === undefined ? k : u.v.eco + (k - u.v.eco) * (u.v.eco > k ? .06 : 1);
@@ -82,7 +85,7 @@ const OV = (() => {
   }
   return {
     inicia() { x = $('ov').getContext('2d'); lamina('comun'); }, tamano(w, h) { W = w; H = h; e = Math.min(2, devicePixelRatio || 1); const c = $('ov'); c.width = w * e; c.height = h * e; },
-    limpia() { x.setTransform(e, 0, 0, e, 0, 0); x.clearRect(0, 0, W, H); },
+    cuida() { puestos = []; }, limpia() { puestos = null; x.setTransform(e, 0, 0, e, 0, 0); x.clearRect(0, 0, W, H); },
     // Burbuja redonda con un icono y un aro partido en m tramos, v de ellos encendidos: o = { g icono, m, v, n número, c color del borde, late, gris }
     burbuja(px, py, o) {
       if (px < -30 || px > W + 30) return; const r = 11 + (o.late ? 2 + Math.sin(performance.now() / 160) * 1.4 : 0), aro = (de, a, c, l, R) => { x.strokeStyle = c; x.lineWidth = l; x.beginPath(); x.arc(px, py, R, de, a); x.stroke(); }, P = Math.PI * 2; x.fillStyle = '#0b0e1aee'; x.beginPath(); x.arc(px, py, r + 5, 0, 7); x.fill(); if (o.late) aro(0, 7, '#ffcf5c66', 5, r + 6);

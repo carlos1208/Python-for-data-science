@@ -24,7 +24,7 @@ function alFrente(s = .5) { // quien se elige da un paso al frente
 
 // ---- Portada ----
 async function portada(callada) {
-  if (EV.mesa || EV.va) dejaMesa(); if (!callada) await telon(1); modo = 'titulo'; NU = null; G = leeLocal(); M3.cine.k = 0; nPlano++; talla(); montaEscena(); encuadraEscena(0); $('hud').hidden = $('crear').hidden = true; $('portada').hidden = false; document.body.dataset.modo = 'titulo'; pintaPortada(); ajustaSonido(); ponMusica('titulo'); if (!callada) await telon(0);
+  if (EV.mesa || EV.va) dejaMesa(); if (!callada) await telon(1); modo = 'titulo'; NU = null; G = leeLocal(); M3.cine.k = 0; nPlano++; talla(); montaEscena(); encuadraEscena(0); $('hud').hidden = $('crear').hidden = true; $('portada').hidden = false; document.body.dataset.modo = 'titulo'; pintaPortada(); ajustaSonido(); ponMusica('titulo'); if (!callada) { await M3.listo(); await telon(0); }
 }
 const resumen = g => { const h = g.heroes[g.party[0]]; return `${retratoAro(h, '', `<em>${h.lvl}</em>`)}<span><b>${escapa(h.name)}</b><small>${CLS[h.cls].n} · ${REGIONS[g.r].n}</small></span>`; };
 function pintaPortada() {
@@ -39,7 +39,7 @@ AC.nueva = async () => { if (ocupado) return; suena('clic'); if (leeLocal() && !
 async function creaHeroe(otro) {
   const c = CLASSES[otro ? CLASSES.findIndex(c => !G.heroes.some(h => h.cls === c.id)) : 0] || CLASSES[0]; NU = { cls: c.id, col: c.col, hair: TONO_PELO[0], skin: TONO_PIEL[1], name: alAzar(NOMBRES.filter(n => !otro || !G.heroes.some(h => h.name === n))), esp: 0, otro };
   if (otro) { ocupado = true; await telon(1); modo = 'crear'; $('hud').hidden = true; montaEscena(); M3.cine.k = 0; talla(); encuadraEscena(0); ponMusica('titulo'); } else { modo = 'crear'; const k = M3.cine.k; talla(); M3.cine.k = k; encuadraEscena(1.5); }
-  document.body.dataset.modo = 'crear'; $('portada').hidden = true; $('crear').hidden = false; pintaCrear(); alFrente(otro ? 0 : .8); if (otro) { await telon(0); ocupado = false; } posa();
+  document.body.dataset.modo = 'crear'; $('portada').hidden = true; $('crear').hidden = false; pintaCrear(); alFrente(otro ? 0 : .8); if (otro) { await M3.listo(); await telon(0); ocupado = false; } posa();
 }
 const posa = () => { const u = ESC && ESC.find(u => u.cls === NU.cls); if (u && u.v.act) u.v.act.una(alAzar(['attack', 'cast', 'cheer'])); };
 const muestras = (k, l, n, sel = NU[k], ac = 'tono') => `<div class="tonos"><span>${n}</span>${l.map(x => `<button data-a="${ac}:${k}:${x}" class="${sel === x ? 'on' : ''}" style="background:${x}" aria-label="${n} ${x}"></button>`).join('')}</div>`;
