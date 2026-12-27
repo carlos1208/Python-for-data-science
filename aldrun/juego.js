@@ -4,7 +4,7 @@
 const nube = { doc: null, lista: 0, ocupada: 0, sucia: 0, no: 0, otra: null }; // no: veces seguidas que se ha negado a guardar (quien está invitado solo para ver no puede); otra: partida de la cuenta más reciente que la del navegador
 function guarda() { if (!G || !G.heroes.length) return; const viejo = G.asp.some(Boolean); for (const [k, t] of apuntaAspectos(G)) if (viejo) aviso(`Aspecto nuevo en el vestidor: <b>${PARTES[k].n} ${SETS[t]}</b>`, 'bien'); protege('los logros', avisaLogros); G.ts = Date.now(); try { localStorage.setItem(CLAVE, JSON.stringify(G)); } catch { } nube.sucia = 1; subeNube(); }
 // Con la partida viaja un parte breve, que solo ve quien juega: los últimos fallos y cómo va el juego en su aparato. Sin él no hay forma de arreglar lo que no sale en las pruebas
-const parte = () => JSON.stringify({ fallos: FALLOS.slice(-8), aparato: { ancho: innerWidth, alto: innerHeight, dpr: devicePixelRatio || 1, gpu: MED.gpu, calidad: M3.calidad, ahorro: M3.ahorro, ms: Math.round(MED.ms) } });
+const parte = () => JSON.stringify({ fallos: FALLOS.slice(-8), aparato: { ancho: innerWidth, alto: innerHeight, dpr: devicePixelRatio || 1, gpu: MED.gpu, calidad: M3.calidad, ahorro: M3.ahorro, ms: Math.round(MED.ms) }, sitio: G && MUN ? [G.r, G.mx, G.my, modo] : modo, grafica: { caidas: CAIDA.n, sin: CAIDA.sin, ...M3.ren.info.memory } });
 async function subeNube() {
   if (!nube.lista || nube.ocupada || !nube.sucia || !G) return; nube.ocupada = 1; nube.sucia = 0;
   try { await nube.doc.set({ json: JSON.stringify(G), ts: G.ts, parte: parte() }); nube.no = 0; } catch (e) { if (negado(e) && ++nube.no > 2) nube.lista = 0; } setTimeout(() => { nube.ocupada = 0; subeNube(); }, 4000);
@@ -58,6 +58,25 @@ function mide(ms) { // cada 70 cuadros, o cada 2,5 segundos si van lentos. Dos m
   } else { MED.malos = 0; if (m < 17.6 && c === 1 && !MED.tope && !estrecho() && !bajo()) { MED.auto = 2; MED.tope = 1; M3.ponCalidad(2); talla(); } }
 }
 
+// ---- Cuando el móvil retira la gráfica ----
+// Pasa al volver de segundo plano, y también si le falta memoria. Sin esto el mundo se queda congelado o en negro mientras lo demás sigue, y nadie sabe por qué
+const CAIDA = { n: 0, sin: 0, baja: 0 }; // veces que ha pasado; si ahora mismo no hay; y si ha sido con el juego a la vista, que es cuando conviene bajar la calidad
+async function seCae(e) {
+  e.preventDefault(); const id = ++CAIDA.n; CAIDA.sin = 1; if (!document.hidden) { CAIDA.baja = 1; anota(Error('El móvil ha retirado la gráfica'), 'los gráficos'); if (G && modo !== 'titulo' && modo !== 'crear') guarda(); }
+  const sigue = () => CAIDA.n === id && CAIDA.sin; while (document.hidden && sigue()) await pausa(300); await pausa(400); if (!sigue()) return; $('caida').innerHTML = '<b>Un momento…</b><p>El móvil ha parado los gráficos. Los estoy volviendo a encender.</p>'; $('caida').hidden = false;
+  for (let i = 0; i < 12 && sigue(); i++) await pausa(250); if (sigue()) otroLienzo();
+}
+function otroLienzo() { // no ha vuelto sola: se empieza en un lienzo nuevo
+  const v = $('cv'), n = v.cloneNode(); v.replaceWith(n); ponLienzo(n);
+  try { M3.rehace(n); if (M3.ren.getContext().isContextLost()) throw Error('Tampoco hay gráfica en un lienzo nuevo'); vuelveGrafica(); } catch (e) { anota(e, 'los gráficos'); if (G) guarda(); $('caida').innerHTML = `<b>El móvil no deja encender los gráficos</b><p>Tu partida está guardada. Cierra el juego del todo y vuelve a abrirlo. Si se repite, entra en modo seguro desde la portada.</p>${boton('Volver a abrir', 'data-a="reabre"', 'oro')}`; $('caida').hidden = false; }
+}
+AC.reabre = () => location.reload();
+function vuelveGrafica() {
+  CAIDA.sin = 0; $('caida').hidden = true; CAM.u = null; if (!CAIDA.baja) return talla(); CAIDA.baja = 0; const c = M3.calidad;
+  if (!c) M3.ahorra(Math.max(.55, M3.ahorro - .2)); else if (G) { G.opt.gfx = c; ponGraficos(); } else { MED.auto = c - 1; MED.tope = 1; M3.ponCalidad(c - 1); talla(); }
+  if (G) { guarda(); aviso(c ? 'El móvil había parado los gráficos. Los he bajado un punto para que no se repita: están en Ajustes' : 'El móvil había parado los gráficos. Ya están de vuelta'); }
+}
+
 // ---- Bucle ----
 let antes = 0;
 const presentes = () => modo === 'titulo' || modo === 'crear' ? ESC || [] : F && modo !== 'mundo' ? F.units : MUN && MUN.lider ? [MUN.lider, ...MUN.siguen, ...MUN.vecinos, ...MUN.grupos.flatMap(g => g.cuerpos)] : [];
@@ -87,8 +106,8 @@ function senala(px, py) { // actualiza lo que hay bajo el puntero
   if (modo === 'mundo') { if (MUN) foco = apuntaMundo(px, py); $('cv').style.cursor = foco && foco.t !== 'suelo' ? 'pointer' : ''; return; }
   const u0 = foco && foco.u; apunta(px, py); if (LU && LU.paso && (!foco || foco.u !== LU.paso.u)) LU.paso = null; const u = foco && foco.u; $('cv').style.cursor = LU && LU.hz ? 'crosshair' : u ? 'pointer' : ''; if (u !== u0) { clearTimeout(fichaT); if (!anclaTip) quitaFicha(); if (u && !(LU && LU.hz)) fichaT = setTimeout(() => { if (foco && foco.u === u && !u.dead && enJuego()) { ponFicha(fichaFoco(foco, 'dos veces'), OV.caja(u)); } }, 420); }
 }
-function ponEntrada() {
-  const cv = $('cv'), pos = e => [e.clientX, e.clientY];
+function ponLienzo(cv) { // lo que se oye en el lienzo del mundo
+  const pos = e => [e.clientX, e.clientY]; cv.addEventListener('webglcontextlost', seCae); cv.addEventListener('webglcontextrestored', () => { protege('los gráficos', () => M3.rehace()); vuelveGrafica(); });
   cv.addEventListener('pointerdown', e => {
     if (!enJuego()) return; despiertaSonido(); const [x, y] = pos(e); try { cv.setPointerCapture(e.pointerId); } catch { } dedos.set(e.pointerId, [x, y]); if (dedos.size > 1) { toque = null; pinza = 1; foco = null; clearTimeout(fichaT); quitaFicha(); return; }
     toque = { x, y, px: x, py: y, raton: e.pointerType === 'mouse', b: e.button, mueve: 0, t: performance.now() }; if (!toque.raton) senala(x, y);
@@ -104,6 +123,9 @@ function ponEntrada() {
   };
   cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta); cv.addEventListener('pointerleave', () => { if (!dedos.size) { ultPX = -1; foco = null; clearTimeout(fichaT); } });
   cv.addEventListener('wheel', e => { if (!enJuego()) return; e.preventDefault(); M3.acerca(Math.exp(-e.deltaY * .0012), e.clientX, e.clientY); mueveCamara(); }, { passive: false });
+}
+function ponEntrada() {
+  ponLienzo($('cv'));
   $('pclose').onclick = () => cierra(); $('velo').addEventListener('pointerdown', e => { if (e.target === $('velo') && PN && !P[PN.id].fijo) cierra(); }); document.addEventListener('pointerdown', despiertaSonido, true);
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase(), q = !$('duda').hidden; despiertaSonido();
@@ -124,10 +146,11 @@ async function empieza() { // entra en el mundo con la partida G
 }
 async function arranca(d) {
   const L = leeLocal(), barra = $('carga').querySelector('i'), di = (k, t) => { barra.style.width = k * 100 + '%'; if (t) $('carga').querySelector('p').textContent = t; }; if (d && d.s) nube.otra = validaPartida(d.s); if (nube.otra && L && L.ts >= nube.otra.ts) nube.otra = null;
+  const lento = setTimeout(() => di(.1, 'Tarda más de lo normal. Comprueba la conexión y espera un poco…'), 20000);
   try {
-    di(.08); MED.auto = calInicial(); let n = 0; const va = p => p.then(() => di(.1 + .3 * ++n)); for (const w of [700, 800]) document.fonts.load(w + ' 20px "Texto Aldrun"').catch(() => { }); await Promise.all([va(MODELOS.carga('heroes')), va(MODELOS.carga('decorado'))]); di(.75, 'Levantando el campamento…'); await pausa(30);
+    di(.08); MED.auto = calInicial(); let n = 0; const va = p => p.then(() => di(.1 + .3 * ++n)); for (const w of [700, 800]) document.fonts.load(w + ' 20px "Texto Aldrun"').catch(() => { }); await Promise.all([va(MODELOS.carga('heroes')), va(MODELOS.carga('decorado'))]); clearTimeout(lento); di(.75, 'Levantando el campamento…'); await pausa(30);
     M3.inicia($('cv'), L && L.opt.gfx ? L.opt.gfx - 1 : MED.auto); OV.inicia(); talla(); ponEntrada(); await portada(1); EF.inicia(); EF.en = (x, y) => F ? F.at(x, y) : null; di(1); cuadro(.016); await pausa(60); $('carga').classList.add('fuera'); setTimeout(() => $('carga').remove(), 700); antes = performance.now(); requestAnimationFrame(bucle); iniciaNube(); iniciaSala();
-  } catch (e) { console.error(e); di(1, /webgl/i.test(e.message) || !document.createElement('canvas').getContext('webgl2') ? 'Este juego necesita WebGL 2 y tu navegador no lo tiene activado. Prueba con otro navegador o activa la aceleración gráfica.' : 'No se ha podido cargar el juego. Vuelve a abrir la página.'); }
+  } catch (e) { clearTimeout(lento); console.error(e); di(1, /webgl/i.test(e.message) || !document.createElement('canvas').getContext('webgl2') ? 'Este juego necesita WebGL 2 y tu navegador no lo tiene activado. Prueba con otro navegador o activa la aceleración gráfica.' : 'No se ha podido cargar el juego. Vuelve a abrir la página.'); }
 }
 const cal = window.claude && window.claude.hot; // al actualizarse la página se conserva la partida
 if (cal && cal.snapshot) cal.snapshot(() => ({ s: G })); if (cal && cal.ready) cal.ready(arranca); else arranca(cal && cal.data);

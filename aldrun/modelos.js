@@ -19,7 +19,7 @@ function repinta(c, l, m) { const k = l / Math.max(1, m); if (k >= 1) { const t 
 const GEO = new Map();
 function geoDe(m, partes, tinta = {}, cod = () => 0, clave) {
   if (clave && GEO.has(clave)) return GEO.get(clave);
-  if (m.hace) { const o = m.hace(tinta, cod); if (clave) GEO.set(clave, o); return o; }
+  if (m.hace) { const o = m.hace(tinta, cod); if (clave) { o.userData.comun = 1; GEO.set(clave, o); } return o; }
   const P = partes.map(k => m.g[k]).filter(Boolean), nv = P.reduce((a, g) => a + g.v, 0), ni = P.reduce((a, g) => a + g.i, 0), sk = !!m.b;
   const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint8Array(nv * 4), ix = new (nv > 65535 ? Uint32Array : Uint16Array)(ni), ji = sk && new Uint8Array(nv * 4), jw = sk && new Uint8Array(nv * 4), memo = new Map(); let v0 = 0, i0 = 0;
   for (const k0 of partes) {
@@ -33,7 +33,7 @@ function geoDe(m, partes, tinta = {}, cod = () => 0, clave) {
     ix.set(new Uint16Array(B, g.o[3], g.i).map(x => x + v0), i0); if (sk) { ji.set(new Uint8Array(B, g.o[4], g.v * 4), v0 * 4); jw.set(new Uint8Array(B, g.o[5], g.v * 4), v0 * 4); } v0 += g.v; i0 += g.i;
   }
   const o = new THREE.BufferGeometry(), at = (k, a, n, z) => o.setAttribute(k, new THREE.BufferAttribute(a, n, z)); at('position', pos, 3); at('normal', nor, 4, true); at('aCol', col, 4, true); if (sk) { at('skinIndex', ji, 4); at('skinWeight', jw, 4, true); } o.setIndex(new THREE.BufferAttribute(ix, 1));
-  if (clave) GEO.set(clave, o); return o;
+  if (clave) { o.userData.comun = 1; GEO.set(clave, o); } return o; // comun: la usan varios, así que nadie la suelta al irse
 }
 
 const codDe = look => (n, p) => { const k = look.k && (look.k[p + ':' + n] ?? look.k[n]); return k ?? (typeof n === 'string' ? /Eye|^Black$/.test(n) ? 3 : /Horn|Teeth|Beak/.test(n) ? 3 : 0 : CODKK[n] || 0); };
@@ -132,5 +132,6 @@ class Actor { // look: {m modelo, p piezas, t tinta, k códigos, h alto, y vuelo
     let d = this.rot - this.ang; d = Math.atan2(Math.sin(d), Math.cos(d)); this.ang += d * Math.min(1, dt * 14); this.g.rotation.y = this.ang; if (this.look.y) this.c.position.y = this.y0 + Math.sin(this.reloj * 2.1 + this.t) * .05;
     if (this.tick) this.tick(dt, this.reloj);
   }
-  libera() { this.g.removeFromParent(); this.mat.dispose(); this.mesh.skeleton.dispose(); this.mx.stopAllAction(); if (this.alLiberar) this.alLiberar(); }
+  libera() { // suelta también lo que se le hizo a medida (auras, adornos, chispas): si se queda en la gráfica, al cabo de muchos mapas el móvil la corta
+    this.g.removeFromParent(); this.g.traverse(m => { if (m === this.mesh || !m.geometry) return; if (!m.geometry.userData.comun) m.geometry.dispose(); if (m.userData.suya) m.material.dispose(); }); this.mat.dispose(); this.mesh.skeleton.dispose(); this.mx.stopAllAction(); if (this.alLiberar) this.alLiberar(); }
 }

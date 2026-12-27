@@ -32,6 +32,7 @@ const RETRATO = (() => {
       vivos.add(r); return r;
     },
     cuadro(dt) { // se llama una vez por cuadro, antes de pintar el mundo
+      if (M3.ren.getContext().isContextLost()) return; // sin gráfica saldrían en blanco, y se guardarían así
       let n = 0; const t0 = performance.now(); for (const k of cola.keys()) { if (n > 2 || n && performance.now() - t0 > 9) break; n++; try { pinta(k); } catch (e) { cola.delete(k); console.warn(e); } }
       for (const r of vivos) {
         const { lienzo: l, a, x } = r; if (!l.isConnected) { vivos.delete(r); r.muerto = 1; a.libera(); continue; } if (!l.clientWidth) continue; const e = Math.min(2, devicePixelRatio || 1), W = Math.round(l.clientWidth * e), H = Math.round(l.clientHeight * e), g = M3.ren.domElement, f = Math.min(1.6 / e + .4, g.width / W, g.height / H); if (l.width !== W || l.height !== H) { l.width = W; l.height = H; }

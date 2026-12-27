@@ -13,7 +13,7 @@ function tinte(g, c, cod = 0, gr = .3) { // color por vértice con degradado ver
 const mueve = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => { g.applyMatrix4(new T3.Matrix4().compose(V(x, y, z), new T3.Quaternion().setFromEuler(new T3.Euler(rx, ry, rz)), Array.isArray(s) ? V(...s) : V(s, s, s))); return g; };
 const une = l => T3.mergeGeometries(l), plano = g => { if (g.index) g = g.toNonIndexed(); g.computeVertexNormals(); return g; };
 function roca(r, sem, d = 1, apl = 1) { const R = rng32(sem), g = new T3.IcosahedronGeometry(r, d), p = g.attributes.position, m = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 1e3)).join(); let f = m.get(k); if (!f) m.set(k, f = .78 + R() * .42); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * apl, p.getZ(i) * f); } return plano(g); }
-const pieza = (g, o = {}) => { const m = new T3.Mesh(g, material({ rim: .4, ...o })); m.castShadow = true; return m; };
+const pieza = (g, o = {}) => { const m = new T3.Mesh(g, material({ rim: .4, ...o })); m.castShadow = true; m.userData.suya = 1; return m; };
 const enHueso = (a, h, o, x = 0, y = 0, z = 0, s = 1) => { o.position.set(x, y, z); o.scale.setScalar(s); a.B[h].add(o); return o; };
 const giro = (x, y, z) => new T3.Quaternion().setFromEuler(new T3.Euler(x, y, z));
 // En la mano derecha y recto en reposo: un bastón no apunta al suelo

@@ -273,5 +273,6 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/auras.js [carpeta de capturas]`: cada estado y cada poder que mejora tiene su aura, no hay dos iguales, se ven al ponerlas, no dejan rastro al quitarlas y no delatan a quien está oculto. Necesita Playwright.
 - `node tests/nombres.js`: ningún nombre global se repite entre archivos, y ningún héroe sabe dos hechizos que se llamen igual.
 - `node tests/imposibles.js [navegadores] [semilla] [regiones]`: ningún sombreador hace cuentas que en un móvil salgan en negro (potencias de negativos, normalizar cero…). Recorre las 10 regiones con un chivato en cada sombreador. También avisa si alguna pieza del mundo tiene triángulos enormes, que según la cámara tapan lo que tienen encima.
+- `node tests/grafica.js [fuga|vuelve|nuevo|oculta|seguro|todo] [carpeta de capturas]`: que el juego no llene la gráfica del móvil al cambiar de mapa y de combate, y que siga solo si se la quitan, con y sin vuelta. También el modo seguro de la portada. Necesita Playwright.
 
 Las licencias de los modelos, iconos, sonidos y letras están en [CREDITOS.md](CREDITOS.md).
