@@ -12,12 +12,13 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Historia en diez capítulos**, uno por región: personajes con los que hablar, respuestas que se recuerdan, pistas que buscar, combates con objetivo y un final que depende de lo que se elija. Cada jefe tiene su porqué.
 - **20 mascotas** que nacen de huevos, crecen, siguen a su dueño por el mapa y pelean a su lado, con un gran truco que se lanza a mano y cuatro pelajes cada una.
 - **9 oficios**: cuatro recogen materiales por el mapa (minería, tala, herboristería y arqueología), tres fabrican equipo (herrería, joyería y sastrería) y dos preparan lo que se come y se bebe (cocina y alquimia). Los vecinos hacen pedidos.
+- **Gemas**: nueve clases que se tallan, se engarzan en el equipo y se suben hasta el nivel 10 con los oficios. Juntar varias de la misma clase despierta un don.
 - **Poderes a medida**: de todos los que sabe un héroe se eligen los ocho que lleva a la pelea y su orden, se suben de nivel con puntos y se programa qué hace en automático.
 - **160 objetos únicos**, con nombre y poder propios, que solo salen de los talleres.
 - **40 piezas ancestrales**, cuatro por jefe, que solo salen de las mazmorras: tan fuertes como las de los talleres, y con lo que ellas no dan.
 - **Ritmo y reacciones**: encadenar poderes distintos en el turno pega cada vez más, y juntar dos elementos sobre el mismo enemigo provoca una reacción.
 - **Mercado entre jugadores**: cada persona tiene su puesto y vende materiales, equipo y comida a las demás, siempre con el oro del juego. También compran y venden mercaderes de paso, y con `index.html` suelto son los únicos.
-- **63 logros** con 168 grados, puntos, cofres y títulos.
+- **66 logros** con 177 grados, puntos, cofres y títulos.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
 - **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos con 1, 2 o 3 héroes por bando. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
 - **Arena**: combates contra los grupos de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
@@ -145,6 +146,22 @@ Las partidas en las que ya se había aprendido artesanía conservan ese nivel en
 
 `oficios.js` son las reglas, sin pantalla; `obras.js`, los objetos únicos y sus poderes; `cosecha.js`, los yacimientos en el mapa; y `taller.js`, la ventana.
 
+## Gemas
+
+Se abren en **Oficios**, en la pestaña **Gemas**, o con el botón **Gemas** de la ventana de personaje.
+
+- **Engarces**: las piezas raras y épicas tienen uno; las legendarias, las únicas y las ancestrales, dos. Cada pieza admite gemas hasta el nivel de su región: nivel 1 en la primera, nivel 10 en la última. Poner, cambiar y quitar es gratis y la gema no se rompe.
+- **Van con el héroe**: al cambiar de pieza pasan solas a la nueva, y lo que no quepa vuelve a la bolsa. Lo que se vende, se forja o se cambia nunca lleva gemas dentro, así que no se pierde ninguna.
+- **Nueve clases**: rubí (inteligencia), zafiro (suerte), esmeralda (agilidad), topacio (fuerza), diamante (potencia), amatista (vitalidad), ópalo (crítico), perla (curas y escudos) y ónice (resistencia).
+- **De dónde salen**: los jefes sueltan siempre una y los demás combates, una de cada diez veces. También se tallan con la joyería, eligiendo la clase: hacen falta una piedra en bruto, que aparece al recoger por el mapa, y mineral.
+- **Subirlas**: cada nivel pide mineral de la minería y, desde el 5, vestigios de la arqueología, siempre de la región de ese nivel, y joyería suficiente. Se puede hacer con la gema puesta. A veces sube dos niveles de golpe. Tres iguales se funden en una del nivel siguiente sin gastar nada más.
+- **Fulgor**: la suma de los niveles de las gemas de una misma clase que lleva un héroe. Con 12, 24 y 48 despierta su don, y cada paso es el doble de fuerte que el anterior: tanto da ir a por uno entero que repartir entre varios.
+- **Engarzar lo mejor** elige según lo que hace cada héroe y cuenta también los dones. «Armado recomendado» lo hace de paso.
+
+En la arena y en los duelos igualados todos llevan el mismo equipo, sin gemas. En las mazmorras en compañía cuentan las de cada cual.
+
+`gemas.js` son las reglas y `engaste.js`, la ventana.
+
 ## Saber a quién le sirve una pieza
 
 En la tienda, la vitrina, la forja, los talleres, el mercado entre jugadores y el botín, cada pieza lleva debajo la cara de los tres héroes con lo que ganarían o perderían al ponérsela: en verde, quien mejora; en rojo, quien sale perdiendo; en gris, quien no tiene nivel. La cuenta mira la senda de cada uno y también los conjuntos que se completan o se rompen. En la bolsa, la cara de quien gana sale en la esquina de la casilla, y la flecha verde deja a la vista solo lo que mejora a alguien. Al comprar o fabricar algo que sirve, se puede poner sin salir de la ventana. Vender de golpe nunca se lleva lo que le mejora el equipo a alguien.
@@ -219,6 +236,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 | `poderes.js`, `libro.js` | Barra de ocho, niveles de los poderes y automático programable: reglas, y ventana |
 | `obras.js` | Objetos únicos: nombres y poderes |
 | `tesoros.js`, `guarida.js` | Piezas ancestrales de los jefes: reglas, y ventana de la mazmorra |
+| `gemas.js`, `engaste.js` | Gemas: reglas, y ventana para tallarlas, subirlas y engarzarlas |
 | `oficios.js`, `cosecha.js`, `taller.js` | Oficios: reglas, yacimientos del mapa y ventana |
 | `mercado.js`, `feria.js` | Mercado entre jugadores: reglas, y ventana con los datos compartidos |
 | `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
@@ -255,7 +273,8 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/nido.js [pc|movil|tumbado|todo] [carpeta de capturas]`: la ventana de mascotas tocándola de verdad, del primer huevo a la colección completa. Necesita Playwright.
 - `node tests/oficios.js`: niveles, yacimientos, talleres, cocina, comidas, botica, elixires, pedidos y partidas de antes.
 - `node tests/obras.js`: los 160 objetos únicos y sus poderes, que solo salgan de los talleres, y a quién dice el juego que le mejora cada pieza.
-- `node tests/taller.js [movil|pc|tumbado] [regiones: 0,4,8] [carpeta de capturas]`: los oficios tocándolos de verdad: recoger, fabricar, estrenar una pieza única, cocinar, comer, destilar, beber y entregar. Necesita Playwright.
+- `node tests/gemas.js`: engarzar, cambiar de pieza, tallar, subir y fundir sin perder ni duplicar gemas, el guardado, las cartas y que cada don haga algo.
+- `node tests/taller.js [movil|pc|tumbado] [regiones: 0,4,8] [carpeta de capturas]`: los oficios tocándolos de verdad: recoger, fabricar, estrenar una pieza única, cocinar, comer, destilar, beber, entregar y trabajar con las gemas. Necesita Playwright.
 - `node tests/mercado.js [mercados] [semilla]`: el mercado entre jugadores con una red que falla, retrasa y corta, y juegos que se cierran a medias. No puede perderse ni duplicarse nada.
 - `node tests/feria.js [venta|invitado|corte|solo|todo] [carpeta de capturas]`: el mercado entre varias personas, cada una en su navegador, con los datos compartidos y los permisos simulados. Necesita Playwright.
 - `node tests/trama.js [movil|pc|tumbado] [capítulos: 0,1,2] [carpeta de capturas]`: la historia jugada en un navegador, con todas sus conversaciones, perdiendo un combate y cortando un diálogo a medias. Cada capítulo tarda alrededor de medio minuto. Necesita Playwright.

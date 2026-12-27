@@ -45,12 +45,12 @@ function heroStats(h) {
   for (const k in h.base) s[k] += h.base[k];
   const cnt = {}, e = sendaDe(h), r = e ? ROL[e.rol] : SIN_ROL, cerca = e && e.cerca; // quien pega cuerpo a cuerpo sin ser tanque aguanta un poco más
   const add = o => { for (const k in o) s[k] = (s[k] || 0) + o[k]; };
-  for (const k in h.eq) if (h.eq[k]) { add(itemStats(h.eq[k])); cnt[h.eq[k].t] = (cnt[h.eq[k].t] || 0) + 1; }
+  for (const k in h.eq) if (h.eq[k]) { add(itemStats(h.eq[k])); if (h.eq[k].g) add(statsGemas(h.eq[k])); cnt[h.eq[k].t] = (cnt[h.eq[k].t] || 0) + 1; }
   s.sets = [];
   for (const t in cnt) { const b = setBonus(+t, cnt[t]); if (b) { add(b); s.sets.push([+t, cnt[t], b]); } }
   s.res += r.res + (cerca ? 6 : 0); s.ame *= r.ame; s.hp = (55 + 5.5 * (h.lvl - 1) + s.vit) * r.hp * (cerca ? 1.2 : 1);
   for (const p of partesDe(h)) if (p.stats) p.stats(s, h);
-  s.pa = Math.min(12, s.pa); s.pm = Math.min(6, s.pm); s.crit = Math.min(75, s.crit); s.res = Math.min(50, s.res); s.hp = Math.round(s.hp);
+  s.pa = Math.min(12, s.pa); s.pm = Math.min(6, s.pm); s.crit = Math.min(75, s.crit); s.res = Math.min(50, s.res); s.hp = Math.round(s.hp); for (const k of ['crit', 'res', 'cur', 'esc']) s[k] = Math.round(s[k] * 10) / 10; // las gemas suman décimas
   s.ini += s.fue + s.int + s.sue + s.agi;
   return s;
 }

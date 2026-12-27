@@ -1,8 +1,9 @@
 // Todos los archivos del juego comparten un mismo ámbito: si dos declaran el mismo nombre global, el navegador descarta entero el segundo. node tests/nombres.js
-const fs = require('fs'), vm = require('vm'), path = require('path'), R = path.join(__dirname, '..'), html = fs.readFileSync(path.join(R, 'index.html'), 'utf8'), L = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]), mal = []; let junto = '';
+const fs = require('fs'), vm = require('vm'), path = require('path'), R = path.join(__dirname, '..'), html = fs.readFileSync(path.join(R, 'index.html'), 'utf8'), L = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]), mal = [], dueño = {}; let junto = '';
 for (const f of L) {
   if (!fs.existsSync(path.join(R, f))) { mal.push(`${f}: no existe`); continue; } if (/^lib\/|muestras\.js$/.test(f)) continue; // la biblioteca va encerrada en su propia función y las muestras son solo datos
   const s = '\n' + fs.readFileSync(path.join(R, f), 'utf8'); try { new vm.Script(junto + s); junto += s; } catch (e) { mal.push(`${f}: ${e.message}`); }
+  for (const [, n] of s.matchAll(/^(?:async )?function\*? (\w+)/gm)) { if (dueño[n]) mal.push(`${f}: la función ${n} ya está en ${dueño[n]}, y la última tapa a la otra sin avisar`); dueño[n] = f; }
 }
 // Las recargas y los usos por turno se apuntan por nombre: un héroe no puede saber dos hechizos que se llamen igual, ni verlos con el mismo dibujo y color
 const carga = require('./carga'), X = carga(), { paletaDe } = vm.runInNewContext(fs.readFileSync(path.join(R, 'iconos.js'), 'utf8') + ';({ paletaDe })', { EST: X.EST }); let libros = 0;

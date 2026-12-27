@@ -31,7 +31,7 @@ function validaHeroe(h) {
   const n = newHero(String(h.name || 'Héroe').slice(0, 16), h.cls, aColor(h.col, CLS[h.cls].col), aColor(h.hair, '#5a3825'));
   n.skin = aColor(h.skin, '#f2c39b'); n.lvl = entre(aNum(h.lvl, 1) | 0, 1, MAXLV); n.xp = Math.max(0, aNum(h.xp)); n.pts = Math.max(0, aNum(h.pts) | 0);
   for (const k in n.base) n.base[k] = Math.max(0, aNum(h.base && h.base[k]) | 0);
-  for (const s in SLOTS) { const i = okObjeto(h.eq && h.eq[s]); if (i && i.s === s) n.eq[s] = i; }
+  for (const s in SLOTS) { const i = okObjeto(h.eq && h.eq[s]); if (i && i.s === s) { n.eq[s] = i; const g = okGemas(h.eq[s].g, i); if (g) i.g = g; } }
   { const z = okHz(h.hz); if (z) n.hz = z; } n.ves = okVestido(h.ves); n.esp = entre(aNum(h.esp) | 0, 0, 2); if (h.ele) n.ele = 1; if (typeof h.mas === 'string' && MASCOTAS[h.mas]) n.mas = h.mas; // ele: ya eligió senda a conciencia
   // las partidas anteriores a los talentos reciben los recomendados de su senda
   n.tal = Array.isArray(h.tal) ? Array.from({ length: 6 }, (_, i) => [0, 1, 2].includes(h.tal[i]) ? h.tal[i] : null) : CLS[h.cls].esp[n.esp].tal.slice();
@@ -79,13 +79,13 @@ function planEquipo(h) { // lo mejor que puede ponerse con lo que hay en la bols
   const pule = eq => { for (let n = 0; n < 5; n++) { let toca = 0; for (const s in l) for (const x of Object.values(l[s])) if (x !== eq[s] && total({ ...eq, [s]: x }) > total(eq) + .01) { eq[s] = x; toca = 1; } if (!toca) break; } return eq; };
   const suelto = { ...h.eq }; for (const s in l) for (const x of Object.values(l[s])) if (v(x) > v(suelto[s]) + .01) suelto[s] = x; const a = pule({ ...h.eq }), b = pule(suelto), eq = total(b) > total(a) + .01 ? b : a; return { eq, gana: total(eq) - total(h.eq) };
 }
-function ponPieza(h, x) { const i = G.inv.indexOf(x); if (i < 0 || TIERS[x.t] > h.lvl) return false; G.inv.splice(i, 1); if (h.eq[x.s]) G.inv.push(h.eq[x.s]); h.eq[x.s] = x; return true; }
+function ponPieza(h, x) { const i = G.inv.indexOf(x); if (i < 0 || TIERS[x.t] > h.lvl) return false; G.inv.splice(i, 1); const v = h.eq[x.s]; if (v) { pasaGemas(v, x); G.inv.push(v); } h.eq[x.s] = x; return true; } // las gemas se quedan con quien las lleva
 function mejorEquipo(h) { let n = 0; const { eq, gana } = planEquipo(h); if (gana > .01) for (const s in eq) if (eq[s] !== h.eq[s]) n += ponPieza(h, eq[s]); return n; } // equipa lo mejor de la bolsa; devuelve cuántas piezas cambió
 const hayMejor = h => planEquipo(h).gana > .01, sobrantes = q => G.inv.filter(i => i.q <= q && !sirveA(i).length); // sobrantes: lo que se puede vender de golpe sin perder nada que le mejore el equipo a alguien del grupo
 const reiniciaPuntos = h => { for (const k in h.base) h.base[k] = 0; h.pts = (h.lvl - 1) * 5; };
 const eligeSenda = (h, i, talentos) => { h.esp = i; h.ele = 1; if (talentos) h.tal = CLS[h.cls].esp[i].tal.slice(); };
 // De un toque: puntos, talentos y equipo según la senda elegida
-function armadoRecomendado(h) { reiniciaPuntos(h); autoStats(h); const e = sendaDe(h); if (e) h.tal = e.tal.slice(); return mejorEquipo(h); }
+function armadoRecomendado(h) { reiniciaPuntos(h); autoStats(h); const e = sendaDe(h); if (e) h.tal = e.tal.slice(); const n = mejorEquipo(h); engarzaLoMejor(h); return n; }
 const talentosPorElegir = h => talentosDe(h).filter(t => t.abierto && t.sel < 0).length;
 // Aguante, daño y curas de un héroe con lo que lleva puesto; 1 = lo normal a su nivel
 const SIN_COMBATE = Object.assign(Object.create(Fight.prototype), { units: [], zones: [], map: new Map(), round: 1, cola: [], ev: [] });
@@ -130,7 +130,7 @@ function cobra(foes, { reto = false, dif = 0, hs = grupo(), junto = 0, prima = 0
     const n = m.boss ? 2 + dif : (Math.random() < .75) + (Math.random() < .2) + (reb && Math.random() < reb ? 1 : 0) + (com.mat && Math.random() < com.mat ? 1 : 0); if (n) res[m.mob] = (res[m.mob] || 0) + n;
     if (m.boss) { for (const q of D.q) loot.push(rollItem(l, Math.random, q)); const jf = cuenta && l >= regHi(r) - 2 && sueltaJefe(r, dif, hs.map(h => (sendaDe(h) || { el: CLS[h.cls].els[0] }).el)); if (jf) loot.unshift(jf); if (jf !== false) jef = { r, it: jf, n: jefG().f[r] || 0 }; if (cuenta) G.maz[r] = Math.max(G.maz[r] || 0, dif + 1); } else if (Math.random() < .13 * k) loot.push(rollItem(l, Math.random));
   }
-  if (prima) oro += (6 + prima * 1.6) * 3; oro = Math.round(oro * (1 + reb + (com.oro || 0))); G.gold += oro; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i];
+  if (prima) oro += (6 + prima * 1.6) * 3; oro = Math.round(oro * (1 + reb + (com.oro || 0))); G.gold += oro; if (!junto || regionAbierta(donde)) for (const k of gemaCaida(donde, foes.some(m => m.boss), dif)) res[k] = (res[k] || 0) + 1; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i];
   for (const it of loot) if (G.inv.length < MAX_BOLSA) G.inv.push(it); else G.gold += Math.round(itemPrice(it) / 4);
   const filas = hs.map(h => filaXp(h, Math.min((fightXp(foes, h.lvl, heroStats(h).sab) + (prima ? mobXp(prima) * 3 : 0)) * k * (1 + (com.xp || 0)) / (1 + REPARTO * ((junto ? junto.n : hs.length) - 1)), junto ? junto.tope * xpNeed(h.lvl) : Infinity)));
   return { oro, res, loot, filas, jef, mas: cobraMascotas(foes, hs, dif, junto, Math.random, com.nido || 0), com: gastaComida(donde), eli: junto ? null : gastaElixir(donde) };
