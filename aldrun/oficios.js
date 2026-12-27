@@ -17,17 +17,17 @@ const OFICIOS = {
 }, OFICIO_DE = { m: 'min', l: 'tal', h: 'her', z: 'arq' }, TALLERES = Object.keys(OFICIOS).filter(k => OFICIOS[k].pz), oficioPieza = s => TALLERES.find(k => OFICIOS[k].pz.includes(s));
 // Comidas: se toman antes de luchar y duran unas cuantas victorias. No cambian el combate: solo lo que se saca de él. Alimentan en su región y en las anteriores
 const PLATOS = {
-  c: { n: 'Guiso', l: 1, dura: 5, ico: 'camp-cooking-pot', xp: .2, pide: { h: 4, l: 2, 1: 1 }, d: 'un 20 % más de experiencia' }, e: { n: 'Empanada', l: 5, dura: 5, ico: 'pie-slice', oro: .3, pide: { h: 4, l: 2, 2: 1 }, d: 'un 30 % más de coronas' },
-  k: { n: 'Caldo', l: 10, dura: 5, ico: 'bubbling-bowl', mat: .4, pide: { h: 5, l: 2, 3: 1 }, d: 'más materiales de los monstruos' }, n: { n: 'Tarta de nido', l: 15, dura: 5, ico: 'nest-eggs', nido: 1, pide: { h: 5, l: 2, 0: 2 }, d: 'los huevos se calientan y las mascotas crecen el doble' },
-  q: { n: 'Banquete', l: 30, dura: 8, ico: 'roast-chicken', xp: .15, oro: .2, mat: .25, nido: 1, pide: { h: 8, l: 4, 0: 2, 2: 2, g: 1 }, d: 'más experiencia, coronas y materiales, y mimos para el nido' },
+  c: { n: 'Guiso', l: 1, dura: 15, ico: 'camp-cooking-pot', xp: .2, pide: { h: 4, l: 2, 1: 1 }, d: 'un 20 % más de experiencia' }, e: { n: 'Empanada', l: 5, dura: 15, ico: 'pie-slice', oro: .3, pide: { h: 4, l: 2, 2: 1 }, d: 'un 30 % más de coronas' },
+  k: { n: 'Caldo', l: 10, dura: 15, ico: 'bubbling-bowl', mat: .4, pide: { h: 5, l: 2, 3: 1 }, d: 'más materiales de los monstruos' }, n: { n: 'Tarta de nido', l: 15, dura: 15, ico: 'nest-eggs', nido: 1, pide: { h: 5, l: 2, 0: 2 }, d: 'los huevos se calientan y las mascotas crecen el doble' },
+  q: { n: 'Banquete', l: 30, dura: 24, ico: 'roast-chicken', xp: .15, oro: .2, mat: .25, nido: 1, pide: { h: 8, l: 4, 0: 2, 2: 2, g: 1 }, d: 'más experiencia, coronas y materiales, y mimos para el nido' },
 };
 // Elixires: se beben antes de luchar y duran unas cuantas victorias. Estos sí cambian el combate, y por eso solo valen luchando con el grupo propio: ni en compañía ni en la arena. pon retoca a cada héroe al empezar
 const ELIXIRES = {
-  r: { n: 'Furia', l: 1, dura: 4, ico: 'fizzing-flask', el: 'f', pide: { h: 4, m: 2, 0: 1 }, d: 'un 10 % más de daño', pon(u) { u.dan *= 1.1; } }, p: { n: 'Coraza', l: 4, dura: 4, ico: 'square-bottle', el: 't', pide: { h: 4, m: 3, 1: 1 }, d: 'un 15 % más de vida', pon(u) { u.hp = u.mhp = Math.round(u.mhp * 1.15); } },
-  t: { n: 'Tino', l: 8, dura: 4, ico: 'standing-potion', el: 'luz', pide: { h: 5, l: 2, 2: 1 }, d: 'un 12 % más de crítico', pon(u) { u.crit = Math.min(80, u.crit + 12); } }, s: { n: 'Savia', l: 12, dura: 4, ico: 'heart-bottle', el: 'vida', pide: { h: 7, l: 2, 3: 1 }, d: 'curas y escudos un 20 % mejores', pon(u) { u.cur *= 1.2; u.esc *= 1.2; } },
-  v: { n: 'Brisa', l: 20, dura: 4, ico: 'bottle-vapors', el: 'v', pide: { h: 6, m: 2, l: 2, z: 1 }, d: '1 PM más en cada turno', pon(u) { u.mpm++; u.pm++; } }, i: { n: 'Chispa', l: 28, dura: 4, ico: 'bubbling-flask', el: 'tie', pide: { h: 7, m: 3, g: 1, z: 1 }, d: 'un 4 % más por cada paso del ritmo y reacciones un 40 % más fuertes', pon(u) { u.comp += 4; u.chis += .4; } },
+  r: { n: 'Furia', l: 1, dura: 12, ico: 'fizzing-flask', el: 'f', pide: { h: 4, m: 2, 0: 1 }, d: 'un 10 % más de daño', pon(u) { u.dan *= 1.1; } }, p: { n: 'Coraza', l: 4, dura: 12, ico: 'square-bottle', el: 't', pide: { h: 4, m: 3, 1: 1 }, d: 'un 15 % más de vida', pon(u) { u.hp = u.mhp = Math.round(u.mhp * 1.15); } },
+  t: { n: 'Tino', l: 8, dura: 12, ico: 'standing-potion', el: 'luz', pide: { h: 5, l: 2, 2: 1 }, d: 'un 12 % más de crítico', pon(u) { u.crit = Math.min(80, u.crit + 12); } }, s: { n: 'Savia', l: 12, dura: 12, ico: 'heart-bottle', el: 'vida', pide: { h: 7, l: 2, 3: 1 }, d: 'curas y escudos un 20 % mejores', pon(u) { u.cur *= 1.2; u.esc *= 1.2; } },
+  v: { n: 'Brisa', l: 20, dura: 12, ico: 'bottle-vapors', el: 'v', pide: { h: 6, m: 2, l: 2, z: 1 }, d: '1 PM más en cada turno', pon(u) { u.mpm++; u.pm++; } }, i: { n: 'Chispa', l: 28, dura: 12, ico: 'bubbling-flask', el: 'tie', pide: { h: 7, m: 3, g: 1, z: 1 }, d: 'un 4 % más por cada paso del ritmo y reacciones un 40 % más fuertes', pon(u) { u.comp += 4; u.chis += .4; } },
 };
-const GOLOSINA = { l: 1, da: 2, pide: { h: 3, 0: 1 } }, MAX_OFI = 50, YAC = { brota: 4, sitios: 5 };
+const GOLOSINA = { l: 1, da: 2, pide: { h: 3, 0: 1 } }, MAX_OFI = 50, YAC = { brota: 4, sitios: 5, da: 3 };
 const ES_MAT = /^\d_[0-3bmlhgzdceknqrptsviRZETDMOPN]$/, partesMat = k => { const [r, i] = k.split('_'); return [+r, i]; };
 function nombreMat(k) { const [r, i] = partesMat(k); return GEMAS[i] ? nombreGema(k) : MAT[i] ? MAT[i][r][0] : PLATOS[i] || ELIXIRES[i] ? `${(PLATOS[i] || ELIXIRES[i]).n} de ${MAT.h[r][0].toLowerCase()}` : ''; }
 
@@ -38,7 +38,7 @@ const nivelOfi = k => vaOfi(k).l, mejorOficio = () => Math.max(...Object.keys(OF
 function practica(k, n) { const a = nivelOfi(k), x = ofi().x; x[k] = Math.min(TOPE_OFI, (x[k] || 0) + n); return nivelOfi(k) - a; }
 
 // ---- Recoger ----
-const xpYac = r => 10 + r * 4, listoYac = y => { const v = G.ofi && G.ofi.y[y.id]; return v === undefined || G.wins - v >= YAC.brota; }, faltaYac = y => listoYac(y) ? 0 : YAC.brota - (G.wins - G.ofi.y[y.id]);
+const xpYac = r => (10 + r * 4) * YAC.da, listoYac = y => { const v = G.ofi && G.ofi.y[y.id]; return v === undefined || G.wins - v >= YAC.brota; }, faltaYac = y => listoYac(y) ? 0 : YAC.brota - (G.wins - G.ofi.y[y.id]);
 // Los yacimientos de un mapa son siempre los mismos: uno de cada clase, otro de lo que más abunde allí y una excavación. En la entrada de la mazmorra, dos y la excavación
 function yacimientos(r, mx, my, map) {
   if (mx === 1 && my === 1) return []; const R = rng32(semillaDe(r, mx, my) * 7 + 3), hay = (x, y) => inGrid(x, y) && !map.get(K(x, y)), salidas = Object.values(EXITS), l = [], esp = 'mlh'[(mx + my * 3 + r) % 3], clases = mx === 2 && my === 0 ? [esp, 'mlh'[(mx + my * 3 + r + 1) % 3], 'z'] : ['m', 'l', 'h', esp, 'z'];
@@ -46,9 +46,9 @@ function yacimientos(r, mx, my, map) {
   clases.forEach((k, i) => { for (const lejos of [5, 4, 3, 2]) { const m = base.filter(c => ancho(c) > 8 && l.every(q => dist(q, c) > lejos)); if (!m.length) continue; const c = m[R() * m.length | 0]; l.push({ id: `${r}${mx}${my}${i}`, r, k, x: c.x, y: c.y }); return; } }); // con todo libre alrededor, para no cerrar el paso
   return l;
 }
-function recolecta(y, rnd = Math.random) { // vacía un yacimiento: { k material, n, g hallazgo o '', sube niveles }
-  if (!listoYac(y)) return null; const o = OFICIO_DE[y.k], l = nivelOfi(o), k = y.r + '_' + y.k, n = 2 + (rnd() < .2 + l * .012) + (rnd() < l * .008), g = rnd() < .05 + l * .003 ? y.r + '_g' : ''; const d = ofi(); for (const i in d.y) if (G.wins - d.y[i] >= YAC.brota) delete d.y[i]; d.y[y.id] = G.wins;
-  mete(k, n); suma('rec'); if (g) { mete(g, 1); suma('gem'); } return { k, n, g, sube: practica(o, xpYac(y.r)) };
+function recolecta(y, rnd = Math.random) { // vacía un yacimiento: { k material, n, g hallazgo o '', sube niveles }. De todo se saca a puñados: YAC.da veces la cuenta
+  if (!listoYac(y)) return null; const o = OFICIO_DE[y.k], l = nivelOfi(o), k = y.r + '_' + y.k, n = (2 + (rnd() < .2 + l * .012) + (rnd() < l * .008)) * YAC.da, g = rnd() < .05 + l * .003 ? y.r + '_g' : ''; const d = ofi(); for (const i in d.y) if (G.wins - d.y[i] >= YAC.brota) delete d.y[i]; d.y[y.id] = G.wins;
+  mete(k, n); suma('rec'); if (g) { mete(g, YAC.da); suma('gem'); } return { k, n, g, sube: practica(o, xpYac(y.r)) };
 }
 const mete = (k, n) => { G.res[k] = (G.res[k] || 0) + n; }, tiene = l => l.every(([k, n]) => (G.res[k] || 0) >= n), gasta = l => { for (const [k, n] of l) G.res[k] -= n; }, listaMat = (r, o) => Object.entries(o).map(([i, n]) => [r + '_' + i, n]).sort((a, b) => /\d$/.test(a[0]) - /\d$/.test(b[0]));
 
@@ -63,18 +63,18 @@ const puedeFabricar = (t, s, q) => { if (q === UNICO && !t) return false; const 
 const hechoUnico = (t, s) => !!(G.ofi && G.ofi.u && G.ofi.u[t] >> PIEZAS_ORDEN.indexOf(s) & 1), cuantosUnicos = () => (G.ofi && G.ofi.u || []).reduce((a, m) => a + cuantasDe(m || 0), 0);
 function fabrica(t, s, e, q, rnd = Math.random) { // a veces sale mejor de lo pedido: { it, arte, nueva: primera vez que se hace esa única, sube }
   if (!puedeFabricar(t, s, q)) return null; const c = piezaTaller(t, s, q), arte = q < (t ? UNICO : 3) && rnd() < obraMaestra(c.of), it = { t, s, e, q: q + (arte ? 1 : 0) }, nueva = it.q === UNICO && !hechoUnico(t, s); G.gold -= c.gold; gasta(c.res); G.inv.push(it); suma('fab');
-  if (it.q === UNICO) { suma('uni'); const o = ofi(), u = o.u ||= []; for (let i = u.length; i <= t; i++) u[i] = 0; u[t] |= 1 << PIEZAS_ORDEN.indexOf(s); } return { it, arte, nueva, sube: practica(c.of, Math.round((24 + partesMat(c.res[0][0])[0] * 8) * CALIDAD[q].x)) };
+  if (it.q === UNICO) { suma('uni'); const o = ofi(), u = o.u ||= []; for (let i = u.length; i <= t; i++) u[i] = 0; u[t] |= 1 << PIEZAS_ORDEN.indexOf(s); } return { it, arte, nueva, sube: practica(c.of, Math.round((36 + partesMat(c.res[0][0])[0] * 12) * CALIDAD[q].x)) };
 }
 // ---- Cocina ----
 const recetaDe = i => i === 'd' ? GOLOSINA : PLATOS[i], costeCocina = (r, i) => listaMat(r, recetaDe(i).pide), puedeCocinar = (r, i, n = 1) => nivelOfi('coc') >= recetaDe(i).l && tiene(costeCocina(r, i).map(([k, v]) => [k, v * n]));
-function cocina(r, i) { if (!puedeCocinar(r, i)) return null; const R = recetaDe(i), k = r + '_' + i, n = R.da || 1; gasta(costeCocina(r, i)); mete(k, n); suma('coc'); return { k, n, sube: practica('coc', Math.round((10 + r * 4) * (i === 'd' ? 1 : 1 + R.l / 12))) }; }
+function cocina(r, i) { if (!puedeCocinar(r, i)) return null; const R = recetaDe(i), k = r + '_' + i, n = R.da || 1; gasta(costeCocina(r, i)); mete(k, n); suma('coc'); return { k, n, sube: practica('coc', Math.round((15 + r * 6) * (i === 'd' ? 1 : 1 + R.l / 12))) }; }
 function come(k) { const [r, i] = partesMat(k), P = PLATOS[i]; if (!P || !(G.res[k] > 0)) return null; G.res[k]--; return ofi().e = { k: i, r, n: P.dura }; } // la nueva sustituye a la que se llevara
 const NADA = {}, comidaEn = r => { const e = G.ofi && G.ofi.e; return e && e.n > 0 && r <= e.r ? PLATOS[e.k] : NADA; };
 function gastaComida(r) { const e = G.ofi && G.ofi.e; if (!e || comidaEn(r) === NADA) return null; if (!--e.n) G.ofi.e = null; return { k: e.r + '_' + e.k, n: e.n }; }
 
 // ---- Botica: elixires para el combate ----
 const costeElixir = (r, i) => listaMat(r, ELIXIRES[i].pide), puedeDestilar = (r, i) => nivelOfi('alq') >= ELIXIRES[i].l && tiene(costeElixir(r, i));
-function destila(r, i) { if (!puedeDestilar(r, i)) return null; const k = r + '_' + i; gasta(costeElixir(r, i)); mete(k, 1); suma('eli'); return { k, n: 1, sube: practica('alq', Math.round((14 + r * 5) * (1 + ELIXIRES[i].l / 12))) }; }
+function destila(r, i) { if (!puedeDestilar(r, i)) return null; const k = r + '_' + i; gasta(costeElixir(r, i)); mete(k, 1); suma('eli'); return { k, n: 1, sube: practica('alq', Math.round((21 + r * 7.5) * (1 + ELIXIRES[i].l / 12))) }; }
 function bebe(k) { const [r, i] = partesMat(k), E = ELIXIRES[i]; if (!E || !(G.res[k] > 0)) return null; G.res[k]--; return ofi().b = { k: i, r, n: E.dura }; }
 const elixirEn = r => { const b = G.ofi && G.ofi.b; return b && b.n > 0 && r <= b.r ? ELIXIRES[b.k] : null; }, conElixir = (us, r) => { const E = elixirEn(r); if (E) for (const u of us) if (u.hero) E.pon(u); return us; }; // como la comida, hace efecto en su región y en las anteriores
 function gastaElixir(r) { const b = G.ofi && G.ofi.b; if (!elixirEn(r)) return null; if (!--b.n) G.ofi.b = null; return { k: b.r + '_' + b.k, n: b.n }; }

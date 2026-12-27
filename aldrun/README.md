@@ -134,12 +134,12 @@ Con el vínculo a medias, el botón abre su ficha. Sus golpes, curas y escudos s
 
 ## Oficios
 
-Se abren con **Oficios** en el menú (tecla `F`). En cada mapa hay cinco yacimientos (tres en la entrada de la mazmorra): vetas, troncos, plantas y una excavación propios de la región. Se tocan, el grupo va hasta allí y los recoge; vuelven a brotar a las cuatro victorias. Cada oficio sube hasta el nivel 50.
+Se abren con **Oficios** en el menú (tecla `F`). En cada mapa hay cinco yacimientos (tres en la entrada de la mazmorra): vetas, troncos, plantas y una excavación propios de la región. Se tocan, el grupo va hasta allí y los recoge: de cada uno salen entre 6 y 12 materiales, y a veces 3 piedras en bruto. Vuelven a brotar a las cuatro victorias. Cada oficio sube hasta el nivel 50.
 
 - **Talleres**: la herrería hace armas y cascos; la joyería, amuletos, anillos y reliquias; la sastrería, capas, cinturones y botas. Se elige la calidad, desde raro hasta único.
 - **Objetos únicos**: uno por hueco en cada conjunto, desde el de nivel 10. Tienen un 10 % más de características que uno legendario y un poder que no da ninguna otra cosa. No salen de la tienda, la forja ni el botín. Piden vestigios de arqueología y dos niveles de oficio por cada conjunto: con el oficio al 40 se hacen los de nivel 200. Se pueden vender a otras personas en el mercado.
-- **Botica**: seis elixires que hacen más fuerte al grupo durante cuatro victorias. Se lleva uno a la vez, además de una comida, y no valen en compañía ni en la arena.
-- **Cocina**: golosinas para las mascotas y cinco platos para el grupo. Un plato dura unas cuantas victorias y da más experiencia, oro o materiales, o cuida del nido. No cambia ninguna regla del combate.
+- **Botica**: seis elixires que hacen más fuerte al grupo durante doce victorias. Se lleva uno a la vez, además de una comida, y no valen en compañía ni en la arena.
+- **Cocina**: golosinas para las mascotas y cinco platos para el grupo. Un plato dura quince victorias, y el banquete, veinticuatro; da más experiencia, oro o materiales, o cuida del nido. No cambia ninguna regla del combate.
 - **Pedidos**: tres encargos de los vecinos, que cambian cada ocho victorias.
 
 Las partidas en las que ya se había aprendido artesanía conservan ese nivel en los tres talleres.
