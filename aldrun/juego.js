@@ -154,4 +154,4 @@ async function arranca(d) {
 }
 const cal = window.claude && window.claude.hot; // al actualizarse la página se conserva la partida
 if (cal && cal.snapshot) cal.snapshot(() => ({ s: G })); if (cal && cal.ready) cal.ready(arranca); else arranca(cal && cal.data);
-window.__aldrun = { get s() { return { modo, G, F, LU, MUN, ocupado, PN, foco }; }, set G(v) { G = v; }, casilla: (x, y) => M3.pantalla(x, 0, y), empiezaLucha, mobUnit, viaja, entraMazmorra, abre, cierra, eligeHechizo, empieza, guarda, validaPartida, cuadro, partidaNueva, newHero }; // para las pruebas
+window.__aldrun = { get s() { return { modo: $('carga') ? 'carga' : modo, G, F, LU, MUN, ocupado, PN, foco }; }, set G(v) { G = v; }, casilla: (x, y) => M3.pantalla(x, 0, y), empiezaLucha, mobUnit, viaja, entraMazmorra, abre, cierra, eligeHechizo, empieza, guarda, validaPartida, cuadro, partidaNueva, newHero }; // para las pruebas
