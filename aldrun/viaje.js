@@ -67,7 +67,7 @@ function cuadroMundo(dt) {
 function cuerpoEn(px, py, l) { let m = null, my = -1; for (const u of l) { if (!u.v || !u.v.act) continue; const [bx, by] = OV.pie(u), [, ty] = OV.copa(u), h = by - ty, w = Math.max(16, h * .4); if (Math.abs(px - bx) < w && py > ty - 4 && py < by + h * .18 && by > my) { m = u; my = by; } } return m; }
 const casillaEn = (px, py) => { const h = M3.suelo3(px, py); return h ? { x: Math.round(h.x), y: Math.round(h.z) } : null; };
 function apuntaMundo(px, py) { // la casilla de salida manda sobre el vecino que la tape con el cuerpo
-  const f = (MUN.bordes || []).find(q => Math.hypot(q.x - px, q.y - py) < 27); if (f) return { t: 'salida', d: f.d };
+  const f = (MUN.bordes || []).filter(q => Math.hypot(q.x - px, q.y - py) < q.r).sort((p, q) => Math.hypot(p.x - px, p.y - py) - Math.hypot(q.x - px, q.y - py))[0]; if (f) return { t: 'salida', d: f.d };
   const u = cuerpoEn(px, py, [...MUN.vecinos, ...MUN.grupos.flatMap(g => g.cuerpos)]), c = casillaEn(px, py), z = cosaEn(px, py), s = u && u.k && c && Object.keys(EXITS).find(d => haySalida(d) && !dist(c, EXITS[d])); if (z) return { t: 'cosa', z }; if (s) return { t: 'salida', d: s }; if (u) return u.k ? { t: 'vecino', u } : { t: 'grupo', g: u.grupo }; const y = yacEn(px, py); if (y) return { t: 'yac', y }; if (!c) return null;
   for (const d in EXITS) if (haySalida(d) && dist(c, EXITS[d]) <= (inGrid(c.x, c.y) ? 1 : 4)) return { t: 'salida', d }; return inGrid(c.x, c.y) ? { t: 'suelo', ...c } : null;
 }
@@ -84,9 +84,15 @@ function marcasMundo(dt) {
   for (const g of MUN.grupos) { const on = foco && foco.t === 'grupo' && foco.g === g, q = g.cuerpos[0].v; M3.marca(2, q.x + .15, q.y + .35, g.hist || cazaAqui(g) ? '#ffd23f' : on ? '#ff8a5c' : '#ff4f5e', on ? .95 : .38, 1.25, 0, on ? 1 : 0); }
   if (foco && foco.t === 'suelo' && libre(foco.x, foco.y)) M3.marca(0, foco.x, foco.y, '#ffffff', .45); if (MUN.camino.length) for (const c of MUN.camino.slice(0, -1)) M3.marca(4, c.x, c.y, '#fff0b8', .6, .3); if (MUN.camino.length) { const m = MUN.camino[MUN.camino.length - 1]; M3.marca(2, m.x, m.y, '#fff0b8', .9, .4, 0, 1); }
 }
-function flechasBorde() { // las salidas que no caben en la vista, como flechas en el borde: se tocan igual
-  const m = margenes(), va = ladoMeta(), cx = innerWidth / 2, l = 24, t = m[0] + (estrecho() ? 66 : 20), d = innerHeight - Math.max(m[1], $('muelle').offsetHeight) - 24, cy = (t + d) / 2; MUN.bordes = [];
-  for (const k in EXITS) { if (!haySalida(k)) continue; const e = EXITS[k], [a, b] = DENTRO[k], [x, y] = M3.pantalla(e.x - a * .3, 0, e.y - b * .3); if (x > 8 && x < innerWidth - 8 && y > t - 20 && y < d + 20) continue; const q = Math.min((cx - l) / Math.max(1, Math.abs(x - cx)), (d - cy) / Math.max(1, Math.abs(y - cy))), px = cx + (x - cx) * q, py = cy + (y - cy) * q; MUN.bordes.push({ d: k, x: px, y: py }); OV.flecha(px, py, Math.atan2(y - cy, x - cx), k === va); }
+let estorbos = [], estorboT = 0; // lo que la interfaz tapa del mapa. Se mide de vez en cuando
+function loQueTapa() { const t = performance.now(); if (t - estorboT < 300) return estorbos; estorboT = t; return estorbos = [...['lugar', 'meta', 'mapita', 'tropa', 'corro'].map($), document.querySelector('.consejo')].filter(e => e && !e.hidden && e.offsetHeight).map(e => e.getBoundingClientRect()); }
+function flechasBorde() { // cada salida lleva siempre su botón: encima de ella si se ve, y si no, en el borde por el que cae. Nunca debajo de la interfaz
+  const m = margenes(), va = ladoMeta(), cx = innerWidth / 2, l = 26, t = m[0] + (estrecho() ? 40 : 20), d = innerHeight - Math.max(m[1], $('muelle').offsetHeight) - 42, cy = (t + d) / 2; MUN.bordes = [];
+  for (const k in EXITS) {
+    if (!haySalida(k)) continue; const e = EXITS[k], [a, b] = DENTRO[k], [x, y] = M3.pantalla(e.x - a * 1.1, .2, e.y - b * 1.1), dentro = x > l && x < innerWidth - l && y > t && y < d, q = dentro ? 1 : Math.min((cx - l) / Math.max(1, Math.abs(x - cx)), (d - cy) / Math.max(1, Math.abs(y - cy))), px = cx + (x - cx) * q; let py = cy + (y - cy) * q;
+    for (const c of loQueTapa()) if (px > c.left - 20 && px < c.right + 20 && py > c.top - 38 && py < c.bottom + 24) py = c.top > cy ? c.top - 38 : c.bottom + 24;
+    const [i, j] = LADOS[k], z = nivelZona(G.r, G.mx + i, G.my + j); MUN.bordes.push({ d: k, x: px, y: py, r: dentro ? 27 : 33 }); OV.flecha(px, py, dentro ? Math.atan2(...((p, r) => [r[1] - p[1], r[0] - p[0]])(M3.pantalla(e.x, 0, e.y), M3.pantalla(e.x - a, 0, e.y - b))) : Math.atan2(y - cy, x - cx), k === va, foco && foco.t === 'salida' && foco.d === k ? '' : z ? `Nv ${z[0]}–${z[1]}` : 'Aldea');
+  }
 }
 function rotulosMundo() { // nombres de vecinos y nivel de los grupos
   flechasBorde();

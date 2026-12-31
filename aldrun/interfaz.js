@@ -92,8 +92,8 @@ const OV = (() => {
       for (let i = 0; i < o.m; i++) aro(-P / 4 + (i + .1) / o.m * P, -P / 4 + (i + .9) / o.m * P, i < o.v ? '#ffcf5c' : '#ffffff2e', 2.8, r + 2.6); x.save(); x.beginPath(); x.arc(px, py, r, 0, 7); x.clip(); if (o.gris) x.globalAlpha = .4; ico('comun', o.g, px - r - 1, py - r - 1, r * 2 + 2, o.c || '#0b0e1a'); x.restore();
       if (o.n !== undefined && o.n !== '') { x.fillStyle = '#0b0e1a'; x.beginPath(); x.arc(px + r, py + r - 1, 7.5, 0, 7); x.fill(); texto(o.n, px + r, py + r + 3.4, 12, '#fff', { borde: 2 }); }
     },
-    flecha(px, py, an, viva) { // botón redondo con una punta de flecha
-      const r = 17 + (viva ? 1.5 + Math.sin(performance.now() / 220) * 1.5 : 0); x.save(); x.translate(px, py); x.fillStyle = '#0b0e1add'; x.strokeStyle = viva ? '#ffe9a0' : '#c99a3a'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.stroke(); x.rotate(an); x.strokeStyle = viva ? '#fff3b0' : '#ffc94a'; x.lineWidth = 3.4; x.lineCap = x.lineJoin = 'round'; for (const d of [-5, 3]) { x.beginPath(); x.moveTo(d - 1, -6); x.lineTo(d + 5, 0); x.lineTo(d - 1, 6); x.stroke(); } x.restore();
+    flecha(px, py, an, viva, rot) { // botón redondo con una punta de flecha y debajo adónde lleva
+      if (rot) texto(rot, px, py + 33, 13, viva ? '#fff3b0' : '#ffe2a0'); const r = 18 + (viva ? 1.5 + Math.sin(performance.now() / 220) * 1.5 : 0); x.save(); x.translate(px, py); x.fillStyle = '#0b0e1add'; x.strokeStyle = viva ? '#ffe9a0' : '#c99a3a'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.stroke(); x.rotate(an); x.strokeStyle = viva ? '#fff3b0' : '#ffc94a'; x.lineWidth = 3.4; x.lineCap = x.lineJoin = 'round'; for (const d of [-5, 3]) { x.beginPath(); x.moveTo(d - 1, -6); x.lineTo(d + 5, 0); x.lineTo(d - 1, 6); x.stroke(); } x.restore();
     }, barra, texto, ico, pie, copa, alto,
     // Número o palabra que salta desde una unidad: o = { c color, t tamaño, g icono, crit, sub }
     salta(u, s, o = {}) { const n = num.filter(q => q.u === u && q.t < .35).length; num.push({ u, s, o, t: -(o.w || 0) - n * .11, dx: o.palabra ? 0 : (Math.random() - .5) * 26 + (o.g ? 46 : 0), x: u.v.x, y: u.v.y, a: alto(u) }); },

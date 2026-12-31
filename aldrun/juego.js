@@ -47,13 +47,14 @@ function sigueLucha(dt) {
 // En el mapa la cámara va cerca del grupo y lo sigue. Si alguien la mueve a mano se queda donde la ponga hasta que el grupo eche a andar, y el acercamiento que elija se respeta
 const cercania = () => G && G.opt.lejos ? 1 : estrecho() ? 1.8 : bajo() ? 1.65 : 1.3;
 function sigueMundo(dt) {
-  const C = M3.C, L = MUN.lider && MUN.lider.v; if (!L) return; C.baja = G.opt.lejos ? 0 : .13; const z = CAM.zm || cercania(); if (MUN.camino.length) CAM.quieta = 0; if (CAM.quieta) return;
+  const C = M3.C, L = MUN.lider && MUN.lider.v; if (!L) return; C.baja = G.opt.lejos ? 0 : .13 * (1 - C.alza / ALZAS[0]); const z = CAM.zm || cercania(); if (MUN.camino.length) CAM.quieta = 0; if (CAM.quieta) return;
   const a = (L.x - L.y) * Math.SQRT1_2, b = (L.x + L.y - 14) * Math.SQRT1_2 - .5, k = CAM.salta ? 1 : 1 - Math.exp(-dt * 3.2); CAM.salta = 0; C.zoom += (z - C.zoom) * k; C.pa += (a - C.pa) * k; C.pb += (b - (C.fb || 0) / C.zoom - C.pb) * k; if (k === 1) M3.aplica();
 }
 const mueveCamara = () => { if (modo === 'mundo') { CAM.quieta = 1; CAM.zm = M3.C.zoom; return; } if (F && modo !== 'mundo' && !CAM.libre) { CAM.libre = 1; const b = $('bcam'); if (b) b.hidden = false; } };
 AC.camara = () => { CAM.libre = 0; CAM.u = null; $('bcam').hidden = true; suena('clic'); };
 const margenes = () => modo === 'titulo' || modo === 'carga' ? [0, 0] : modo === 'crear' ? [0, estrecho() ? innerHeight * .6 : bajo() ? 130 : 0] : estrecho() ? [92, 196] : bajo() ? [36, 88] : [56, 126];
-function talla() { M3.tamano(innerWidth, innerHeight, margenes()); OV.tamano(innerWidth, innerHeight); }
+const ALZAS = [.3, .16, 0]; // altura de la cámara en el mapa y en combate, la que se elige en Ajustes: desde arriba las casillas y las salidas se tocan mejor. La portada y la creación tienen la suya
+function talla() { M3.C.alza = G && /mundo|previa|lucha|fin/.test(modo) ? ALZAS[G.opt.cam || 0] : 0; M3.tamano(innerWidth, innerHeight, margenes()); OV.tamano(innerWidth, innerHeight); }
 
 // ---- Calidad: automática según lo que tarde cada cuadro, o la que elija quien juega ----
 const MED = { n: 0, t: 0, malos: 0, ms: 0, gpu: '' };
