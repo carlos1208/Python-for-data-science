@@ -36,11 +36,11 @@ const pistaDe = ({ L, rival }) => new Pista({ m: L.m, x: L.x, g: L.g, guarda: z 
 function siguePista() { if (modo !== 'mundo' || ocupado) return; const q = pistaPendiente(); return q ? lanzaPista(pistaDe(q), q.rival, { L: q.L }) : anulaPista(1); }
 function anulaPista(avisa) { if (!G || !G.ar) return; G.ar.en = 0; arcon.pon(CLAVE_PISTA, null); guarda(); if (avisa === 1) { aviso('El combate que dejaste a medias ya no se puede seguir aquí. No pierdes nada'); repintaArena(); } }
 function apuntaPista(z, L, rival, gana) { // el combate ha acabado: puntos, historial y grabación. Uno de torneo (lleva favores) solo mueve el torneo
-  const a = arena(); if (a.en !== L.s) return null; a.en = 0; arcon.pon(CLAVE_PISTA, null); if (z.m.fav) { const t = vaTorneo(); return t ? { t: 1, d: 0, va: { w: t.w + (gana ? 1 : 0), q: t.q + (gana ? 0 : 1) }, fin: apuntaTorneo(gana) } : null; } const ts = Date.now(), real = !rival.casa; if (real) a.u = (a.u + 1) % ARENA.guarda; const u = real ? a.u : -1, e = apuntaAtaque(a, rival, gana, { s: L.s, ts, u });
+  const a = arena(); if (a.en !== L.s) return null; a.en = 0; arcon.pon(CLAVE_PISTA, null); if (z.m.fav) { const t = vaTorneo(); return t ? { d: 0, va: { w: t.w + (gana ? 1 : 0), q: t.q + (gana ? 0 : 1) }, fin: apuntaTorneo(gana) } : null; } const ts = Date.now(), real = !rival.casa; if (real) a.u = (a.u + 1) % ARENA.guarda; const u = real ? a.u : -1, e = apuntaAtaque(a, rival, gana, { s: L.s, ts, u });
   guardaGrabada('yo/' + L.s, grabaLucha({ ...L, w: gana ? 1 : 0, ts, m: z.m, x: z.x, g: z.comp.guion.slice(0, z.comp.n * 3) }), real ? { u, f: 1 } : {}); return e;
 }
 function cobraArena(win) {
-  if (LU.rep) return null; const V = LU.vivo, a = arena(), foto = () => ({ p: a.p, l: ligaDe(a.p), pos: puestoMio() }), antes = foto(), e = apuntaPista(V.pista, V.L, LU.rival, win); if (!e) return null; if (e.t) return { oro: 0, res: {}, loot: [], filas: [], ...e.fin, fin: !!e.fin, va: e.va }; const hs = heroesDe(V), q = hs.length ? premiaArena(a, win, hs) : { oro: 0, res: {}, loot: [], filas: [], ya: 1 }; mandaFicha(); return { ...q, e, antes, ahora: foto() };
+  if (LU.rep) return null; const V = LU.vivo, a = arena(), foto = () => ({ p: a.p, l: ligaDe(a.p), pos: puestoMio() }), antes = foto(), e = apuntaPista(V.pista, V.L, LU.rival, win); if (!e) return null; if (e.va) return { oro: 0, res: {}, loot: [], filas: [], ...e.fin, fin: !!e.fin, va: e.va }; const hs = heroesDe(V), q = hs.length ? premiaArena(a, win, hs) : { oro: 0, res: {}, loot: [], filas: [], ya: 1 }; mandaFicha(); return { ...q, e, antes, ahora: foto() };
 }
 async function huyeArena() {
   const l = LU, V = l.vivo; if (modo === 'previa' && ocupado) return; if (l.rep || modo === 'previa') { suena('clic'); return dejaArena(); }
