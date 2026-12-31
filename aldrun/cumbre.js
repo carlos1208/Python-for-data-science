@@ -39,9 +39,9 @@ function pasaCumbre(c, t = Date.now()) { // cambio de día y de semana. Si nadie
 }
 const LAUREL_COFRE = n => 10 + n * 6;
 function opcionesCofre(s = cumbre().ant) { // siempre las mismas para la misma semana: volver a abrir la ventana no cambia nada
-  if (!s) return []; const o = [], l = nivelMax(), hs = grupo(), r = Math.max(0, Math.min(9, Math.floor((l + 2) / 20) - 1)), els = hs.map(h => (sendaDe(h) || { el: CLS[h.cls].els[0] }).el), azar = k => rng32(s.w * 7919 + k * 131 + 17), otra = (k, saca) => { let p = null; for (let i = 0; i < 9; i++) { p = saca(azar(k + i * 40)); if (!p || !o.some(q => q.it && q.it.t === p.t && q.it.s === p.s)) break; } return p; }; // otra: que no salgan dos piezas iguales
+  if (!s) return []; const o = [], l = nivelMax(), hs = grupo(), r = Math.max(0, Math.min(9, Math.floor((l + 2) / 20) - 1)), els = hs.map(h => (sendaDe(h) || { el: CLS[h.cls].els[0] }).el), azar = k => rng32(s.w * 7919 + k * 131 + 17), esta = p => o.some(q => q.it && itemName(q.it) === itemName(p)), otra = (k, saca) => { let p = null; for (let i = 0; i < 9; i++) { p = saca(azar(k + i * 40)); if (!p || !esta(p)) break; } return p; }, deJefe = k => { const p = otra(k + 11, z => piezaJefe(r, k, els, z)); if (esta(p)) p.s = sitiosJefe(r).find(s => !esta({ ...p, s })) || p.s; return p; }; // que no salgan dos con el mismo nombre. Las de jefe son primero las que faltan, y si quedan menos de tres se pasa a otra de las cuatro
   for (let k = 0; k < gradosDe('a', s.a); k++) { const p = otra(k + 1, z => piezaClase(l, hs, z, 1)); if (p) o.push({ k: 'a', g: k, it: conArma(p, hs) }); }
-  for (let k = 0; k < gradosDe('m', s.m); k++) o.push({ k: 'm', g: k, it: conArma(otra(k + 11, z => piezaJefe(r, k, els, z)), hs) });
+  for (let k = 0; k < gradosDe('m', s.m); k++) o.push({ k: 'm', g: k, it: conArma(deJefe(k), hs) });
   for (let k = 0; k < gradosDe('z', s.z); k++) { const rr = azar(k + 21), res = {}; for (let i = 0; i <= k + 1; i++) { const g = gemaDe(Object.keys(GEMAS)[rr() * Object.keys(GEMAS).length | 0], entre(nivelTalla(r) + (k > 1 ? 1 : 0), 1, r + 1)); res[g] = (res[g] || 0) + 1; } o.push({ k: 'z', g: k, res, ch: Math.round((40 + l) * (k + 1)) }); }
   o.push({ k: 'l', lau: LAUREL_COFRE(llenas(s)) }); return o;
 }
