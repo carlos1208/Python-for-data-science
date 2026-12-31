@@ -159,6 +159,7 @@ Se abren con **Oficios** en el menú (tecla `F`). En cada mapa hay cinco yacimie
 - **Botica**: seis elixires que hacen más fuerte al grupo durante doce victorias. Se lleva uno a la vez, además de una comida, y no valen en compañía ni en la arena.
 - **Cocina**: golosinas para las mascotas y cinco platos para el grupo. Un plato dura quince victorias, y el banquete, veinticuatro; da más experiencia, oro o materiales, o cuida del nido. No cambia ninguna regla del combate.
 - **Pedidos**: tres encargos de los vecinos, que cambian cada ocho victorias.
+- **De varias en varias**: en los talleres, la cocina, la botica y al tallar gemas se elige hacer 1, 5, 10 o el máximo. El botón dice cuántas saldrán y lo que gastan en total, contando los materiales, las coronas y el sitio de la bolsa. Es lo mismo que hacerlas una a una, también en la suerte y en lo que se aprende (`enTanda`, en `oficios.js`). Si se van a gastar hallazgos, vestigios o trofeos en varias, pregunta antes.
 
 Las partidas en las que ya se había aprendido artesanía conservan ese nivel en los tres talleres.
 

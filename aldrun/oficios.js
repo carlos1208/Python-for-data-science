@@ -79,6 +79,14 @@ function bebe(k) { const [r, i] = partesMat(k), E = ELIXIRES[i]; if (!E || !(G.r
 const elixirEn = r => { const b = G.ofi && G.ofi.b; return b && b.n > 0 && r <= b.r ? ELIXIRES[b.k] : null; }, conElixir = (us, r) => { const E = elixirEn(r); if (E) for (const u of us) if (u.hero) E.pon(u); return us; }; // como la comida, hace efecto en su región y en las anteriores
 function gastaElixir(r) { const b = G.ofi && G.ofi.b; if (!elixirEn(r)) return null; if (!--b.n) G.ofi.b = null; return { k: b.r + '_' + b.k, n: b.n }; }
 
+// ---- De varias en varias ----
+// Hacer n de una vez es hacerlas una a una: las mismas cuentas, la misma suerte y lo mismo aprendido. Se para en cuanto falte algo
+const TANDAS = [1, 5, 10, 0], porMat = l => l.reduce((a, [k, n]) => Math.min(a, Math.floor((G.res[k] || 0) / n)), 999), porOro = c => c > 0 ? Math.max(0, Math.floor(G.gold / c)) : 999, porVeces = (l, n) => l.map(([k, v]) => [k, v * n]); // en TANDAS, 0 es todas las que se pueda
+const cuantasPieza = (t, s, q) => { if (q === UNICO && !t) return 0; const c = piezaTaller(t, s, q); return nivelOfi(c.of) < c.l ? 0 : Math.max(0, Math.min(porMat(c.res), porOro(c.gold), MAX_BOLSA - G.inv.length)); };
+const cuantasCocina = (r, i) => nivelOfi('coc') < recetaDe(i).l ? 0 : porMat(costeCocina(r, i)), cuantasElixir = (r, i) => nivelOfi('alq') < ELIXIRES[i].l ? 0 : porMat(costeElixir(r, i)), cuantasTalla = r => { const c = costeTalla(r); return nivelOfi('joy') < pideTalla(r) ? 0 : Math.min(porMat(c.res), porOro(c.gold)); };
+const deTanda = (n, hay) => n ? Math.min(n, hay) : hay;
+function enTanda(n, f) { const l = []; let sube = 0, q; while (l.length < n && (q = f())) { l.push(q); sube += q.sube; } return l.length ? { l, sube } : null; } // { l: lo que ha salido cada vez, sube: niveles ganados en total }
+
 // ---- Cuánto vale cada cosa ----
 const VALE = { b: 12, g: 9, z: 1.5, d: 2.5, c: 9, e: 9, k: 10, n: 10, q: 30, r: 8, p: 9, t: 9, s: 11, v: 13, i: 24 }, valeMat = k => { const [r, i] = partesMat(k); return Math.max(1, Math.round((6 + (r * 20 + 10) * 1.6) * .45 * (GEMAS[i] ? 20 : VALE[i] || 1))); };
 
