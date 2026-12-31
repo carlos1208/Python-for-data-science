@@ -66,9 +66,9 @@ function cuadroMundo(dt) {
 // ---- Qué hay bajo el puntero ----
 function cuerpoEn(px, py, l) { let m = null, my = -1; for (const u of l) { if (!u.v || !u.v.act) continue; const [bx, by] = OV.pie(u), [, ty] = OV.copa(u), h = by - ty, w = Math.max(16, h * .4); if (Math.abs(px - bx) < w && py > ty - 4 && py < by + h * .18 && by > my) { m = u; my = by; } } return m; }
 const casillaEn = (px, py) => { const h = M3.suelo3(px, py); return h ? { x: Math.round(h.x), y: Math.round(h.z) } : null; };
-function apuntaMundo(px, py) {
+function apuntaMundo(px, py) { // la casilla de salida manda sobre el vecino que la tape con el cuerpo
   const f = (MUN.bordes || []).find(q => Math.hypot(q.x - px, q.y - py) < 27); if (f) return { t: 'salida', d: f.d };
-  const u = cuerpoEn(px, py, [...MUN.vecinos, ...MUN.grupos.flatMap(g => g.cuerpos)]), c = casillaEn(px, py), z = cosaEn(px, py); if (z) return { t: 'cosa', z }; if (u) return u.k ? { t: 'vecino', u } : { t: 'grupo', g: u.grupo }; const y = yacEn(px, py); if (y) return { t: 'yac', y }; if (!c) return null;
+  const u = cuerpoEn(px, py, [...MUN.vecinos, ...MUN.grupos.flatMap(g => g.cuerpos)]), c = casillaEn(px, py), z = cosaEn(px, py), s = u && u.k && c && Object.keys(EXITS).find(d => haySalida(d) && !dist(c, EXITS[d])); if (z) return { t: 'cosa', z }; if (s) return { t: 'salida', d: s }; if (u) return u.k ? { t: 'vecino', u } : { t: 'grupo', g: u.grupo }; const y = yacEn(px, py); if (y) return { t: 'yac', y }; if (!c) return null;
   for (const d in EXITS) if (haySalida(d) && dist(c, EXITS[d]) <= (inGrid(c.x, c.y) ? 1 : 4)) return { t: 'salida', d }; return inGrid(c.x, c.y) ? { t: 'suelo', ...c } : null;
 }
 function vaVecino(u) { // se acerca y lo saluda
