@@ -111,6 +111,23 @@ function matTrazo(u) { return new THREE.ShaderMaterial({ side: THREE.BackSide, u
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   }` }); }
+// El del decorado: sigue el viento de las hojas, la niebla y el fundido de lo que tapa a alguien, y es más fino y de color para no competir con las figuras
+let matTrazoCampo_ = null; const matTrazoCampo = () => matTrazoCampo_ ||= new THREE.ShaderMaterial({ side: THREE.BackSide, fog: true, uniforms: { uPx: TRAZO.x, uGr: TRAZO.g, uT: RELOJ, uViento: VIENTO, fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 100 } }, vertexShader: `attribute vec4 aCol,aTr,aIns;uniform vec2 uPx;uniform float uGr,uT,uViento;varying vec4 vC;
+  #include <common>
+  #include <fog_pars_vertex>
+  void main(){vec3 transformed=position;vec3 w=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;if(aCol.a*255.>3.5&&aCol.a*255.<4.5){float f=uT*1.7+w.x*.55+w.z*.75;transformed.xz+=vec2(sin(f+position.y*1.2),cos(f*.83+position.x*1.5))*.036*uViento*min(position.y,2.4);}
+  vC=vec4(aCol.rgb*sqrt(max(aIns.rgb,0.)),aIns.a);vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(transformed,1.);vec3 n=normalize((modelViewMatrix*instanceMatrix*vec4(aTr.xyz,0.)).xyz);gl_Position=projectionMatrix*mvPosition;vec2 d=(projectionMatrix*vec4(n,0.)).xy;float l=length(d);
+  float g=uGr*.85*clamp(26./gl_Position.w,.6,1.8);gl_Position.xy+=l>1e-4?d/l*min(1.,length(n.xy)*2.)*uPx*g*gl_Position.w:vec2(0.);gl_Position.z+=.0006*gl_Position.w;if(aCol.a*255.>1.5&&aCol.a*255.<2.5)gl_Position=vec4(2.,2.,2.,1.);
+  #include <fog_vertex>
+  }`, fragmentShader: `varying vec4 vC;
+  #include <common>
+  #include <fog_pars_fragment>
+  float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}float b4(vec2 a){return b2(.5*a)*.25+b2(a);}
+  void main(){if(vC.a<.995&&b4(gl_FragCoord.xy)>=vC.a)discard;vec3 c=pow(max(vC.rgb,0.),vec3(2.2));gl_FragColor=vec4(c*.16+vec3(.005,.003,.01),1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+  }` });
 function trazaPieza(m) { const t = new THREE.Mesh(rasgo(m.geometry), matTrazo(m.material.userData.u)); t.userData.trazo = 1; m.add(t); return t; }
 
 // ---- Personaje animado ----
