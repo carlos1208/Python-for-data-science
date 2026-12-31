@@ -45,11 +45,11 @@ function cose(o, L, pelo) { // geometría: { p posiciones, n normales, c colores
   const r = new THREE.BufferGeometry(), at = (k, a, n, z) => r.setAttribute(k, new THREE.BufferAttribute(a, n, z)); at('position', pos, 3); at('normal', nor, 4, true); at('aCol', col, 4, true); at('skinIndex', ji, 4); at('skinWeight', jw, 4, true); r.setIndex(new THREE.BufferAttribute(ix, 1)); return r;
 }
 const VESTIDAS = new Map(); // figuras vestidas, las últimas primero: probarse ropa no puede llenar la memoria. Si se tira una que aún se ve, la gráfica la vuelve a recibir sola
-function vestida(m, look) { let o = VESTIDAS.get(look.key); if (o) VESTIDAS.delete(look.key); else { o = cose(geoDe(m, look.p, look.t, codDe(look)), look.cose(), look.pelo); if (m.W) o = HECHURA.malla(o, m.W); } VESTIDAS.set(look.key, o); if (VESTIDAS.size > 24) { const [k, g] = VESTIDAS.entries().next().value; VESTIDAS.delete(k); g.dispose(); } return o; }
+function vestida(m, look) { let o = VESTIDAS.get(look.key); if (o) VESTIDAS.delete(look.key); else { const c = g => cose(g, look.cose(), look.pelo), g = geoDe(m, look.p, look.t, codDe(look)); o = m.W ? MIEMBROS.cuerpo(g, m, c) : c(g); } VESTIDAS.set(look.key, o); if (VESTIDAS.size > 24) { const [k, g] = VESTIDAS.entries().next().value; VESTIDAS.delete(k); g.dispose(); } return o; }
 
 function cuerpoDe(m, look) { // la malla de una figura, ya con su talle y con lo que lleve cosido
   if (look.cose) return vestida(m, look); const p = look.p || Object.keys(m.g || {}), k = look.key || JSON.stringify([look.m, look.p, look.t, look.k]); if (!m.W) return geoDe(m, p, look.t, codDe(look), k);
-  const q = k + '·' + m.id; let o = GEO.get(q); if (!o) { o = HECHURA.malla(geoDe(m, p, look.t, codDe(look)), m.W); o.userData.comun = 1; GEO.set(q, o); } return o;
+  const q = k + '·' + m.id; let o = GEO.get(q); if (!o) { o = MIEMBROS.cuerpo(geoDe(m, p, look.t, codDe(look)), m); o.userData.comun = 1; GEO.set(q, o); } return o;
 }
 
 // ---- Material único del juego: luz física + color por vértice, contraluz, destello de golpe, disolución y capa de nieve, musgo o ceniza ----
@@ -150,6 +150,7 @@ function clipsDe(m) {
   }
   CLIPS.set(m.id, o); return o;
 }
+const GEMELOS = new WeakMap(), gemelo = c => { let g = GEMELOS.get(c); if (!g) GEMELOS.set(c, g = new THREE.AnimationClip(c.name + ' 2', c.duration, c.tracks)); return g; }; // la misma animación otra vez, sin copiar sus datos
 const ESCALA = 1.24; // tamaño de los personajes respecto a la casilla
 class Actor { // look: {m modelo, p piezas, t tinta, k códigos, h alto, y vuelo, alt equivalencias de animación}
   constructor(look) {
@@ -163,7 +164,7 @@ class Actor { // look: {m modelo, p piezas, t tinta, k códigos, h alto, y vuelo
     const b0 = look.b0 ?? m.h[0], h0 = m.alto || look.h0 || m.h[1] - b0; this.s = (look.h || 1.5) * ESCALA / h0; this.alto = (look.h || 1.5) * ESCALA + (look.y || 0); this.c.scale.setScalar(this.s); this.y0 = (look.y || 0) - b0 * this.s; this.c.position.y = this.y0;
     for (const o of [this.mesh, this.traz]) if (o) { o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, b0 + h0 * .5, 0), h0 * 1.25); o.frustumCulled = true; } // quien queda fuera de la pantalla no se dibuja; el hueco es ancho para que quepan saltos, caídas y alas
     this.hs = Object.entries(look.hs || {}).filter(([n]) => this.B[n]).map(([n, v]) => [this.B[n], ...(Array.isArray(v) ? v : [v, v, v])]);
-    this.mx = new THREE.AnimationMixer(this.c); this.cl = clipsDe(m); this.act = null; this.t = Math.random() * 9; this.rot = 0; this.ang = 0; this.recto = []; this.fijos = []; if (look.extra) look.extra(this); if (this.traz) { const L = []; this.g.traverse(o => o.userData.suya && o.castShadow && !o.material.transparent && L.push(o)); L.forEach(trazaPieza); } this.base('idle', 0); this.asienta();
+    this.mx = new THREE.AnimationMixer(this.c); this.cl = clipsDe(m); this.act = null; this.vivas = new Set(); this.antes = []; this.pp = {}; this.vel = this.tb = this.incl = this.pie0 = 0; this.ritmo = 1; this.piernas = this.B['toes.l'] ? MARCHA.piernas(this.B) : null; this.t = Math.random() * 9; this.rot = 0; this.ang = 0; this.recto = []; this.fijos = []; if (look.extra) look.extra(this); if (this.traz) { const L = []; this.g.traverse(o => o.userData.suya && o.castShadow && !o.material.transparent && L.push(o)); L.forEach(trazaPieza); } this.base('idle', 0); this.asienta();
   }
   asienta() { // tras cambiar proporciones: pies en el suelo y objetos de la mano derechos
     const v = new THREE.Vector3(), bajo = () => { this.c.updateMatrixWorld(true); return Math.min(...Object.values(this.B).map(b => b.getWorldPosition(v).y)); }; this.mx.update(0);
@@ -173,20 +174,40 @@ class Actor { // look: {m modelo, p piezas, t tinta, k códigos, h alto, y vuelo
   }
   proporcion() { for (const [b, x, y, z] of this.hs) b.scale.set(x, y, z); }
   nombre(n) { const a = this.look.alt && this.look.alt[n]; if (a && this.cl[a]) return a; if (this.cl[n]) return n; const s = { run: 'walk', walk: 'idle', cast: 'attack', attack: 'cast', combat: 'idle', punch: 'attack' }[n]; return s ? this.nombre(s) : null; }
-  base(n, f = .18) { // animación de fondo en bucle
-    n = this.nombre(n) || 'idle'; if (this.bn === n) return; this.bn = n; const a = this.mx.clipAction(this.cl[n]); a.reset(); a.setLoop(THREE.LoopRepeat); a.setEffectiveWeight(1); a.setEffectiveTimeScale(1); if (n === 'idle') a.time = this.t % a.getClip().duration; a.play();
-    if (this.ba && this.ba !== a) this.ba.crossFadeTo(a, f, false); else if (f) a.fadeIn(f); this.ba = a;
+  // Cambio de una animación a otra sin cortes: las que estén sonando se van desde el peso que tengan y la nueva entra desde el suyo, así que cambiar a mitad de un cambio tampoco da un salto. Las dos ajustan el paso mientras se cruzan
+  cruza(a, f, v = 1, t = 0) {
+    const de = this.sue, w = this.vivas.has(a) ? a.getEffectiveWeight() : 0; for (const o of this.vivas) if (o !== a) { o.weight = o.getEffectiveWeight(); o.stopFading(); if (o !== de) o.fadeOut(f || .01); }
+    if (w < .01) { a.reset(); a.time = t; } else { a.paused = false; a.stopFading(); a.stopWarping(); } a.enabled = true; a.setEffectiveWeight(1); a.timeScale = 1; a.play();
+    if (de && de !== a && f) { de.timeScale ||= 1; de.crossFadeTo(a, f, true); if (w > .01) a._scheduleFading(f, w, 1); } else if (de && de !== a) de.stop(); a.timeScale = v; this.vivas.add(a); this.sue = a;
   }
-  una(n, { v = 1, f = .1, queda = 0 } = {}) { // animación de una sola vez; devuelve su duración en segundos
-    n = this.nombre(n); if (!n) return 0; const a = this.mx.clipAction(this.cl[n], undefined); if (a === this.ba) return .3; if (this.oa && this.oa !== a) this.oa.fadeOut(f);
-    a.reset(); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; a.setEffectiveTimeScale(v); a.setEffectiveWeight(1); a.fadeIn(f); a.play(); this.oa = a; const d = a.getClip().duration / v; this.fin = queda ? 1e9 : this.reloj + d - .16; if (this.ba) { this.ba.fadeOut(f); } return d;
+  enBucle(n) { const a = this.mx.clipAction(this.cl[n]); a.setLoop(THREE.LoopRepeat); a.clampWhenFinished = false; return a; }
+  base(n, f = .22) { // animación de fondo en bucle. Andar y correr se piden igual: cuál de las dos toca lo decide la velocidad a la que va
+    n = this.nombre(n) || 'idle'; if (this.bn === n) return; this.bn = n; this.tb = 0; if (this.oa && (this.fin > 1e8 || !CICLOS[n])) return; this.oa = null; this.pon(n, f); // un golpe a medias se acaba, salvo que eche a andar
   }
-  suelta(f = .18) { if (!this.oa) return; this.oa.fadeOut(f); this.oa = null; if (this.ba) { this.ba.reset(); this.ba.fadeIn(f); this.ba.play(); } }
+  pon(n, f) {
+    if (f && CICLOS[this.cn] && !CICLOS[n]) f = Math.max(f, .3); const v = this.ba, vn = this.cn, a = this.enBucle(n), c = CICLOS[n] ? MARCHA.ciclo(this.m, n, this.cl[n], this.mesh.geometry, this.cl.idle) : null, d = a.getClip().duration; let t = n === 'idle' || n === 'combat' ? this.t % d : 0;
+    if (c && this.ciclo && CICLOS[vn] && v) t = ((v.time / this.ciclo.d - this.ciclo.pies[0].ini + c.pies[0].ini) % 1 + 1) % 1 * d; else if (c) t = c.pies[this.pie0 ^= 1]?.ini * d || 0; // de andar a correr sigue el mismo pie; si estaba quieto, cada vez sale con uno
+    this.ciclo = c; this.cn = n; this.ba = a; if (this.sue !== a) this.cruza(a, f, c ? this.ritmo : 1, t);
+  }
+  una(n, { v = 1, f = .12, queda = 0 } = {}) { // animación de una sola vez; devuelve su duración en segundos
+    n = this.nombre(n); if (!n) return 0; const cl = this.cl[n]; let a = this.mx.clipAction(cl); if (a === this.ba) return .3; if (a === this.sue) a = this.mx.clipAction(gemelo(cl)); if (a === this.sue) a = this.mx.clipAction(cl); // el mismo golpe dos veces seguidas: el segundo es un gemelo, y también se cruzan
+    a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; const otra = this.vivas.has(a); this.cruza(a, f, v); if (otra) a.time = 0; this.oa = a; const d = cl.duration / v; this.fin = queda ? 1e9 : this.reloj + d - Math.min(.24, d * .35); return d;
+  }
+  suelta(f = .24) { if (!this.oa) return; this.oa = null; const n = this.bn; if (n !== this.cn) return this.pon(n, f); if (this.ba && this.sue !== this.ba) this.cruza(this.ba, f, this.ciclo ? this.ritmo : 1, this.ba.time); }
   reloj = 0; lento = 1; // lento: cuánto se mueve en reposo (0, quieto del todo), por lo que le hayan puesto encima
+  guarda_(L) { for (let i = 0; i < 3; i++) this.antes.push([L[i], L[i].quaternion.clone()]); }
+  lleva(dt) { // a cuánto se mueve de verdad, y con eso el paso y el cuerpo: se echa hacia delante al arrancar y hacia atrás al frenar
+    const p = this.g.position, u = this.pp; let v = 0; if (u.x !== undefined && dt > 0) { v = Math.hypot(p.x - u.x, p.z - u.z) / dt; if (v > 15) v = 0; } u.x = p.x; u.z = p.z; const v0 = this.vel; this.vel += (v - v0) * Math.min(1, dt * 16); this.tb += dt;
+    if (this.ciclo && !this.oa) {
+      const c = this.ciclo, k = this.s * this.g.scale.x, w = this.nombre('walk'), r = this.nombre('run'); if (w !== r && this.tb > .16) { const vw = MARCHA.ciclo(this.m, 'walk', this.cl[w], this.mesh.geometry, this.cl.idle).v * k || 1.5; if (this.cn === r && this.vel < vw * 1.25) this.pon(w, .26); else if (this.cn === w && this.vel > vw * 1.6) this.pon(r, .26); }
+      const nat = this.ciclo.v * k; this.ritmo = nat > .1 ? Math.max(.55, Math.min(2.1, this.vel / nat)) : Math.max(.8, Math.min(1.7, this.vel / 1.8)); this.ba.timeScale = this.tb < .1 ? Math.max(.8, this.ritmo) : this.ritmo;
+    }
+    if (!this.look.std && this.piernas) { const q = Math.max(-.16, Math.min(.16, (this.vel - v0) / Math.max(dt, .008) * .012)) * (this.oa ? .4 : 1); this.incl += (q - this.incl) * Math.min(1, dt * 9); this.c.rotation.x = this.incl; }
+  }
   update(dt) {
-    this.reloj += dt; if (this.oa && this.reloj > this.fin) this.suelta(); this.mx.update(this.oa ? dt : dt * this.lento); if (this.hs.length) this.proporcion();
-    let d = this.rot - this.ang; d = Math.atan2(Math.sin(d), Math.cos(d)); this.ang += d * Math.min(1, dt * 14); this.g.rotation.y = this.ang; if (this.look.y) this.c.position.y = this.y0 + Math.sin(this.reloj * 2.1 + this.t) * .05;
-    if (this.tick) this.tick(dt, this.reloj);
+    this.reloj += dt; if (this.oa && this.reloj > this.fin) this.suelta(); for (const [b, q] of this.antes) b.quaternion.copy(q); this.antes.length = 0; this.lleva(dt); this.mx.update(this.oa || this.ciclo ? dt : dt * this.lento); if (this.vivas.size > 1) for (const o of this.vivas) if (o !== this.sue && !o.getEffectiveWeight()) { o.stop(); this.vivas.delete(o); } if (this.hs.length) this.proporcion();
+    let d = this.rot - this.ang; d = Math.atan2(Math.sin(d), Math.cos(d)); this.ang += d * (1 - Math.exp(-dt * 13)); this.g.rotation.y = this.ang; if (this.look.y) this.c.position.y = this.y0 + Math.sin(this.reloj * 2.1 + this.t) * .05;
+    if (this.ciclo) MARCHA.anda(this, this.ba.getEffectiveWeight(), this.vel, dt); if (this.tick) this.tick(dt, this.reloj);
   }
   libera() { // suelta también lo que se le hizo a medida (auras, adornos, chispas): si se queda en la gráfica, al cabo de muchos mapas el móvil la corta
     this.g.removeFromParent(); this.g.traverse(m => { if (m === this.mesh || m === this.traz || !m.geometry) return; if (m.userData.trazo) return sueltaMat(m.material); if (!m.geometry.userData.comun) m.geometry.dispose(); if (m.userData.suya) m.material.dispose(); }); sueltaMat(this.mat); if (this.traz) sueltaMat(this.traz.material); this.mesh.skeleton.dispose(); this.mx.stopAllAction(); if (this.alLiberar) this.alLiberar(); }
