@@ -30,10 +30,10 @@ function encarna(u, rot = TOPE) { // le da cuerpo a una unidad en su casilla
 }
 const desencarna = u => { if (u.v && u.v.act) { AURA.quita(u); EF.burbuja(u, false); M3.menos(u.v.act); u.v.act = null; quitaMascota(u); } };
 const mira_ = (u, x, y) => { const dx = x - u.v.x, dz = y - u.v.y; if (u.v.act && (Math.abs(dx) > .01 || Math.abs(dz) > .01)) u.v.act.rot = Math.atan2(dx, dz); };
-async function anda(u, camino, v = 5.2) { // recorre el camino casilla a casilla
-  const a = u.v.act; if (!a || !camino.length) return; a.base(camino.length > 2 || v > 5 ? 'run' : 'walk', .1); let paso = 0;
-  for (const c of camino) { const x0 = u.v.x, y0 = u.v.y; if (LU) LU.quieto = 0; mira_(u, c.x, c.y); await tween(Math.hypot(c.x - x0, c.y - y0) / v, k => { u.v.x = x0 + (c.x - x0) * k; u.v.y = y0 + (c.y - y0) * k; }, k => k); if (paso++ % 2 === 0 && !(F && oculto(u))) protege('un efecto', () => { EF.polvo(u.v.x, u.v.y); suena('paso', .25); }); }
-  if (u.v.act === a) a.base(u.v.reposo || 'idle', .15);
+async function anda(u, camino, v = 5.2) { // recorre el camino de una vez: arranca y frena poco a poco y no se para en cada casilla
+  const a = u.v.act; if (!a || !camino.length) return; const P = [{ x: u.v.x, y: u.v.y }, ...camino], S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y)); const L = S[S.length - 1], r = Math.min(.12, L / v), T = L / v + r; let n = 0; if (L < .001) return; a.base(camino.length > 2 || v > 5 ? 'run' : 'walk');
+  await tween(T, k => { const t = k * T, d = k >= 1 ? L : t < r ? v / r * t * t / 2 : t > T - r ? L - v / r * (T - t) ** 2 / 2 : v * (t - r / 2); while (n < P.length - 1 && (n === 0 || d >= S[n])) { n++; if (LU) LU.quieto = 0; mira_(u, P[n].x, P[n].y); } const p = P[n - 1], q = P[n], f = S[n] > S[n - 1] ? Math.min(1, (d - S[n - 1]) / (S[n] - S[n - 1])) : 1; u.v.x = p.x + (q.x - p.x) * f; u.v.y = p.y + (q.y - p.y) * f; }, k => k);
+  if (u.v.act === a) a.base(u.v.reposo || 'idle');
 }
 
 // ---- Avisos, preguntas y telón ----

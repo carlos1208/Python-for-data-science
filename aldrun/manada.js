@@ -8,7 +8,7 @@ async function saltaMas(q, [x, y], el, { d = .12, h = .4, an = .3 } = {}) { // v
 }
 const rotuloMas = e => { const q = e.mas && e.mas.v && e.mas.v.mas, s = q && q.dice || ''; if (s) q.dice = ''; return s; }; // lo que se lee encima del número de un golpe a una
 const crecida = (q, va) => Math.max(1.2, Math.min(1.9, (va ? 1.55 : 1.3) / (q.a.alto * 1.22))); // cuánto crece al hacer su gran truco: las pequeñas más, para que se vean, y las grandes sin tapar a nadie
-const vuelveMas = u => { const q = u.v.mas; if (q) { q.a.base('idle', .1); vuelve(q, ...casaMas(u)).then(() => { q.a.rot = u.v.act ? u.v.act.rot : q.a.rot; }); } };
+const vuelveMas = u => { const q = u.v.mas; if (q) { q.a.base('idle'); vuelve(q, ...casaMas(u)).then(() => { q.a.rot = u.v.act ? u.v.act.rot : q.a.rot; }); } };
 const diceMas = (u, s, o = {}) => { const q = u.v.mas; if (q) OV.salta({ v: { x: q.x, y: q.y, ox: 0, oy: 0, oz: 0, act: q.a } }, s, { palabra: 1, c: '#fff0c0', t: 17, ...o }); };
 function alientaMas(u, q, dt) { // en cada cuadro de combate: con el vínculo lleno le suben chispas doradas
   if (!conMas(u) || vinDe(u) < VINCULO.max || q.obra || modo !== 'lucha') return; if ((q.br = (q.br || 0) - dt) < 0) { q.br = .55; EF.suben(q.x, q.y, 'luz', 2, 1, .35); }

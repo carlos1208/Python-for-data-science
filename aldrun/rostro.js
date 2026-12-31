@@ -37,6 +37,6 @@ const ROSTRO = (() => {
   return {
     TINTE: TINTE_PELO, OJOS, PELO: PELO_,
     // Piezas de la cara y el pelo, listas para coser. casco: si lleva algo en la cabeza que tape el peinado; capucha: si solo asoma lo de delante
-    piezas(k, { piel, pelo, col, casco, capucha }) { const H = PELO_[k] || PELO_.vecino, d = oscuro(pelo, .22), peina = () => k === 'vecino' ? [] : capucha ? [...FLEQUILLO(pelo), ...H.bajo ? H.bajo(pelo, d, col) : []] : [...H.siempre(pelo, d, col), ...casco ? [] : H.libre(pelo, d, col)]; return [[22, hace(['rostro', k, piel, pelo, col, +!!casco, +!!capucha].join(), () => junta(une([...ojos(k, piel, pelo), ...H.rasgo ? H.rasgo(pelo) : [], ...peina()].map(g => { if (g.index) g = g.toNonIndexed(); for (const a in g.attributes) if (!/^(position|normal|aCol)$/.test(a)) g.deleteAttribute(a); return g; }))))]]; },
+    piezas(k, { piel, pelo, col, casco, capucha }) { GRANO.es('tela', col); GRANO.es('pelo', pelo); GRANO.es('liso', piel); const H = PELO_[k] || PELO_.vecino, d = oscuro(pelo, .22), peina = () => k === 'vecino' ? [] : capucha ? [...FLEQUILLO(pelo), ...H.bajo ? H.bajo(pelo, d, col) : []] : [...H.siempre(pelo, d, col), ...casco ? [] : H.libre(pelo, d, col)]; return [[22, hace(['rostro', k, piel, pelo, col, +!!casco, +!!capucha].join(), () => junta(une([...ojos(k, piel, pelo), ...H.rasgo ? H.rasgo(pelo) : [], ...peina()].map(g => { if (g.index) g = g.toNonIndexed(); for (const a in g.attributes) if (!/^(position|normal|aCol)$/.test(a)) g.deleteAttribute(a); return g; })))), 2]]; },
   };
 })();

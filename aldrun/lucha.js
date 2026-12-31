@@ -77,7 +77,7 @@ async function juega(l) { // enseña lo que el motor ya ha decidido; un suceso q
 async function suceso(e, sig, l) {
   const u = e.u;
   if (u && oculto(u) && /^(cast|tp|buff|est|shield|heal|miss|txt)$/.test(e.t)) { if (e.t === 'cast') { diario(`${nombreDe(u)} lanza <i>${e.sp.n}</i>`); if (e.sp.fx.some(f => f.s === 'inv')) EF.desaparece(u); } return; } // nada que delate dónde está
-  if (e.t === 'move') { suena('paso', .3); await anda(u, e.path, 5.6); }
+  if (e.t === 'move') { await anda(u, e.path, 5.6); }
   else if (e.t === 'aviso') { miraZonas(); if (u.v.act) u.v.act.una('cast'); OV.salta(u, e.s, { palabra: 1, c: '#ff9a7a', t: 19 }); diario(`${nombreDe(u)}: ${e.s}`); suena('mal', .9); M3.sacude(.3); refresca(); await dormir(.55); return; }
   else if (e.t === 'furia') { const M = mecDe(u); if (u.v.act) u.v.act.una('cast'); EF.columna(u.v.x, u.v.y, 'san', 1.5, 4.5, .9); for (const s of [1.4, 2.6]) EF.onda(u.v.x, u.v.y, 'san', s, .8); EF.suben(u.v.x, u.v.y, 'san', 26, 1, .9); M3.sacude(1); suena('jefe', .8); cartel(`${RETRATO.cara(u)}<span><small>${escapa(u.name)}</small>¡Se enfurece!<em>${M.f}</em></span>`, 'remate' + (ene(u) ? ' rival' : ''), 2600 / ritmo()); diario(`${nombreDe(u)} se enfurece. ${M.f}`); await dormir(1.1); return; }
   else if (e.t === 'come') { const w = e.w; if (w.v.act && u.v.act) { const { x, y } = w.v; u.v.act.una('attack'); await tween(.28, k => { w.v.x = x + (u.v.x - x) * k; w.v.y = y + (u.v.y - y) * k; w.v.oy = Math.sin(k * Math.PI) * .8; }, k => k); } OV.salta(u, '¡Ñam!', { palabra: 1, c: '#9cf58a', t: 24 }); suena('caida', .6); diario(`${nombreDe(u)} se come un pedazo suyo`); return; }

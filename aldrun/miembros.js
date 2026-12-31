@@ -24,5 +24,5 @@ const MIEMBROS = (() => {
     const A = o.attributes, n0 = A.position.count, n1 = V.length / 3, r = new THREE.BufferGeometry(), D = { position: V, normal: NO, aCol: CO, skinIndex: JI, skinWeight: JW }; for (const k in A) { const a = A[k], z = a.itemSize, b = new a.array.constructor((n0 + n1) * z); b.set(a.array); if (D[k]) b.set(D[k], n0 * z); r.setAttribute(k, new THREE.BufferAttribute(b, z, a.normalized)); }
     const I = o.index.array, X = new (n0 + n1 > 65535 ? Uint32Array : Uint16Array)(I.length + IX.length); X.set(I); IX.forEach((i, k) => { X[I.length + k] = i + n0; }); r.setIndex(new THREE.BufferAttribute(X, 1)); return r;
   }
-  return { cuerpo(g, m, cosido) { const q = m.medidas && m.medidas.piernas !== 0 ? poda(g, m.de) : null, o = HECHURA.malla(cosido ? cosido(q ? q.g : g) : q ? q.g : g, m.W); return q ? piernas(o, m, q) : o; } };
+  return { cuerpo(g, m, cosido) { const q = m.medidas && m.medidas.piernas !== 0 ? poda(g, m.de) : null, o = HECHURA.malla(cosido ? cosido(q ? q.g : g) : q ? q.g : g, m.W); return TELAS.reparte(q ? piernas(o, m, q) : o, m); } };
 })();

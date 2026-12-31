@@ -51,7 +51,8 @@ const ARNES = (() => {
   const PIEL = '#8a6a4c', PIEDRA = '#8a97a6', HUESO = '#f3e6cc';
   function paleta(cls, i, col, propio) {
     const m = ROPA.MODA[i], e = Math.min(5, Math.ceil(i / 4)), p = { ...m, tela: propio ? col : mezcla(col, m.tela, .16), tela2: propio ? oscuro(col, .42) : mezcla(m.tela, m.tela2, .55), hierro: oscuro(m.metal, .42), hueso: mezcla(HUESO, m.adorno, .12), piel: mezcla(PIEL, m.tela2, .3), piedra: mezcla(mezcla(PIEDRA, m.tela2, .3), m.metal, .11 * (e - 1)), propia: col, honda: oscuro(col, .5) };
-    if (cls === 'sanguino') { p.metal = mezcla(m.metal, '#2c1c24', .62); p.hierro = mezcla(m.metal, '#1a1016', .8); p.sangre = e > 2 ? '#ff2a44' : '#c8182e'; } if (cls === 'filo') { p.tela = propio ? col : mezcla(oscuro(col, .28), m.tela, .12); p.tela2 = propio ? oscuro(col, .5) : mezcla(oscuro(col, .5), m.tela, .3); p.metal = mezcla(m.metal, '#5a6070', .45); p.hierro = mezcla(m.metal, '#1c1a28', .75); } if (cls === 'runico') { p.metal = p.piedra; } return p;
+    if (cls === 'sanguino') { p.metal = mezcla(m.metal, '#2c1c24', .62); p.hierro = mezcla(m.metal, '#1a1016', .8); p.sangre = e > 2 ? '#ff2a44' : '#c8182e'; } if (cls === 'filo') { p.tela = propio ? col : mezcla(oscuro(col, .28), m.tela, .12); p.tela2 = propio ? oscuro(col, .5) : mezcla(oscuro(col, .5), m.tela, .3); p.metal = mezcla(m.metal, '#5a6070', .45); p.hierro = mezcla(m.metal, '#1c1a28', .75); } if (cls === 'runico') { p.metal = p.piedra; }
+    GRANO.es('tela', p.tela, p.tela2, p.propia, p.honda); GRANO.es('piedra', p.piedra); GRANO.es('pelo', p.piel); return p;
   }
 
   // ---- Las diez clases. q: { g de 1 a 20, e rango de 1 a 5, n paso dentro del rango de 0 a 3, k de 0 a 1 } ----
@@ -189,8 +190,8 @@ const ARNES = (() => {
   return {
     paleta, CLASE,
     piezas(cls, v, col) { // lista [articulación, geometría] de lo que lleva puesto; col, el color del personaje
-      const A = CLASE[cls], l = [], de = i => paleta(cls, i, col, v.propio), cl = (k, i, f) => hace([cls, k, i, col, +v.propio].join(), f), una = (k, i, h) => { if (A[k]) l.push([h, cl(k, i, () => junta(une(nada(A[k](de(i), pasoDe(i))))))]); }, par = (k, i, [a, b]) => { if (!A[k]) return; const g = cl(k, i, () => { const q = une(nada(A[k](de(i), pasoDe(i)))); return [junta(q), junta(espejo(q))]; }); l.push([a, g[0]], [b, g[1]]); };
-      if (v.casco > 0) una('casco', v.casco, 22); if (v.espalda > 0) una('espalda', v.espalda, 23); if (v.capa > 0) l.push([23, cl('capa', v.capa, () => { const p = de(v.capa), [largo, borde, ancho] = A.capa(pasoDe(v.capa)); return junta(mueve(une(capa(p, [p.capa[0], largo, borde, ancho])), 0, 0, -.03, 0, 0, 0, [1.12, 1, 1.24])); })]);
+      const A = CLASE[cls], l = [], de = i => paleta(cls, i, col, v.propio), cl = (k, i, f) => hace([cls, k, i, col, +v.propio].join(), f), una = (k, i, h) => { if (A[k]) l.push([h, cl(k, i, () => junta(une(nada(A[k](de(i), pasoDe(i)))))), k === 'cadera' ? 3 : 0]); }, par = (k, i, [a, b]) => { if (!A[k]) return; const g = cl(k, i, () => { const q = une(nada(A[k](de(i), pasoDe(i)))); return [junta(q), junta(espejo(q))]; }); const cae = k === 'muslo' || k === 'pierna' ? 4 : 0; l.push([a, g[0], cae], [b, g[1], cae]); };
+      if (v.casco > 0) una('casco', v.casco, 22); if (v.espalda > 0) una('espalda', v.espalda, 23); if (v.capa > 0) l.push([23, cl('capa', v.capa, () => { const p = de(v.capa), [largo, borde, ancho] = A.capa(pasoDe(v.capa)); return junta(mueve(une(capa(p, [p.capa[0], largo, borde, ancho])), 0, 0, -.03, 0, 0, 0, [1.12, 1, 1.24])); }), 1]);
       if (v.ropa > 0) { for (const k in HUESO_DE) una(k, v.ropa, HUESO_DE[k]); par('brazo', v.ropa, PAR.brazo); par('muslo', v.ropa, PAR.muslo); const h = cl('hombro', v.ropa, () => { const p = de(v.ropa), q = pasoDe(v.ropa), a = une(nada(A.hombro(p, q))), b = A.hombroD ? une(nada(A.hombroD(p, q))) : espejo(a); return [junta(alBrazo(a, cls, 0)), junta(alBrazo(b, cls, 1))]; }); l.push([3, h[0]], [7, h[1]]); }
       if (v.botas > 0) for (const k of ['pierna', 'pie']) par(k, v.botas, PAR[k]); return l;
     },

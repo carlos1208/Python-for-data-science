@@ -4,15 +4,16 @@ const T3 = THREE, V = (x, y, z) => new T3.Vector3(x, y, z);
 const CODKK = {}; for (const c of [3, 4, 7, 10, 11, 12, 35, 43, 49, 67, 68, 75, 99, 106, 107, 131, 139]) CODKK[c] = 1; for (const c of [86, 159]) CODKK[c] = 2; for (const c of [2, 34, 66, 98, 130]) CODKK[c] = 3;
 const pon = (o, l, c) => { for (const k of l) o[k] = c; return o; };
 const TELA = [8, 18, 40, 41, 50, 72, 73, 105, 113], TELA2 = [79, 104], ADORNO = [74, 81], PELO = [1, 33, 65, 97], PIEL = [0, 32, 64, 87, 96];
+const GRANOKK = {}; for (const [t, L] of [['tela', [...TELA, ...TELA2, ...ADORNO]], ['pelo', PELO], ['liso', [...PIEL, 2, 34, 66, 98, 130, 101]]]) for (const c of L) GRANOKK[c] = 8 * GRANO.TIPO[t]; // de qué es cada casilla; las demás, cuero
 
 // ---- Piezas hechas por código ----
 function tinte(g, c, cod = 0, gr = .3) { // color por vértice con degradado vertical
-  if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); g.computeBoundingBox(); const b = g.boundingBox, p = g.attributes.position, a = new Uint8Array(p.count * 4), k = rgbDe(c), h = Math.max(1e-4, b.max.y - b.min.y);
-  for (let i = 0; i < p.count; i++) { const t = (p.getY(i) - b.min.y) / h; a.set([...repinta(k, 100 * (1 + gr * (t * 2 - 1.1)), 100), cod], i * 4); } g.setAttribute('aCol', new T3.BufferAttribute(a, 4, true)); return g;
+  if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); g.computeBoundingBox(); const b = g.boundingBox, p = g.attributes.position, a = new Uint8Array(p.count * 4), k = rgbDe(c), q = GRANO.en(c, cod, b.max.x - b.min.x > (b.max.y - b.min.y) * 1.6, g.userData.roca), h = Math.max(1e-4, b.max.y - b.min.y);
+  for (let i = 0; i < p.count; i++) { const t = (p.getY(i) - b.min.y) / h; a.set([...repinta(k, 100 * (1 + gr * (t * 2 - 1.1)), 100), q], i * 4); } g.setAttribute('aCol', new T3.BufferAttribute(a, 4, true)); return g;
 }
 const mueve = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => { g.applyMatrix4(new T3.Matrix4().compose(V(x, y, z), new T3.Quaternion().setFromEuler(new T3.Euler(rx, ry, rz)), Array.isArray(s) ? V(...s) : V(s, s, s))); return g; };
 const une = l => T3.mergeGeometries(l), plano = g => { if (g.index) g = g.toNonIndexed(); g.computeVertexNormals(); return g; };
-function roca(r, sem, d = 1, apl = 1) { const R = rng32(sem), g = new T3.IcosahedronGeometry(r, d), p = g.attributes.position, m = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 1e3)).join(); let f = m.get(k); if (!f) m.set(k, f = .78 + R() * .42); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * apl, p.getZ(i) * f); } return plano(g); }
+function roca(r, sem, d = 1, apl = 1) { let R = rng32(sem), g = new T3.IcosahedronGeometry(r, d), p = g.attributes.position, m = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 1e3)).join(); let f = m.get(k); if (!f) m.set(k, f = .78 + R() * .42); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * apl, p.getZ(i) * f); } g = plano(g); g.userData.roca = 1; return g; }
 const pieza = (g, o = {}) => { const m = new T3.Mesh(g, material({ rim: .4, viva: 1.22, ...o })); m.castShadow = true; m.userData.suya = 1; return m; };
 const enHueso = (a, h, o, x = 0, y = 0, z = 0, s = 1) => { const e = a.m.s && a.m.s[h] || [1, 1, 1]; o.position.set(x * e[0], y * e[1], z * e[2]); o.scale.setScalar(s * (e[0] + e[1] + e[2]) / 3); a.B[h].add(o); return o; }; // si el cuerpo tiene otro talle, lo que cuelga de él también
 const giro = (x, y, z) => new T3.Quaternion().setFromEuler(new T3.Euler(x, y, z));
