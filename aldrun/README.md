@@ -19,7 +19,8 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **40 piezas ancestrales**, cuatro por jefe, que solo salen de las mazmorras: tan fuertes como las de los talleres, y con lo que ellas no dan.
 - **Ritmo y reacciones**: encadenar poderes distintos en el turno pega cada vez más, y juntar dos elementos sobre el mismo enemigo provoca una reacción.
 - **Mercado entre jugadores**: cada persona tiene su puesto y vende materiales, equipo y comida a las demás, siempre con el oro del juego. También compran y venden mercaderes de paso, y con `index.html` suelto son los únicos.
-- **73 logros** con 200 grados, puntos, cofres y títulos.
+- **La estatua de la plaza**: en cada campamento está la figura de quien va primero en la arena, y desde ella se le reta. Si vas tú, es la tuya.
+- **75 logros** con 206 grados, puntos, cofres y títulos.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
 - **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos con 1, 2 o 3 héroes por bando. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
 - **Arena**: combates contra los grupos de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
@@ -298,7 +299,7 @@ Quien está invitado solo para ver el juego puede comprar y vender mientras coin
 
 ## Logros
 
-Están en **Misiones → Logros**, en ocho ramas. Cada grado da puntos y oro; los puntos abren cofres con una pieza épica o legendaria y un vestuario completo, y el último grado de algunos da un título que se lee sobre el grupo. Hay uno por jefe que pide responder bien a su mecánica. Se cuentan también los que ya estaban cumplidos en partidas anteriores. Las reglas están en `logros.js`.
+Están en **Misiones → Logros**, en nueve ramas. Cada grado da puntos y oro; los puntos abren cofres con una pieza épica o legendaria y un vestuario completo, y el último grado de algunos da un título que se lee sobre el grupo. Hay uno por jefe que pide responder bien a su mecánica. Se cuentan también los que ya estaban cumplidos en partidas anteriores. Las reglas están en `logros.js`.
 
 ## Arena
 
@@ -321,6 +322,17 @@ Lo que queda por hacer al llegar arriba. Las reglas están en `favores.js` y `cu
 - **Laureles y honores**: los laureles salen de la arena, de los duelos y del cofre, y se gastan en ocho halos y cinco huellas que ven también los demás. No dan ninguna ventaja. Algunos piden además una hazaña.
 
 La IA jugando por los dos bandos saca entre cinco y seis victorias de media en un torneo (`node tests/cumbre.js torneos`).
+
+## La estatua de la plaza
+
+En medio de cada campamento está la figura de quien va primero en la clasificación de la arena: otra persona, un grupo del juego o tu grupo. Tocándola se abre su placa, y desde ahí se le reta. Las reglas están en `trono.js`, y la figura y la ventana, en `estatua.js`.
+
+- **Premio de la semana**: 25 laureles la primera vez que se le vence, da igual desde qué ventana se le rete. Si quien va primero eres tú, el rival es quien va detrás.
+- **Cansancio**: los grupos del juego que llegan tan arriba luchan con un 160 % de tu fuerza. Cada derrota en la que se aguanten tres rondas les quita 16 puntos, hasta quedar al 100 %, y también valen menos en la clasificación. El lunes vuelven a estar enteros. Los grupos de otras personas no se cansan: siempre se lucha de igual a igual.
+- **Tu estatua**: se elige qué héroe posa, una de ocho posturas y una de doce frases para la placa. Las frases están escritas de antemano porque las ven los demás. Mientras sea la tuya hay un tributo al día, con oro y cuatro laureles.
+- **De qué está hecha**: bronce, plata, oro, jade, cristal o mármol, según la liga. Se vacía a partir de la figura vestida del héroe en una sola malla, sin huesos que mover, y se guardan las cuatro últimas.
+
+Con la IA en los dos bandos, al primero del juego no se le vence cuando está entero, y sí más o menos la mitad de las veces tras cuatro derrotas (`node tests/trono.js fuerza`).
 
 ## En el móvil
 
@@ -368,6 +380,7 @@ La IA jugando por los dos bandos saca entre cinco y seis victorias de media en u
 | `vivo.js`, `sala.js` | Jugar en compañía: reglas de las mesas y del combate compartido, sin pantalla (`vivo.js`), y conexión, ventanas y recompensas (`sala.js`) |
 | `arena.js`, `ruedo.js`, `coliseo.js` | La arena: puntos, ligas, rivales y comprobación de combates, sin pantalla (`arena.js`); ventanas, combate, repeticiones y datos compartidos (`ruedo.js`), y el coliseo en 3D (`coliseo.js`) |
 | `favores.js`, `cumbre.js`, `gloria.js` | La cumbre: leyes de la semana y favores; torneo, cofre semanal, laureles y honores, sin pantalla; y sus ventanas |
+| `trono.js`, `estatua.js` | La estatua de la plaza: quién es el rival, premio, cansancio y tributo, sin pantalla; y la figura en 3D con su ventana |
 | `iconos.js`, `retratos.js`, `sonido.js`, `textos.js` | Iconos, retratos, música y efectos de sonido, textos |
 | `tools/` | Programas que generaron `modelos/`, `img/`, `audio/muestras.js` y `lib/three.js`; el juego no los necesita |
 
@@ -413,6 +426,8 @@ La IA jugando por los dos bandos saca entre cinco y seis victorias de media en u
 - `node tests/ruedo.js [reto|invitado|pestanas|todo] [carpeta de capturas]`: la arena entre varias personas, cada una en su navegador, con los datos compartidos y los permisos simulados. Necesita Playwright.
 - `node tests/cumbre.js [semilla]`: que cada ley y cada favor hagan lo que dicen, el torneo, el cofre, los honores y el guardado. Con `torneos <nivel>` dice cuántas victorias saca la IA, y con `favores <nivel>`, cuánto pesa cada favor.
 - `node tests/gloria.js [movil|pc|tumbado] [carpeta de capturas]`: un torneo entero tocándolo de verdad, cerrando el juego a medias, y también el cofre, los honores y sus halos en el mapa y en combate. Necesita Playwright.
+- `node tests/trono.js [semilla]`: el rival de la semana, el cansancio, el premio, el tributo, la ficha que ven los demás y el guardado. Con `fuerza <nivel>` dice cuántas veces se vence al primero del juego tras cada derrota.
+- `node tests/estatua.js [movil|pc|tumbado] [carpeta de capturas]`: tocar la estatua, retar, perder, vencer, cobrar el tributo, elegir postura y ver llegar a otra persona; y que esté en los diez campamentos sin dejar restos. Necesita Playwright.
 - `tests/motores.html`: ábrela en varios navegadores o aparatos; si el código que enseña coincide, todos calculan los combates igual.
 - `node tests/duelos.js <héroes por bando> <nivel> [vueltas]`: equilibrio de los duelos: qué sendas ganan, cuánto duran y si empezar decide.
 - `node tests/figuras.js`: cada monstruo, vecino, personaje de la historia e invocación tiene su modelo cargado en todas las regiones, y las mascotas, el suyo.

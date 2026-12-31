@@ -1,0 +1,88 @@
+// La estatua del trono en pantalla: la figura del campeón en la plaza de cada campamento, la ventana desde la que se le reta y los avisos de cuando cambia. Las reglas están en trono.js.
+// Se vacía como una estatua de verdad: se toma la figura del héroe, vestida y en su postura, y se vuelca en una sola malla quieta con el pedestal. En el mapa cuesta un dibujo, su trazo y ningún hueso.
+const ESTATUA = (() => {
+  // Cada liga, su material: [sombra, medio, luz, detalles, lo que brilla, código de superficie, pátina y cuánta]
+  const METAL = [
+    ['#43210f', '#b46c38', '#f4bd86', '#7a4422', '#ffb070', 1, '#4f9a86', .3], ['#3a435c', '#a3b1c8', '#f4f8ff', '#66728c', '#cfe4ff', 1, '#5a6478', .16], ['#6a3a06', '#e0a52c', '#fff2b0', '#a86a14', '#fff0a0', 1, '#8a5a12', .14],
+    ['#1c4f50', '#6cc4b6', '#eafff9', '#d8b860', '#9ffff0', 1, '#2f7f78', .16], ['#2b4796', '#86aff8', '#f4f9ff', '#e8cf78', '#bfe0ff', 5, '#4a6ad0', .2], ['#54406a', '#cdbccf', '#fff8f4', '#e0a42c', '#ff8ad4', 3, '#a86a9c', .3],
+  ];
+  const ALTO = .8, TALLA = 1.16, v = new T3.Vector3(), nm = new T3.Matrix3(), hechas = new Map(), ruido = (x, y, z) => { const s = Math.sin(x * 3.1 + 1.3) + Math.sin(y * 4.7 + x * 1.9) + Math.sin(z * 3.7 - y * 2.3) + Math.sin((x + z) * 7.1 + y * 5.3) * .6; return Math.max(0, Math.min(1, s / 5 + .5)); };
+  function mallas(a) { // lo que se ve de la figura, puesto ya en su sitio: [posiciones, normales, colores, índices]
+    const L = []; a.g.updateMatrixWorld(true); a.mesh.skeleton.update(); const g = a.mesh.geometry, P = g.attributes.position.array, N = g.attributes.normal, J = g.attributes.skinIndex.array, W = g.attributes.skinWeight, B = a.mesh.skeleton.boneMatrices, n = P.length / 3, p = new Float32Array(n * 3), q = new Float32Array(n * 3), S = N.itemSize, kw = W.normalized ? 1 / 255 : 1;
+    for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], nx = N.array[i * S], ny = N.array[i * S + 1], nz = N.array[i * S + 2]; let X = 0, Y = 0, Z = 0, U = 0, V_ = 0, T = 0; for (let k = 0; k < 4; k++) { const w = W.array[i * 4 + k] * kw; if (!w) continue; const o = J[i * 4 + k] * 16; X += w * (B[o] * x + B[o + 4] * y + B[o + 8] * z + B[o + 12]); Y += w * (B[o + 1] * x + B[o + 5] * y + B[o + 9] * z + B[o + 13]); Z += w * (B[o + 2] * x + B[o + 6] * y + B[o + 10] * z + B[o + 14]); U += w * (B[o] * nx + B[o + 4] * ny + B[o + 8] * nz); V_ += w * (B[o + 1] * nx + B[o + 5] * ny + B[o + 9] * nz); T += w * (B[o + 2] * nx + B[o + 6] * ny + B[o + 10] * nz); } const l = Math.hypot(U, V_, T) || 1; p.set([X, Y, Z], i * 3); q.set([U / l, V_ / l, T / l], i * 3); }
+    L.push([p, q, g.attributes.aCol.array, g.index.array]);
+    a.g.traverse(o => { if (!o.isMesh || o === a.mesh || o === a.traz || o.isInstancedMesh || o.isSkinnedMesh || o.userData.trazo || !o.visible || o.material.transparent) return; const g = o.geometry, A = g.attributes; if (!A.aCol || !A.normal) return; const n = A.position.count, p = new Float32Array(n * 3), q = new Float32Array(n * 3); nm.getNormalMatrix(o.matrixWorld); for (let i = 0; i < n; i++) { v.fromBufferAttribute(A.position, i).applyMatrix4(o.matrixWorld).toArray(p, i * 3); v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize().toArray(q, i * 3); } L.push([p, q, A.aCol.array, g.index && g.index.array]); }); return L;
+  }
+  function posa(look, pos) { // la figura parada en un momento de su movimiento, con los pies en el suelo
+    const a = new Actor(look), [, c, k] = POSTURAS[pos] || POSTURAS[0], n = a.nombre(c) || 'idle', cl = a.cl[n]; a.mx.stopAllAction(); const q = a.mx.clipAction(cl); q.reset().play(); q.time = cl.duration * k; a.mx.update(0); if (a.hs.length) a.proporcion(); a.g.scale.setScalar(TALLA); return a;
+  }
+  function peana(M, piedra) { // pedestal de piedra de la región con molduras del metal de la liga
+    const t = tinte, oct = (r, R, h, y) => { const g = plano(mueve(new T3.CylinderGeometry(r, R, h, 8, 1), 0, y + h / 2, 0, 0, Math.PI / 8)); g.userData.roca = 1; return g; }, L = [t(oct(.98, 1.04, .13, 0), oscuro(piedra, .16), 0, .2), t(oct(.8, .84, .12, .13), piedra, 0, .2), t(oct(.56, .64, .34, .25), claro(piedra, .12), 0, .35), t(oct(.72, .6, .08, .59), piedra, 0, .1), t(oct(.7, .72, .07, .67), M[1], 1, .15), t(mueve(new T3.TorusGeometry(.625, .03, 5, 8).rotateX(Math.PI / 2), 0, .27, 0, 0, Math.PI / 8), M[1], 1)];
+    L.push(t(mueve(new T3.BoxGeometry(.5, .27, .06), 0, .42, .59, -.12), M[3], 1), t(mueve(new T3.BoxGeometry(.43, .2, .03), 0, .425, .625, -.12), M[1], 1, .5), t(mueve(new T3.OctahedronGeometry(.062, 0), 0, .43, .655, -.12, 0, 0, [1, 1.2, .55]), M[4], 2)); // la placa mira a quien viene de frente
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const a = -1.35 + i * .46, x = Math.cos(a) * .15 * s, y = .425 + Math.sin(a) * .125; L.push(t(mueve(new T3.SphereGeometry(.034, 5, 4), x, y, .648 + (y - .42) * -.12, 0, 0, s * (a + .5), [.55, 1.25, .4]), M[2], 1)); } // laurel alrededor de la gema
+    for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, x = Math.sin(a) * .86, z = Math.cos(a) * .86; L.push(t(mueve(new T3.CylinderGeometry(.07, .1, .16, 6), x, .21, z), M[3], 1), t(mueve(new T3.SphereGeometry(.082, 8, 6), x, .33, z), M[4], 2)); } return L; // cuatro luces en las esquinas
+  }
+  function vuelca(look, pos, liga, piedra) {
+    const M = METAL[liga], [s, m, l, det] = M.map(c => typeof c === 'string' ? rgbDe(c) : 0), luz = rgbDe(M[4]), pat = rgbDe(M[6]), a = posa(look, pos), F = mallas(a), B = [], cod2 = M[5];
+    let bajo = 1e9; for (let i = 1, p = F[0][0]; i < p.length; i += 3) if (p[i] < bajo) bajo = p[i]; // se apoya el cuerpo; un arma larga puede colgar por fuera
+    for (const [p, n, c, ix] of F) { // cada color del traje pasa a ser un tono del mismo metal; hierros y adornos, el de los detalles; y lo que brilla, brilla
+      const k = p.length / 3, z = c.length / k, r = new Uint8Array(k * 4); for (let i = 0; i < k; i++) { const y = p[i * 3 + 1] += ALTO - bajo, cod = Math.round(c[i * z + 3]) % 8, lu = (.3 * c[i * z] + .59 * c[i * z + 1] + .11 * c[i * z + 2]) / 255, t = .16 + lu * .8; if (cod === 2) { r.set([...luz, 2], i * 4); continue; } const f = cod === 1 && cod2 > 1, A = f ? det : t < .5 ? s : m, C = f ? l : t < .5 ? m : l, e = f ? t * .55 : t < .5 ? t * 2 : t * 2 - 1, w = f ? 0 : M[7] * Math.max(0, ruido(p[i * 3], y, p[i * 3 + 2]) * 1.5 - .45) * (1.25 - n[i * 3 + 1] * .5); for (let q = 0; q < 3; q++) { const x = A[q] + (C[q] - A[q]) * e; r[i * 4 + q] = x + (pat[q] * (.45 + t * .6) - x) * Math.min(.75, w); } r[i * 4 + 3] = f ? 1 : cod2; }
+      B.push([p, n, r, ix]);
+    }
+    a.libera(); for (const g of peana(M, piedra)) B.push([g.attributes.position.array, g.attributes.normal.array, g.attributes.aCol.array, null]);
+    const N = B.reduce((x, b) => x + b[0].length / 3, 0), I = B.reduce((x, b) => x + (b[3] ? b[3].length : b[0].length / 3), 0), p = new Float32Array(N * 3), n = new Float32Array(N * 3), c = new Uint8Array(N * 4), ix = new (N > 65535 ? Uint32Array : Uint16Array)(I); let o = 0, w = 0; for (const [P, Q, C, X] of B) { p.set(P, o * 3); n.set(Q, o * 3); c.set(C, o * 4); const k = P.length / 3; if (X) for (let i = 0; i < X.length; i++) ix[w++] = X[i] + o; else for (let i = 0; i < k; i++) ix[w++] = i + o; o += k; }
+    const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(p, 3)); g.setAttribute('normal', new T3.BufferAttribute(n, 3)); g.setAttribute('aCol', new T3.BufferAttribute(c, 4, true)); g.setIndex(new T3.BufferAttribute(ix, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+  }
+  function malla(h, pos, liga, piedra) { // las últimas se guardan: se vuelve a la aldea muchas veces y el campeón cambia pocas
+    const look = lookHeroe(h), k = [look.key, pos, liga, piedra].join(), g = hechas.get(k) || vuelca(look, pos, liga, piedra); hechas.delete(k); hechas.set(k, g); if (hechas.size > 4) { const [q, x] = hechas.entries().next().value; hechas.delete(q); x.dispose(); } return g;
+  }
+  class Estatua { // hace de Actor para lo que el mapa, los rótulos y los retratos le piden, pero no se mueve
+    constructor(r, piedra = '#c9c2b4') {
+      const { h, pos } = estatuaDe(r); this.liga = ligaDe(r.p); this.look = {}; this.g = new T3.Group(); this.mat = material({ rim: .8, viva: 1.1 }); this.u = this.mat.userData.u; this.u.uGrano.value = .8; this.u.uLuz.value = 1.9; const g = malla(h, pos, this.liga, piedra); this.mesh = new T3.Mesh(g, this.mat); this.mesh.castShadow = this.mesh.receiveShadow = true; this.g.add(this.mesh); if (TRAZO.g.value) this.traz = trazaPieza(this.mesh);
+      this.alto = g.boundingBox.max.y; this.s = 1; this.y = 0; this.t = 0; this.rot = this.ang = TOPE; const c = g.boundingBox; this.marco = [this.alto * .5, this.alto * 1.12, Math.max(-c.min.x, c.max.x, c.max.z, -c.min.z) * 2.3]; this.lento = 1; this.em = 0;
+    }
+    update(dt) {
+      this.t += dt; this.g.rotation.y = this.ang += (this.rot - this.ang) * Math.min(1, dt * 9); this.u.uLuz.value = 1.75 + Math.sin(this.t * 1.7) * .4;
+      if (!this.plaza || !MUN || !MUN.lider) return; const p = this.g.position; let tapa = 0; for (const s of [MUN.lider, ...MUN.siguen]) { const dx = s.v.x - p.x, dz = s.v.y - p.z, a = Math.abs(dx - dz) * Math.SQRT1_2, b = (dx + dz) * Math.SQRT1_2; if (a < .8 && b < -.6 && b > -4.6) tapa = 1; } const q = this.u.uAlfa; q.value += ((tapa ? .4 : 1) - q.value) * Math.min(1, dt * 7); if (!tapa && q.value > .985) q.value = 1; // si el grupo pasa por detrás, se le ve a través
+      this.em += dt * 1.6; if (this.em > 1) { this.em = 0; if (EF.vivas < 700) { const A = EF.ATLAS, C = AURA.pal(METAL[this.liga][4]), b = Math.random() * 6.283, r = .35 + Math.random() * .5; EF.p({ x: p.x + Math.cos(b) * r, y: ALTO + Math.random() * 1.9, z: p.z + Math.sin(b) * r, vy: .12, d: 1.1, s: .02, s2: .16, r: b, vr: 1, ti: A.destello, c: C[0], c2: C[1], cb: C[1], ad: .9, en: .4, sal: .5 }); } } // un destello de vez en cuando
+    }
+    una() { return 0; } base() { } suelta() { }
+    libera() { this.g.removeFromParent(); sueltaMat(this.mat); if (this.traz) sueltaMat(this.traz.material); }
+  }
+  return { Estatua, METAL, malla, hechas };
+})();
+
+// ---- En la plaza ----
+const piedraPlaza = () => PALETAS[G.r].piedra, claveEstatua = r => { const e = estatuaDe(r); return [r.id, lookHeroe(e.h).key, e.pos, ligaDe(r.p)].join(); };
+function levantaEstatua(r) { const u = { k: 'trono', x: 7, y: 7, name: r.n, ico: 'liga' + ligaDe(r.p), fino: .2, clave: claveEstatua(r) }, a = M3.mas(new ESTATUA.Estatua(r, piedraPlaza())); a.plaza = 1; u.v = { x: 7, y: 7, act: a, hp: 0, ox: 0, oz: 0, oy: 0, fin: 0, al: 1 }; a.g.position.set(7, 0, 7); return u; }
+function ponEstatua() { if (MUN && esCampamento()) MUN.vecinos.push(levantaEstatua(campeonDe(tablaArena()))); }
+const sabeTrono = () => { const id = trono().id; return AR.est !== 'busca' && (AR.est === 'lista' || !id || esCasa(id) || id === 'yo' && !arena().pub); }; // mientras no se hayan leído los grupos de los demás no se da por cambiado a nadie
+function cuidaTrono() { // si ha cambiado quién va primero, se avisa; y si se está en la plaza, se cambia la estatua delante de todos
+  if (!G || !G.ar || modo !== 'mundo' || !MUN) return; const tabla = tablaArena(), r = campeonDe(tabla), hay = MUN.vecinos.find(u => u.k === 'trono'), q = sabeTrono() ? miraTrono(tabla) : null; if (hay && hay.clave !== claveEstatua(r)) { const n = levantaEstatua(r); MUN.vecinos[MUN.vecinos.indexOf(hay)] = n; desencarna(hay); if (!q || q.que === 'cae') EF.aparece(n); } if (!q) return;
+  const l = ligaDe(r.p), n = escapa(r.n), lema = { mio: ['¡La estatua de la plaza es la tuya!', `Vais por delante de todos en la arena`], cae: ['Ya no es tu estatua', `${n} ${/^(Los|Las) /.test(r.n) ? 'van' : 'va'} por delante en la arena`], otro: ['Hay estatua nueva en la plaza', `${n} ${/^(Los|Las) /.test(r.n) ? 'van' : 'va'} por delante en la arena`] }[q.que]; PORDECIR.push([`${icoUi('liga' + l)}<span><small>${lema[0]}</small>${lema[1]}</span>`, q.que !== 'cae']); guarda();
+  const u = MUN.vecinos.find(u => u.k === 'trono'); if (u && q.que !== 'cae') protege('un efecto', () => descubre(u));
+}
+function descubre(u) { // la estatua nueva se descubre: polvo, luz y un poco de público
+  const a = u.v.act, C = AURA.pal(ESTATUA.METAL[a.liga][4]), A = EF.ATLAS; EF.aparece(u); suena('ovacion', .6); a.u.uFlash.value.set(1, 1, 1, 1); tween(.9, k => { a.u.uFlash.value.w = 1 - k; }); for (let i = 0; i < 26; i++) { const b = i / 26 * 6.283, r = .5 + Math.random() * .5; EF.p({ x: 7 + Math.cos(b) * r, y: .3 + Math.random() * 2.2, z: 7 + Math.sin(b) * r, vx: Math.cos(b) * .7, vz: Math.sin(b) * .7, vy: .5 + Math.random(), d: 1 + Math.random() * .8, s: .05, s2: .2, r: b, vr: 2, ti: i % 3 ? A.destello : A.estrella5, c: C[0], c2: C[1], cb: C[1], ad: .9, en: .1, sal: .6 }); }
+}
+function rotuloTrono(u, on) { let [x, y] = M3.pantalla(u.x + .8, 0, u.y + .8); if ([MUN.lider, ...MUN.siguen].some(s => { const q = M3.pantalla(s.v.x, .8, s.v.y); return Math.abs(q[0] - x) < 60 && Math.abs(q[1] - y - 24) < 56; })) { const q = OV.copa(u); y = q[1] - 48; } OV.ico('comun', INTERFAZ[u.ico].join('|'), x - 12, y + 4, 24, on ? '#ffd76a' : '#0b0e1a'); OV.texto(u.name, x, y + 45, on ? 17 : 15, on ? '#fff3c0' : '#ffe2a0'); } // al pie, porque arriba está la flecha de la salida; si el grupo está justo delante, arriba
+const vaAlTrono = () => { MUN.lider.v.act.una('cheer'); abre('trono'); };
+const vivoEstatua = c => RETRATO.vivo(c, null, { hace: () => new ESTATUA.Estatua(campeonDe(tablaArena()), piedraPlaza()), giro: .25, quieto: 1, peana: 0 });
+
+// ---- La ventana ----
+const ganaPremio = () => tronoVencido() ? '<p class="si tr-ya">El premio de esta semana ya es tuyo. El lunes hay otro.</p>' : `<div class="mesa gl-cab tr-pre"><span class="ran">${icoLau()}</span><span><b>Premio de la semana</b><small>Para quien le venza antes del lunes.</small></span>${chipLau(TRONO.laurel)}</div>`;
+function retoTrono(r, a) { // contra quién se lucha, cuánto vale y el botón
+  const q = comoLlega(r), ya = vencidoHoy(a, r.id); return `${ganaPremio()}<div class="tr-reto">${ya ? '<p class="si">Hoy ya le has vencido. Mañana podrás volver a retarle.</p>' : `<div class="datos-a">${ligaIco(q.p)}${enJuegoHtml(r, a)}</div>${boton('Retar', `data-a="retar:${r.id}" ${a.en ? 'disabled' : ''}`, 'oro gran')}`}</div>${a.en ? '<p class="mut">Antes tienes que acabar el combate que dejaste a medias en la arena.</p>' : r.casa && r.k > TRONO.justo ? `<p class="mut">${q.cansado ? `Viene con cansancio: su fuerza ha bajado del ${r.k} al <b>${q.k} %</b> de la vuestra, y por eso vale menos puntos.` : `Su fuerza es el <b>${r.k} %</b> de la vuestra.`} ${q.k > TRONO.justo ? `Cada derrota en la que aguantéis ${TRONO.rondas} rondas le cansa un ${TRONO.cansa} % más, hasta el lunes.` : 'Ya no se puede cansar más: es ahora o nunca.'}</p>` : '<p class="mut">Los dos grupos lucháis con el mismo nivel y el mismo equipo.</p>'}`;
+}
+const placaTrono = (r, e) => `<div class="tr-placa" style="--c:${LIGAS[ligaDe(r.p)].c}"><small>Primer puesto de ${nombreTemporada(arena().t)}</small><b>${escapa(r.n)}</b><q>${e.lema}</q><div class="datos-a">${ligaIco(r.p)}<span>${r.mia ? 'Tu grupo' : quienEs(r)}</span></div>${carasDe(r, r.hs)}</div>`;
+function tuEstatua() { // lo que se puede elegir cuando la estatua es la propia
+  const [k, p, f] = trono().e, hs = defensa(); return `<h3>Quién posa</h3><div class="heroes mios">${hs.map((h, i) => `<button data-a="trpon:0:${i}" class="${i === Math.min(k, hs.length - 1) ? 'on' : ''}" aria-pressed="${i === k}">${retratoAro(h, '', '')}<span>${escapa(h.name)}</span></button>`).join('')}</div><h3>Postura</h3><div class="tr-ops">${POSTURAS.map(([n], i) => `<button data-a="trpon:1:${i}" class="${i === p ? 'on' : ''}" aria-pressed="${i === p}">${n}</button>`).join('')}</div><h3>Lo que pone en la placa</h3><div class="tr-ops largas">${FRASES_TRONO.map((t, i) => `<button data-a="trpon:2:${i}" class="${i === f ? 'on' : ''}" aria-pressed="${i === f}">${t}</button>`).join('')}</div>`;
+}
+P.trono = {
+  t: 'La estatua de la plaza', h(st) {
+    const a = arena(), tabla = tablaArena(), r = campeonDe(tabla), e = estatuaDe(r), s = rivalTrono(tabla), T = st.premio;
+    return `<div class="tronera"><div class="escena"><div class="vivo" data-vivo="s|${claveEstatua(r)}"></div></div><div class="col">${placaTrono(r, e)}${r.mia ? `${T ? `<h3>Tributo de hoy</h3>${botinHtml(T)}` : hayTributo(tabla) ? `<div class="mesa gl-cab"><span class="ran">${icoUi('cobro')}</span><span><b>Tributo de la plaza</b><small>Hay quien deja monedas al pie de tu estatua. Un tributo al día mientras sea la tuya.</small></span>${boton('Recoger', 'data-a="trtributo"', 'oro')}</div>` : '<p class="mut">El tributo de hoy ya está recogido. Mañana habrá más, si la estatua sigue siendo la tuya.</p>'}<h3>Quien te pisa los talones</h3><div class="mesa gl-cab tr-sig">${carasDe(s, quienVa(s))}<span><b>${escapa(s.n)}</b><small>${quienEs(s)}, a ${plural(r.p - s.p, 'punto')}</small></span></div>${retoTrono(s, a)}` : `${retoTrono(r, a)}<p class="mut">${puestoMio() > 1 ? `Vas en el puesto ${puestoMio()}, a ${plural(r.p - a.p, 'punto')} de tener aquí tu estatua.` : ''}</p>`}<div class="fila">${boton('Ver la clasificación', 'data-a="abre:arena:1"')}</div></div>${r.mia ? `<div class="col ancha">${tuEstatua()}<p class="mut">Los demás también la ven así${a.pub ? '' : ' en cuanto pongas tu grupo a la vista, en «Defensa»'}.</p></div>` : ''}</div>`;
+  },
+};
+AC.trpon = (i, v) => { if (!poneEstatua(+i, +v)) return; hecho('elige'); mandaFicha(); cuidaTrono(); };
+AC.trtributo = () => { const q = cobraTributo(tablaArena()); if (!q) return; PN.premio = q; hecho('nivel'); };

@@ -6,7 +6,7 @@ let ESC = null, NU = null; // ESC: cuerpos del escenario; NU: { cls, col, hair, 
 const alAzar = l => l[Math.random() * l.length | 0], FILA = ['baluarte', 'saeta', 'filo', 'piromante', 'savia', 'domador', 'cronista', 'sanguino', 'tahur', 'runico'];
 
 function montaEscena() {
-  vacia(); F = null; const e = campamento(0), sobra = c => c[1] > 1 && !/lantern/.test(c[3]); e.objs = e.objs.filter(o => o.k !== 'misiones'); e.casas = e.casas.filter(c => !sobra(c)); M3.mapa(new Map(), { region: 0, semilla: 5, ...e, salidas: {} }); M3.rejilla.value = 0;
+  vacia(); F = null; const e = campamento(0, 1), sobra = c => c[1] > 1 && !/lantern/.test(c[3]); e.objs = e.objs.filter(o => o.k !== 'misiones'); e.casas = e.casas.filter(c => !sobra(c)); M3.mapa(new Map(), { region: 0, semilla: 5, ...e, salidas: {} }); M3.rejilla.value = 0;
   ESC = FILA.map((cls, i) => { const u = { hero: { cls }, cls }; forma(u, i); encarna(u, Math.PI / 4 + u.a * .05); return u; });
   for (const cls of FILA) RETRATO.cara({ cls }); // las caras se van pintando ya, para que el elenco salga completo
 }

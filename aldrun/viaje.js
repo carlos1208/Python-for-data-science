@@ -1,6 +1,6 @@
 // Viaje: explorar el mundo. Monta cada mapa, mueve al grupo, a los vecinos y a los monstruos, y pasa de un mapa a otro.
 let mapa = new Map(), MUN = null, foco = null; // MUN = lo que hay en el mapa; foco = lo que hay bajo el puntero
-const PUESTOS = { portal: ['Portal', 'map'], tienda: ['Mercado', 'tienda'], forja: ['Forja', 'forja'], misiones: ['Misiones', 'quests'], mazmorra: ['Mazmorra', 'dun'] };
+const PUESTOS = { portal: ['Portal', 'map'], tienda: ['Mercado', 'tienda'], forja: ['Forja', 'forja'], misiones: ['Misiones', 'quests'], mazmorra: ['Mazmorra', 'dun'], trono: ['Estatua', 'trono'] };
 const ABRE = [[1.5, -.3], [1.5, .35], [1.2, -.9], [1.9, 0], [.9, -1.3]]; // dónde se ponen los compañeros al pararse, a los lados de quien guía: el primer sitio libre
 const HUECO = [[0, 0], [1.25, .1], [.1, 1.25], [-1.05, .75]]; // sitio de cada monstruo dentro de su grupo
 
@@ -21,7 +21,7 @@ const DENTRO = { oeste: [1, -1], este: [-1, 1], norte: [1, 1], sur: [-1, -1] };
 
 async function llega(desde, o = {}) { // si un mapa no se puede montar, se vuelve al campamento
   try { await montaMapa(desde, o); } catch (e) { anota(e, 'el viaje'); if (o.otra) { ocupado = false; await telon(0); return aviso('No se ha podido montar el mapa. Vuelve a abrir la página.', 'mal'); } G.mx = G.my = 1; G.x = 8; G.y = 10; return llega(null, { ...o, otra: 1 }); }
-  const r = G.r, id = 'r' + r, camp = esCampamento(); if (camp && !G.visto[id]) { G.visto[id] = 1; guarda(); await dormir(.5); protege('el relato', () => relato(r, 0)); } else guarda();
+  const r = G.r, id = 'r' + r, camp = esCampamento(); if (camp && !G.visto[id]) { G.visto[id] = 1; guarda(); await dormir(.5); protege('el relato', () => relato(r, 0)); } else guarda(); protege('la estatua', cuidaTrono);
   if (!cuentaCierre() && !sigueCamino(o)) protege('un consejo', () => aConsejo(camp ? tocaVocacion() && G.visto.c_camina && G.wins > 0 ? 'vocacion' : 'camina' : tocaVocacion() && G.visto.c_grupos && !G.visto.c_vocacion ? 'vocacion' : tocaClase() ? 'clase' : tocaRango() ? 'rango' : tocaParagon() ? 'paragon' : tocaGemas() ? 'gemas' : !G.visto.c_libro && grupo().some(h => h.lvl >= 8) ? 'libro' : G.visto.c_grupos ? MUN.yac.length ? 'cosecha' : 'grupos' : 'grupos'));
 }
 function sigueCamino(o) { if (guia === null || o.callado) return false; dormir(.25).then(() => conRed(sigueGuia)); return true; } // iba siguiendo la historia de mapa en mapa
@@ -30,7 +30,7 @@ async function montaMapa(desde, { sinTelon } = {}) { // monta el mapa actual de 
   let p = desde ? EXITS[desde] : { x: G.x, y: G.y }; if (!libre(p.x, p.y)) p = cercana({ x: 8, y: 10 }); MUN = { vecinos: [], grupos: [], cosas: [], yac, pelea: null, camino: [], rastro: [], alLlegar: null, t: 0 }; const hs = grupo();
   const cuerpo = (h, i) => { const u = { hero: h, x: p.x, y: p.y }; encarna(u); return u; }; MUN.lider = cuerpo(hs[0]); MUN.siguen = hs.slice(1).map(cuerpo); const [dx, dy] = desde ? DENTRO[desde] : [-1, 1]; for (let i = 40; i >= 0; i--) MUN.rastro.push([p.x - dx * i * .06, p.y - dy * i * .06]); MUN.lider.v.act.rot = MUN.lider.v.act.ang = desde ? Math.atan2(dx, dy) : TOPE;
   for (const o of esp.objs) { const u = { ...o, name: PUESTOS[o.k][0] }; encarna(u, TOPE); MUN.vecinos.push(u); }
-  pisaMapa(); protege('los logros', avisaLogros); protege('la historia', () => ponHistoria(p));
+  protege('la estatua', ponEstatua); pisaMapa(); protege('los logros', avisaLogros); protege('la historia', () => ponHistoria(p));
   if (!camp) { const n = esMazmorra() ? 1 : (MUN.pelea ? 2 : 3) + (rnd() < .5), puestos = MUN.grupos.slice(); for (let i = 0; i < n; i++) { const c = CELLS.filter(c => libre(c.x, c.y) && dist(c, p) > 4 && c.x + c.y > 3 && c.x + c.y < 25 && Math.abs(c.x - c.y) < 7 && Object.values(EXITS).every(e => dist(e, c) > 3) && MUN.vecinos.every(v => dist(v, c) > 3) && MUN.cosas.every(z => dist(z, c) > 1) && lejosDeYac(c, 2) && puestos.every(q => dist(q, c) > 4)); if (!c.length) break; const q = c[rnd() * c.length | 0]; puestos.push(q); nuevoGrupo(genGroup(r, nz[0], nz[1], G.party.length, rnd), q); } hayCaza(nz); }
   await M3.listo(); modo = 'mundo'; pintaHud(); ponMusica('mundo', r); if (!sinTelon) await telon(0); ocupado = false; protege('la posada', avisaMesas); const c0 = cercana({ x: p.x + dx * 2, y: p.y + dy * 2 }); if (desde && c0) camina(c0.x, c0.y);
 }
@@ -64,7 +64,7 @@ function cuadroMundo(dt) {
   for (const g of MUN.grupos) if ((g.t -= dt) < 0 && !g.anda) { g.t = 5 + Math.random() * 8; const l = DIRS.map(([a, b]) => ({ x: g.x + a, y: g.y + b })).filter(c => libre(c.x, c.y) && (dist(c, L) > 3 || dist(c, L) > dist(g, L)) && MUN.cosas.every(z => dist(z, c) > 0) && lejosDeYac(c) && c.x + c.y > 3 && c.x + c.y < 25 && Math.abs(c.x - c.y) < 7 && MUN.vecinos.every(q => dist(q, c) > 2) && MUN.grupos.every(q => q === g || dist(q, c) > 3)), c = l[Math.random() * l.length | 0]; if (c) { g.anda = 1; g.x = c.x; g.y = c.y; Promise.all(g.cuerpos.map(u => anda(u, [c], 1.5))).then(() => { g.anda = 0; for (const u of g.cuerpos) { u.x = c.x; u.y = c.y; } }); } }
 }
 // ---- Qué hay bajo el puntero ----
-function cuerpoEn(px, py, l) { let m = null, my = -1; for (const u of l) { if (!u.v || !u.v.act) continue; const [bx, by] = OV.pie(u), [, ty] = OV.copa(u), h = by - ty, w = Math.max(16, h * .4); if (Math.abs(px - bx) < w && py > ty - 4 && py < by + h * .18 && by > my) { m = u; my = by; } } return m; }
+function cuerpoEn(px, py, l) { let m = null, my = -1; for (const u of l) { if (!u.v || !u.v.act) continue; const [bx, by] = OV.pie(u), [, ty] = OV.copa(u), h = by - ty, w = Math.max(16, h * (u.fino || .4)); if (Math.abs(px - bx) < w && py > ty - 4 && py < by + h * .18 && by > my) { m = u; my = by; } } return m; }
 const casillaEn = (px, py) => { const h = M3.suelo3(px, py); return h ? { x: Math.round(h.x), y: Math.round(h.z) } : null; };
 function apuntaMundo(px, py) { // la casilla de salida manda sobre el vecino que la tape con el cuerpo
   const f = (MUN.bordes || []).filter(q => Math.hypot(q.x - px, q.y - py) < q.r).sort((p, q) => Math.hypot(p.x - px, p.y - py) - Math.hypot(q.x - px, q.y - py))[0]; if (f) return { t: 'salida', d: f.d };
@@ -72,7 +72,7 @@ function apuntaMundo(px, py) { // la casilla de salida manda sobre el vecino que
   for (const d in EXITS) if (haySalida(d) && dist(c, EXITS[d]) <= (inGrid(c.x, c.y) ? 1 : 4)) return { t: 'salida', d }; return inGrid(c.x, c.y) ? { t: 'suelo', ...c } : null;
 }
 function vaVecino(u) { // se acerca y lo saluda
-  const c = u.hist || u.k === 'misiones' ? ladoDe(u) : cercana({ x: u.x + .4, y: u.y + .4 }); camina(c.x, c.y, () => { if (!u.v.act) return; mira_(MUN.lider, u.x, u.y); mira_(u, MUN.lider.v.x, MUN.lider.v.y); suena('clic'); if (u.hist || u.k === 'misiones') return conRed(() => hablaCon(u)); u.v.act.una('cheer'); abre(PUESTOS[u.k][1]); });
+  const c = u.k === 'trono' ? cercana(MUN.lider.x - MUN.lider.y < 0 ? { x: 6, y: 9 } : { x: 9, y: 6 }) : u.hist || u.k === 'misiones' ? ladoDe(u) : cercana({ x: u.x + .4, y: u.y + .4 }); camina(c.x, c.y, () => { if (!u.v.act) return; mira_(MUN.lider, u.x, u.y); if (u.k === 'trono') return vaAlTrono(); mira_(u, MUN.lider.v.x, MUN.lider.v.y); suena('clic'); if (u.hist || u.k === 'misiones') return conRed(() => hablaCon(u)); u.v.act.una('cheer'); abre(PUESTOS[u.k][1]); });
 }
 function clicMundo(px, py) {
   const o = apuntaMundo(px, py); if (!o) return; guia = null; if (o.t === 'vecino') vaVecino(o.u); else if (o.t === 'cosa') aCosa(o.z); else if (o.t === 'yac') aYac(o.y);
@@ -97,7 +97,7 @@ function flechasBorde() { // cada salida lleva siempre su botón: encima de ella
 function rotulosMundo() { // nombres de vecinos y nivel de los grupos
   flechasBorde();
   rotulosYac();
-  for (const u of MUN.vecinos) { const [x, y] = OV.copa(u), on = foco && foco.u === u, av = quiereAlgo(u) || u.k === 'misiones' && misiones().some(q => q.done && !q.got); if (!u.hist) OV.ico('comun', INTERFAZ[u.k].join('|'), x - 13, y - 44, 26, on ? '#ffd76a' : '#0b0e1a'); OV.texto(u.k === 'misiones' ? 'Olmo' : u.name, x, y - 3, on ? 17 : 15, on ? '#fff3c0' : u.hist ? '#fff3d0' : '#ffe2a0'); if (av) bota(x + (u.hist ? 0 : 24), y - (u.hist ? 21 : 20)); }
+  for (const u of MUN.vecinos) { if (u.k === 'trono') { rotuloTrono(u, foco && foco.u === u); continue; } const [x, y] = OV.copa(u), on = foco && foco.u === u, av = quiereAlgo(u) || u.k === 'misiones' && misiones().some(q => q.done && !q.got); if (!u.hist) OV.ico('comun', INTERFAZ[u.ico || u.k].join('|'), x - 13, y - 44, 26, on ? '#ffd76a' : '#0b0e1a'); OV.texto(u.k === 'misiones' ? 'Olmo' : u.name, x, y - 3, on ? 17 : 15, on ? '#fff3c0' : u.hist ? '#fff3d0' : '#ffe2a0'); if (av) bota(x + (u.hist ? 0 : 24), y - (u.hist ? 21 : 20)); }
   for (const g of MUN.grupos) { const [x, y] = OV.copa(g.cuerpos[0]), on = foco && foco.g === g; OV.texto(g.hist || 'Nivel ' + g.nv, x, y, on || g.hist ? 17 : 14, g.hist || cazaAqui(g) ? '#ffd23f' : on ? '#ffd0b0' : '#ffb09a'); } rotulosHist();
   if (foco && foco.t === 'salida') { const [a, b] = LADOS[foco.d], z = nivelZona(G.r, G.mx + a, G.my + b), e = EXITS[foco.d], [x, y] = M3.pantalla(e.x, .9, e.y), cx = Math.max(90, Math.min(OV.W - 90, x)); OV.texto(z ? `Al ${foco.d}: nivel ${z[0]}–${z[1]}` : 'Campamento', cx, Math.max(76, y), 16, '#fff3c0'); }
 }
