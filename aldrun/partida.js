@@ -4,7 +4,7 @@ const CLAVE = 'aldrun-save-1', MAX_BOLSA = 200, MAX_HEROES = 12;
 let G = null; // la partida en curso
 
 const partidaNueva = () => ({
-  v: 2, ts: 0, heroes: [], party: [], inv: [], asp: TIERS.map(() => 0), res: {}, gold: 80, r: 0, mx: 1, my: 1, x: 8, y: 10,
+  v: 2, ts: 0, heroes: [], party: [], inv: [], asp: TIERS.map(() => 0), res: {}, ch: 0, gold: 80, r: 0, mx: 1, my: 1, x: 8, y: 10,
   kills: {}, claimed: {}, wins: 0, visto: {}, maz: {}, opt: { snd: 1, mus: 1, spd: 1, gfx: 0, log: 1 },
 });
 
@@ -32,7 +32,7 @@ function validaHeroe(h) {
   n.skin = aColor(h.skin, '#f2c39b'); n.lvl = entre(aNum(h.lvl, 1) | 0, 1, MAXLV); n.xp = Math.max(0, aNum(h.xp)); n.pts = Math.max(0, aNum(h.pts) | 0);
   for (const k in n.base) n.base[k] = Math.max(0, aNum(h.base && h.base[k]) | 0);
   for (const s in SLOTS) { const i = okObjeto(h.eq && h.eq[s]); if (i && i.s === s) { n.eq[s] = i; const g = okGemas(h.eq[s].g, i); if (g) i.g = g; } }
-  { const z = okHz(h.hz); if (z) n.hz = z; } n.ves = okVestido(h.ves); n.esp = entre(aNum(h.esp) | 0, 0, 2); if (h.ele) n.ele = 1; if (typeof h.mas === 'string' && MASCOTAS[h.mas]) n.mas = h.mas; // ele: ya eligió senda a conciencia
+  { const z = okHz(h.hz); if (z) n.hz = z; } n.ves = okVestido(h.ves); n.esp = entre(aNum(h.esp) | 0, 0, 2); if (h.ele) n.ele = 1; if (typeof h.mas === 'string' && MASCOTAS[h.mas]) n.mas = h.mas; { const r = okRangos(h.rg), p = okParagon(h.pg, n); if (r) n.rg = r; if (p) n.pg = p; } // ele: ya eligió senda a conciencia
   // las partidas anteriores a los talentos reciben los recomendados de su senda
   n.tal = Array.isArray(h.tal) ? Array.from({ length: 6 }, (_, i) => [0, 1, 2].includes(h.tal[i]) ? h.tal[i] : null) : CLS[h.cls].esp[n.esp].tal.slice();
   return n;
@@ -47,7 +47,7 @@ function validaPartida(o) {
   if (o.vit && Array.isArray(o.vit.c) && Array.isArray(o.vit.g)) { const v = o.vit.g.map(okObjeto); if (v.length === 4 && v.every(Boolean)) g.vit = { k: cuenta(o.vit.k), g: v, c: [0, 1, 2, 3].filter(i => o.vit.c.includes(i)) }; }
   if (o.due) { const a = cuenta(o.due.g), b = cuenta(o.due.p); if (a + b) g.due = { g: a, p: b }; } if (Array.isArray(o.co)) { const l = o.co.filter(Number.isInteger).slice(-8); if (l.length) g.co = l; } // duelos ganados y perdidos, y últimos combates en compañía ya cobrados
   g.asp = TIERS.map((_, i) => cuenta(o.asp && o.asp[i]) & 255); if (o.ar) { const a = validaArena(o.ar, g.heroes.length); if (a) g.ar = a; } if (o.hist) { const h = validaHist(o.hist); if (h) g.hist = h; } if (o.lg) { const l = validaLg(o.lg); if (l) g.lg = l; } { const m = validaMas(o.mas, g.heroes); if (m) g.mas = m; else for (const h of g.heroes) delete h.mas; } if (o.ofi) { const a = validaOfi(o.ofi); if (a) g.ofi = a; } if (o.merc) { const m = validaMerc(o.merc); if (m) g.merc = m; } { const j = validaJef(o.jef); if (j) g.jef = j; } { const e = validaEse(o.es); if (e) g.es = e; }
-  g.gold = cuenta(o.gold); g.ts = aNum(o.ts); g.wins = cuenta(o.wins); g.r = entre(aNum(o.r) | 0, 0, 9); g.mx = entre(aNum(o.mx, 1) | 0, 0, 2); g.my = entre(aNum(o.my, 1) | 0, 0, 2); g.x = aNum(o.x, 8) | 0; g.y = aNum(o.y, 10) | 0;
+  g.ch = cuenta(o.ch); g.gold = cuenta(o.gold); g.ts = aNum(o.ts); g.wins = cuenta(o.wins); g.r = entre(aNum(o.r) | 0, 0, 9); g.mx = entre(aNum(o.mx, 1) | 0, 0, 2); g.my = entre(aNum(o.my, 1) | 0, 0, 2); g.x = aNum(o.x, 8) | 0; g.y = aNum(o.y, 10) | 0;
   g.opt = { snd: op.snd === 0 ? 0 : 1, mus: op.mus === 0 ? 0 : 1, spd: entre(aNum(op.spd, 1) | 0, 1, 3), gfx: entre(aNum(op.gfx) | 0, 0, 3), log: op.log === 0 ? 0 : 1, ...(op.lejos ? { lejos: 1 } : {}) };
   return g;
 }
@@ -85,7 +85,7 @@ const hayMejor = h => planEquipo(h).gana > .01, sobrantes = q => G.inv.filter(i 
 const reiniciaPuntos = h => { for (const k in h.base) h.base[k] = 0; h.pts = (h.lvl - 1) * 5; };
 const eligeSenda = (h, i, talentos) => { h.esp = i; h.ele = 1; if (talentos) h.tal = CLS[h.cls].esp[i].tal.slice(); };
 // De un toque: puntos, talentos y equipo según la senda elegida
-function armadoRecomendado(h) { reiniciaPuntos(h); autoStats(h); const e = sendaDe(h); if (e) h.tal = e.tal.slice(); const n = mejorEquipo(h); engarzaLoMejor(h); return n; }
+function armadoRecomendado(h) { reiniciaPuntos(h); autoStats(h); const e = sendaDe(h); if (e) h.tal = e.tal.slice(); const n = mejorEquipo(h); engarzaLoMejor(h); reparteParagon(h); return n; }
 const talentosPorElegir = h => talentosDe(h).filter(t => t.abierto && t.sel < 0).length;
 // Aguante, daño y curas de un héroe con lo que lleva puesto; 1 = lo normal a su nivel
 const SIN_COMBATE = Object.assign(Object.create(Fight.prototype), { units: [], zones: [], map: new Map(), round: 1, cola: [], ev: [] });
@@ -116,8 +116,8 @@ const enemigosSala = (r, sala, dif, n = G.party.length, rnd = Math.random) => sa
 // ---- Recompensas de un combate ----
 const RETO_PREMIO = 1.25, REPARTO = .5; // REPARTO: cuánto se divide la experiencia por cada compañero
 function filaXp(h, x) { // da experiencia a un héroe y cuenta lo que ha cambiado: niveles, hechizos nuevos y talentos por elegir
-  const l0 = h.lvl, x0 = h.xp / xpNeed(l0) || 0; x = Math.round(x); const sube = gainXp(h, x), c = CLS[h.cls], e = sendaDe(h), entra = lv => lv > l0 && lv <= h.lvl;
-  const nuevo = [...c.sp, ...(e ? e.sp : [])].filter(s => entra(s.lv)).map(s => ({ t: 'hechizo', s })); LV_TAL.forEach(lv => { if (entra(lv)) nuevo.push({ t: 'talento', lv }); }); if (entra(LV_SENDA)) nuevo.push({ t: 'senda' }); if (entra(LV_CUMBRE)) nuevo.push({ t: 'cumbre' }); { const n = puntosPoder(h.lvl) - puntosPoder(l0); if (n > 0) nuevo.push({ t: 'punto', n }); }
+  const l0 = h.lvl, x0 = h.xp / xpNeed(l0) || 0, g0 = puntosParagon(h); x = Math.round(x); const sube = gainXp(h, x), c = CLS[h.cls], e = sendaDe(h), entra = lv => lv > l0 && lv <= h.lvl;
+  const nuevo = [...c.sp, ...(e ? e.sp : [])].filter(s => entra(s.lv)).map(s => ({ t: 'hechizo', s })); LV_TAL.forEach(lv => { if (entra(lv)) nuevo.push({ t: 'talento', lv }); }); if (entra(LV_SENDA)) nuevo.push({ t: 'senda' }); if (entra(LV_CUMBRE)) nuevo.push({ t: 'cumbre' }); { const n = puntosPoder(h.lvl) - puntosPoder(l0); if (n > 0) nuevo.push({ t: 'punto', n }); } { const n = puntosParagon(h) - g0; if (n > 0) nuevo.push({ t: 'paragon', n }); }
   return { h, l0, x0, x, sube, nuevo };
 }
 function cumpleReto(id, f, hs) { const tot = hs.reduce((a, u) => a + u.hp, 0) / hs.reduce((a, u) => a + u.mhp, 0); return id === 'rapido' ? f.round <= 5 : id === 'sano' ? tot > .6 : f.round <= 8 && hs.every(u => !u.dead); }
@@ -131,10 +131,11 @@ function cobra(foes, { reto = false, dif = 0, hs = grupo(), junto = 0, prima = 0
     if (m.boss) { for (const q of D.q) loot.push(rollItem(l, Math.random, q)); const jf = cuenta && l >= regHi(r) - 2 && sueltaJefe(r, dif, hs.map(h => (sendaDe(h) || { el: CLS[h.cls].els[0] }).el)); if (jf) loot.unshift(jf); if (jf !== false) jef = { r, it: jf, n: jefG().f[r] || 0 }; if (cuenta) G.maz[r] = Math.max(G.maz[r] || 0, dif + 1); } else if (Math.random() < .13 * k) loot.push(rollItem(l, Math.random));
   }
   { const p = (!junto || regionAbierta(donde)) && sueltaClase(Math.min(techo, Math.max(...foes.map(m => m.lvl))), hs, foes.some(m => m.boss), dif, k); if (p) loot.splice(jef && jef.it ? 1 : 0, 0, p); }
-  if (prima) oro += (6 + prima * 1.6) * 3; oro = Math.round(oro * (1 + reb + (com.oro || 0))); G.gold += oro; if (!junto || regionAbierta(donde)) for (const k of gemaCaida(donde, foes.some(m => m.boss), dif)) res[k] = (res[k] || 0) + 1; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i];
+  if (prima) oro += (6 + prima * 1.6) * 3; oro = Math.round(oro * (1 + reb + (com.oro || 0) + ventaja('oro', hs))); G.gold += oro; if (ventaja('manos', hs)) { const m = foes[Math.random() * foes.length | 0].mob; res[m] = (res[m] || 0) + 1; } if (!junto || regionAbierta(donde)) for (const k of gemaCaida(donde, foes.some(m => m.boss), dif)) res[k] = (res[k] || 0) + 1; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i];
+  const ch = Math.round(chatarraCaida(foes, k) * (1 + ventaja('chatarra', hs))); G.ch = (G.ch | 0) + ch; if (ventaja('ojo', hs)) for (const it of loot) if (it.q < 2 && Math.random() < .25) it.q++;
   for (const it of loot) if (G.inv.length < MAX_BOLSA) G.inv.push(it); else G.gold += Math.round(itemPrice(it) / 4);
-  const filas = hs.map(h => filaXp(h, Math.min((fightXp(foes, h.lvl, heroStats(h).sab) + (prima ? mobXp(prima) * 3 : 0)) * k * (1 + (com.xp || 0)) / (1 + REPARTO * ((junto ? junto.n : hs.length) - 1)), junto ? junto.tope * xpNeed(h.lvl) : Infinity)));
-  return { oro, res, loot, filas, jef, mas: cobraMascotas(foes, hs, dif, junto, Math.random, com.nido || 0), com: gastaComida(donde), eli: junto ? null : gastaElixir(donde) };
+  const filas = hs.map(h => filaXp(h, Math.min((fightXp(foes, h.lvl, heroStats(h).sab) + (prima ? mobXp(prima) * 3 : 0)) * k * (1 + (com.xp || 0) + ventaja('xp', hs)) / (1 + REPARTO * ((junto ? junto.n : hs.length) - 1)), junto ? junto.tope * xpNeed(h.lvl) : Infinity)));
+  return { oro, res, ch, loot, filas, jef, mas: cobraMascotas(foes, hs, dif, junto, Math.random, com.nido || 0), com: gastaComida(donde), eli: junto ? null : gastaElixir(donde) };
 }
 const vendeObjeto = i => { const v = Math.round(itemPrice(G.inv.splice(i, 1)[0]) / 4); G.gold += v; return v; };
 function forja(t, s, e) { const c = recipe(t, s); G.gold -= c.gold; for (const [k, n] of c.res) G.res[k] -= n; const r = Math.random(), it = { t, s, e, q: r < .08 ? 3 : r < .35 ? 2 : 1 }; G.inv.push(it); suma('for'); return it; }

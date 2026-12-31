@@ -105,6 +105,6 @@ const OV = (() => {
 
 // ---- Piezas de HTML que se repiten ----
 const orbe = (v, m, cl = '') => `<div class="orbe ${cl}" style="--h:${Math.max(0, Math.min(100, v / m * 100)).toFixed(1)}%"><div class="liq"><i></i><i></i></div><b>${cifra(v)}</b><small>${cifra(m)}</small></div>`;
-const barraXp = h => h.lvl >= MAXLV ? 100 : h.xp / xpNeed(h.lvl) * 100;
+const barraXp = h => h.lvl >= MAXLV ? puntosParagon(h) >= MAX_PARAGON ? 100 : paragonDe(h).x / xpParagon(paragonDe(h).n) * 100 : h.xp / xpNeed(h.lvl) * 100;
 const boton = (t, atr, cl = '') => `<button class="bt ${cl}" ${atr}>${t}</button>`;
 const retratoAro = (u, cl = '', extra = '') => `<span class="aro ${cl}">${RETRATO.cara(u)}${extra}</span>`;

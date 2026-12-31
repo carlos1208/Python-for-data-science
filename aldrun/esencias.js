@@ -340,6 +340,6 @@ function piezaClase(l, hs, rnd = Math.random, seguro = 0) { // l: nivel de quien
   return { t, s, e: rnd() < .88 ? (e ? e.el : CLS[h.cls].els[0]) : 'x', q: 3, z };
 }
 function sueltaClase(l, hs, jefe, dif = 0, k = 1, rnd = Math.random) { // al ganar un combate: una pieza o nada. A la décima victoria sin ninguna, sale seguro
-  hs = hs.filter(h => h.lvl >= 5); if (l < 8 || !hs.length) return null; const C = codice(); if (C.f < RACHA_ESE && rnd() >= (jefe ? SUERTE_ESE_JEFE[dif] : SUERTE_ESE * k)) { C.f++; return null; } const it = piezaClase(l, hs, rnd, C.f >= RACHA_ESE); if (it) C.f = 0; return it;
+  hs = hs.filter(h => h.lvl >= 5); if (l < 8 || !hs.length) return null; const C = codice(); if (C.f < RACHA_ESE && rnd() >= (jefe ? SUERTE_ESE_JEFE[dif] : SUERTE_ESE * k) * (1 + ventaja('clase', hs))) { C.f++; return null; } const it = piezaClase(l, hs, rnd, C.f >= RACHA_ESE); if (it) C.f = 0; return it;
 }
 const cartaEsencias = h => { const l = Object.keys(SLOTS).map(s => h.eq[s] && h.eq[s].z || '--'); return l.some(z => z !== '--') ? l.join('') : ''; }, ES_ESENCIAS = /^(?:\d[a-w]|--){8}$/, REGLAS_ESE = () => [ESENCIAS, CONJ_CLASE, MARCAS_ESE, unaRonda, cuentaEse, sobreGlifo, CON_ESENCIA].map(o => JSON.stringify(o, (k, v) => typeof v === 'function' ? String(v) : v) || String(o)); // para las cartas y para la firma de las reglas

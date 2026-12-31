@@ -15,7 +15,7 @@ const REAC = {
   fv: { n: 'Llamarada', c: '#ff5a2c', el: 'f', ico: ['fire-dash', 'f'], p: 2.6, d: 'El aire aviva el fuego: estalla y alcanza a todos los enemigos a 2 casillas.', f(f, u, w, e, o, m) { f.ev.push({ t: 'boom', x: w.x, y: w.y, n: 2, e: 'f' }); for (const q of CORRO_REAC(f, u, w, 2)) f.pega(u, q, 2.6 * m, e); }, val: (f, u, w) => 2.6 * CORRO_REAC(f, u, w, 2).length },
   tv: { n: 'Lluvia de cristal', c: '#c9b0ff', el: 'tie', ico: ['crystal-growth', 'tie'], p: 2, d: 'La arena cuaja en cristal: da un escudo a quien la provoca y a quien dejó la huella.', f(f, u, w, e, o) { const l = [u.owner || u, o && (o.owner || o)]; for (const q of new Set(l)) if (q && !q.dead) f.escuda(u, q, 3.2, 2); }, val: () => 1.8 },
 };
-const reacDe = (a, b) => a === b ? '' : REAC[a + b] ? a + b : REAC[b + a] ? b + a : '', nombreCompas = (n, u) => `+${Math.min(COMPAS.tope, n) * (COMPAS.pct + (u ? u.comp : 0))} %`;
+const reacDe = (a, b) => a === b ? '' : REAC[a + b] ? a + b : REAC[b + a] ? b + a : '', nombreCompas = (n, u) => `+${Math.round(Math.min(COMPAS.tope, n) * (COMPAS.pct + (u ? u.comp : 0)))} %`;
 // Las que puede hacer un grupo con los elementos que lleva: [reacción, quién deja la huella, quién la gasta]
 const reacsDe = us => { const l = new Map(); us.forEach((a, i) => us.forEach((b, j) => { if (i === j) return; const k = reacDe(a.el, b.el); if (k && !l.has(k)) l.set(k, [k, a, b]); })); return [...l.values()]; };
 

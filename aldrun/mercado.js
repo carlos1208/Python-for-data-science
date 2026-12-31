@@ -3,7 +3,7 @@
 // Comprar: 1) se aparta el oro y se apunta la compra como pedida; 2) se lee lo de todos; si nadie más la ha pedido antes, 3) se apunta como cerrada y se recibe. Quien vende cobra al ver una compra cerrada y quita la oferta
 // Lo guardado en la partida (G.merc) manda sobre lo compartido, y siempre se guarda antes de escribir fuera: si el juego se cierra a medias, al volver se termina o se devuelve
 const MERC = { puestos: 8, compras: 60, min: .25, max: 5, lote: 99, plazo: 60e3, olvido: 120e3 };
-const mercNuevo = () => ({ s: 0, r: 0, w: 0, nv: 0, o: [], b: [], v: [], c: null, ks: [] }); // s: última oferta; r: última versión compartida; w: victorias ya miradas por los mercaderes; nv: ventas sin ver; v: últimas ventas; c: lo comprado a los mercaderes de paso; ks: con qué claves ha escrito esta partida, para distinguir lo suyo de lo que escriba la misma cuenta en otro sitio
+const mercNuevo = () => ({ s: 0, r: 0, w: 0, nv: 0, o: [], b: [], v: [], c: null, ks: [] }); // b: compras, con su fase en fa (1 pedida, 2 cerrada, 3 entregada; z es la esencia de la pieza); s: última oferta; r: última versión compartida; w: victorias ya miradas por los mercaderes; nv: ventas sin ver; v: últimas ventas; c: lo comprado a los mercaderes de paso; ks: con qué claves ha escrito esta partida, para distinguir lo suyo de lo que escriba la misma cuenta en otro sitio
 const esPieza = c => c.t !== undefined, soloGenero = c => esPieza(c) ? { t: c.t, s: c.s, e: c.e, q: c.q, ...(c.z ? { z: c.z } : {}) } : { k: c.k, n: c.n }, valeGenero = c => esPieza(c) ? Math.round(itemPrice(c) * .5) : valeMat(c.k) * c.n, topesPrecio = c => { const v = valeGenero(c); return [Math.max(1, Math.ceil(v * MERC.min)), Math.max(2, Math.floor(v * MERC.max))]; };
 const claveGenero = c => esPieza(c) ? [c.t, c.s, c.e, c.q, ...(c.z ? [c.z] : [])].join() : c.k + ',' + c.n, okPuntero = (v, i) => esTexto(v, 64, ID_ARENA) && esEntero(i, 1, 1e9);
 function okGenero(o) { // de fuera puede venir cualquier cosa
@@ -22,7 +22,7 @@ class Tendero { // el puesto de una partida. red: { pon(ficha) guarda la mía, t
   constructor(g, yo, red, o) { Object.assign(this, { g, yo, red, l: new Map(), cola: Promise.resolve(), va: 0, vistos: new Map(), otra: 0, listo: 0, esp: 0, mio: null, k: Math.random().toString(36).slice(2, 10), ahora: Date.now, espera: ms => new Promise(ok => setTimeout(ok, ms)), rnd: Math.random, guarda() { }, di() { }, nombre: () => 'Alguien' }, o); if (!g.merc) g.merc = mercNuevo(); }
   get m() { return this.g.merc; }
   enfila(f) { this.va++; const q = this.cola.then(f).finally(() => { this.va--; }); this.cola = q.catch(() => { }); return q; } // una cosa detrás de otra
-  mia() { const m = this.m; return { id: this.yo, n: limpiaGrupo(this.nombre()) || 'Alguien', r: m.r, s: m.s, k: this.k, o: new Map(m.o.map(o => [o.i, { i: o.i, ...soloGenero(o), p: o.p, x: o.x ? 1 : 0 }])), b: new Map(m.b.map(c => [c.v + ':' + c.i, c.z > 1 ? 2 : 1])) }; }
+  mia() { const m = this.m; return { id: this.yo, n: limpiaGrupo(this.nombre()) || 'Alguien', r: m.r, s: m.s, k: this.k, o: new Map(m.o.map(o => [o.i, { i: o.i, ...soloGenero(o), p: o.p, x: o.x ? 1 : 0 }])), b: new Map(m.b.map(c => [c.v + ':' + c.i, c.fa > 1 ? 2 : 1])) }; }
   async sube() { if (this.otra) return false; this.m.r++; this.guarda(); const q = this.mia(); try { await this.red.pon(fichaPuesto(q, this.ahora())); this.mio = q; return true; } catch { return false; } }
   async lee() { // lo de todos, recién leído y con mi última escritura dentro; si no, null
     for (let n = 0; n < 4; n++) { let l = null; try { l = await this.red.todos(); } catch { } if (!l) return null; this.mira(l); const q = l.get(this.yo); if (!this.mio || q && q.r >= this.mio.r) return l; await this.espera(400); } return null;
@@ -38,19 +38,19 @@ class Tendero { // el puesto de una partida. red: { pon(ficha) guarda la mía, t
   compra(v, i) {
     return this.enfila(async () => {
       const g = this.g, m = this.m, of = this.oferta(v, i), key = v + ':' + i, t0 = this.ahora(); if (this.otra) return 'otra'; if (!this.listo) return 'red'; if (v === this.yo || !of || of.x || this.comoVa(v, i) > 1 || m.b.some(c => c.v === v && c.i === i)) return 'ido'; if (this.comoVa(v, i)) return 'antes';
-      if (g.gold < of.p) return 'oro'; if (esPieza(of) && g.inv.length >= MAX_BOLSA) return 'llena'; if (m.b.length >= MERC.compras) return 'muchas'; const c = { v, i, ...soloGenero(of), p: of.p, z: 1, r: 0, cu: t0 }; g.gold -= c.p; m.b.push(c); if (!await this.sube()) return this.anula(c, 'red');
+      if (g.gold < of.p) return 'oro'; if (esPieza(of) && g.inv.length >= MAX_BOLSA) return 'llena'; if (m.b.length >= MERC.compras) return 'muchas'; const c = { v, i, ...soloGenero(of), p: of.p, fa: 1, r: 0, cu: t0 }; g.gold -= c.p; m.b.push(c); if (!await this.sube()) return this.anula(c, 'red');
       for (; ;) {
         const l = await this.lee(); if (!l) return this.anula(c, 'red'); const q = l.get(v), z = q && q.o.get(i); if (!z || z.x || z.p !== c.p || claveGenero(z) !== claveGenero(c)) return this.anula(c, 'ido'); c.r = q.r;
         const r = this.rivales(l, key); if (r.some(q => q.b.get(key) === 2)) return this.anula(c, 'ido'); const p = r.filter(q => this.viva(q, key)); if (!p.length) break; if (p.some(q => q.id < this.yo)) return this.anula(c, 'antes'); // si dos la piden a la vez, cede quien va detrás en la lista
         if (this.ahora() - t0 > MERC.plazo * .8) return this.anula(c, 'lento'); await this.espera(700);
       }
-      if (this.ahora() - t0 > MERC.plazo) return this.anula(c, 'lento'); c.z = 2; return await this.sube() ? this.entrega(c) : this.aclara(c);
+      if (this.ahora() - t0 > MERC.plazo) return this.anula(c, 'lento'); c.fa = 2; return await this.sube() ? this.entrega(c) : this.aclara(c);
     });
   }
   async aclara(c) { // no se sabe si llegó a guardarse: se mira, y se insiste mientras quede plazo
     for (let n = 0; n < 4; n++) { const l = await this.lee(), q = l && l.get(this.yo); if (q && q.b.get(c.v + ':' + c.i) === 2) return this.entrega(c); if (l && this.ahora() - c.cu > MERC.plazo) return this.anula(c, 'lento'); if (this.ahora() - c.cu < MERC.plazo && await this.sube()) return this.entrega(c); await this.espera(1500); } return 'duda';
   }
-  entrega(c) { if (esPieza(c) && this.g.inv.length >= MAX_BOLSA) return 'llena'; c.z = 3; this.mete(c); this.guarda(); this.di('compra', c); return 'ok'; }
+  entrega(c) { if (esPieza(c) && this.g.inv.length >= MAX_BOLSA) return 'llena'; c.fa = 3; this.mete(c); this.guarda(); this.di('compra', c); return 'ok'; }
   async anula(c, por) { const m = this.m; this.g.gold += c.p; m.b = m.b.filter(x => x !== c); this.guarda(); await this.sube(); return por; }
   mete(c) { if (esPieza(c)) this.g.inv.push(soloGenero(c)); else this.g.res[c.k] = (this.g.res[c.k] || 0) + c.n; }
 
@@ -74,15 +74,15 @@ class Tendero { // el puesto de una partida. red: { pon(ficha) guarda la mía, t
   // ---- Ponerse al día: cada vez que cambia lo de alguien ----
   recibe(l) { this.l = l; this.mira(l); if (!this.esp) { this.esp = 1; this.enfila(async () => { this.esp = 0; await this.procesa(); }).catch(() => { this.esp = 0; }); } }
   arranca(D) { // al abrir: lo que se vendió o retiró desde una partida más nueva que esta vuelve a la bolsa, y no se olvida lo que otros aún tienen que cobrar
-    const m = this.m; m.ks = [...new Set([this.k, ...(D && D.k ? [D.k] : []), ...m.ks])].slice(0, 6); if (D) { for (const o of m.o.slice()) if (o.i <= D.s && !D.o.has(o.i)) { m.o = m.o.filter(x => x !== o); this.mete(o); } m.s = Math.max(m.s, D.s); m.r = Math.max(m.r, D.r); for (const [k, e] of D.b) { const [v, i] = k.split(':'); if (e === 2 && !m.b.some(c => c.v === v && c.i === +i)) m.b.push({ v, i: +i, p: 0, z: 3, r: 0, cu: this.ahora() }); } } this.listo = 1; this.guarda();
+    const m = this.m; m.ks = [...new Set([this.k, ...(D && D.k ? [D.k] : []), ...m.ks])].slice(0, 6); if (D) { for (const o of m.o.slice()) if (o.i <= D.s && !D.o.has(o.i)) { m.o = m.o.filter(x => x !== o); this.mete(o); } m.s = Math.max(m.s, D.s); m.r = Math.max(m.r, D.r); for (const [k, e] of D.b) { const [v, i] = k.split(':'); if (e === 2 && !m.b.some(c => c.v === v && c.i === +i)) m.b.push({ v, i: +i, p: 0, fa: 3, r: 0, cu: this.ahora() }); } } this.listo = 1; this.guarda();
   }
   async procesa() {
     const l = this.l, m = this.m; let D = l.get(this.yo); if (!this.listo) this.arranca(D); if (D && !m.ks.includes(D.k)) { if (!this.otra) { this.otra = 1; this.di('otra'); } return; } if (this.otra) return; if (this.mio && (!D || D.r < this.mio.r)) D = this.mio;
     if (m.w > this.g.wins) m.w = this.g.wins; this.tientaCasa(); for (const o of m.o.slice()) { const key = this.yo + ':' + o.i, si = this.rivales(l, key).find(q => q.b.get(key) === 2); if (si) this.cobra(o, si.n); }
-    for (const c of m.b.slice()) { const q = l.get(c.v); if (c.z === 1) await this.anula(c, ''); else if (c.z === 2) await this.aclara(c); else if (q ? q.r >= c.r && !q.o.has(c.i) : l.size < 250 && this.ahora() - c.cu > MERC.olvido) m.b = m.b.filter(x => x !== c); }
+    for (const c of m.b.slice()) { const q = l.get(c.v); if (c.fa === 1) await this.anula(c, ''); else if (c.fa === 2) await this.aclara(c); else if (q ? q.r >= c.r && !q.o.has(c.i) : l.size < 250 && this.ahora() - c.cu > MERC.olvido) m.b = m.b.filter(x => x !== c); }
     if (mismoPuesto(this.mia()) !== mismoPuesto(this.mio && (!D || this.mio.r >= D.r) ? this.mio : D) && (D || m.o.length || m.b.length)) await this.sube(); for (const o of m.o.slice()) if (o.x && m.o.includes(o)) await this.remata(o);
   }
-  porHacer() { const m = this.m; return !this.otra && (!this.listo || m.o.some(o => o.x) || m.b.some(c => c.z < 3) || m.w !== this.g.wins && m.o.length > 0 || (m.o.length || m.b.length || this.mio || this.l.has(this.yo)) && mismoPuesto(this.mia()) !== mismoPuesto(this.mio || this.l.get(this.yo))); }
+  porHacer() { const m = this.m; return !this.otra && (!this.listo || m.o.some(o => o.x) || m.b.some(c => c.fa < 3) || m.w !== this.g.wins && m.o.length > 0 || (m.o.length || m.b.length || this.mio || this.l.has(this.yo)) && mismoPuesto(this.mia()) !== mismoPuesto(this.mio || this.l.get(this.yo))); }
 }
 
 // ---- Mercaderes de paso: venden cuatro cosas algo caras y compran lo que esté a buen precio. Así hay mercado aunque no haya nadie más ----
@@ -92,6 +92,6 @@ function compraCasa(i) { const o = mercaderes()[i]; if (!o || o.ido || G.gold < 
 
 function validaMerc(o) { // lo guardado en la partida
   if (!o || typeof o !== 'object') return null; const m = mercNuevo(), n = (v, b = 1e9) => entre(Math.floor(aNum(v)), 0, b), de = (l, k) => (Array.isArray(l) ? l : []).slice(0, k); m.s = n(o.s); m.r = n(o.r); m.w = n(o.w); m.nv = n(o.nv, 99);
-  for (const q of de(o.o, MERC.puestos)) { const z = okOferta(q); if (z && z.i <= m.s && !m.o.some(x => x.i === z.i)) m.o.push({ ...z, ...(q.h ? { h: 1 } : {}) }); } for (const c of de(o.b, MERC.compras)) { if (!c || !okPuntero(c.v, c.i) || !esEntero(c.z, 1, 3)) continue; const g = okGenero(c); if (c.z < 3 && !g) continue; m.b.push({ v: c.v, i: c.i, ...(g || {}), p: n(c.p), z: c.z, r: n(c.r), cu: n(c.cu, 9e12) }); }
+  for (const q of de(o.o, MERC.puestos)) { const z = okOferta(q); if (z && z.i <= m.s && !m.o.some(x => x.i === z.i)) m.o.push({ ...z, ...(q.h ? { h: 1 } : {}) }); } for (const c of de(o.b, MERC.compras)) { const fa = c && (c.fa || typeof c.z === 'number' && c.z); if (!fa || !okPuntero(c.v, c.i) || !esEntero(fa, 1, 3)) continue; const g = okGenero(c); if (fa < 3 && !g) continue; m.b.push({ v: c.v, i: c.i, ...(g || {}), p: n(c.p), fa, r: n(c.r), cu: n(c.cu, 9e12) }); }
   for (const v of de(o.v, 12)) { const g = okGenero(v); if (g) m.v.push({ ...g, p: n(v.p), de: limpiaGrupo(v.de), cu: n(v.cu, 9e12) }); } if (o.c && typeof o.c === 'object') m.c = { k: n(o.c.k), r: n(o.c.r, 9), l: de(o.c.l, 4).filter(i => esEntero(i, 0, 3)) }; m.ks = de(o.ks, 6).filter(k => esTexto(k, 12, /^\w+$/)); return m;
 }

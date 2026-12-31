@@ -197,6 +197,27 @@ En la arena y en los duelos igualados todos llevan el mismo equipo, sin esencias
 
 `esencias.js` son las reglas y los textos de todas, y `uniforme.js`, la ventana.
 
+## Rangos de equipo
+
+Cada parte del equipo sube de rango con chatarra, del 0 al 20, también al estilo de Diablo Immortal. Está en **Personaje**, en **Rangos**.
+
+- **Lo que da**: un 1,5 % más por rango de todo lo que ya da la pieza, hasta un 30 %. No sube lo que se cuenta de uno en uno, como los PA o el alcance.
+- **El rango es del héroe, no de la pieza**: al cambiarla por otra mejor no se pierde nada. Se abre un rango cada diez niveles.
+- **Atributos**: en los rangos 6, 11 y 16 despierta uno, sacado de cuatro familias: Furia, Guardia, Manantial y Viento. Con los tres de la misma familia despierta además su unión. Por algo de chatarra se cambia cualquiera eligiendo la familia.
+- **Chatarra**: sale de los combates y de desguazar equipo, en la bolsa de una en una, o de golpe en la misma ventana y en el mercado. De golpe nunca se lleva lo que va puesto, lo que le mejora el equipo a alguien ni una pieza con una esencia por aprender.
+
+`rangos.js` son las reglas.
+
+## Paragón
+
+Niveles de leyenda a partir del 100, en **Personaje**, en **Paragón**.
+
+- **Puntos**: el nivel 100 da el primero y luego llega uno cada dos niveles. Al 200 la experiencia sigue contando y da más, hasta 200 en total.
+- **Cuatro árboles** de 50 puntos: Superviviente (aguantar), Vencedor (pegar), Buscatesoros (oro, experiencia, chatarra y mejor botín) y Maestro (curas, ritmo, reacciones). Cada uno tiene cuatro ramas de 10 puntos y dos maestrías que cambian cómo se juega.
+- **Solo uno está despierto a la vez**. Cambiar de árbol y quitar los puntos es gratis. «Repartir solo» y «Armado recomendado» los ponen sin pensar.
+
+`paragon.js` son las reglas, y `leyenda.js`, las ventanas de rangos y Paragón. En la arena y en los duelos igualados no cuentan ni unos ni otros.
+
 ## Saber a quién le sirve una pieza
 
 En la tienda, la vitrina, la forja, los talleres, el mercado entre jugadores y el botín, cada pieza lleva debajo la cara de los tres héroes con lo que ganarían o perderían al ponérsela: en verde, quien mejora; en rojo, quien sale perdiendo; en gris, quien no tiene nivel. La cuenta mira la senda de cada uno y también los conjuntos que se completan o se rompen. En la bolsa, la cara de quien gana sale en la esquina de la casilla, y la flecha verde deja a la vista solo lo que mejora a alguien. Al comprar o fabricar algo que sirve, se puede poner sin salir de la ventana. Vender de golpe nunca se lleva lo que le mejora el equipo a alguien.
@@ -280,6 +301,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 | `tesoros.js`, `guarida.js` | Piezas ancestrales de los jefes: reglas, y ventana de la mazmorra |
 | `gemas.js`, `engaste.js` | Gemas: reglas, y ventana para tallarlas, subirlas y engarzarlas |
 | `esencias.js`, `uniforme.js` | Piezas de clase: las esencias y conjuntos de cada una con sus reglas, y ventana para extraerlas e imprimirlas |
+| `rangos.js`, `paragon.js`, `leyenda.js` | Rangos de equipo, atributos, chatarra y los cuatro árboles de Paragón: reglas, y sus dos ventanas |
 | `oficios.js`, `cosecha.js`, `taller.js` | Oficios: reglas, yacimientos del mapa y ventana |
 | `mercado.js`, `feria.js` | Mercado entre jugadores: reglas, y ventana con los datos compartidos |
 | `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
@@ -324,6 +346,8 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/gemas.js`: engarzar, cambiar de pieza, tallar, subir y fundir sin perder ni duplicar gemas, el guardado, las cartas y que cada don haga algo.
 - `node tests/esencias.js`: que cada esencia cambie de verdad su poder y ninguno más, los conjuntos en combate, extraer, imprimir y cambiar de pieza sin perder ni duplicar nada, el guardado, las cartas, el mercado y cada cuánto salen.
 - `node tests/uniforme.js [movil|pc|tumbado] [carpeta de capturas]`: las piezas de clase tocándolas de verdad: la primera que cae, la bolsa, el libro, extraer, imprimir y completar un conjunto. Necesita Playwright.
+- `node tests/rangos.js`: rangos, atributos, uniones, chatarra y Paragón: lo que cuestan, lo que dan, el guardado, las cartas y que cada maestría haga algo en combate.
+- `node tests/leyenda.js [movil|pc|tumbado] [carpeta de capturas]`: las ventanas de rangos y Paragón tocándolas de verdad: la chatarra al ganar, desguazar, subir, cambiar atributos, repartir y despertar otro árbol. Necesita Playwright.
 - `node tests/taller.js [movil|pc|tumbado] [regiones: 0,4,8] [carpeta de capturas]`: los oficios tocándolos de verdad: recoger, fabricar, estrenar una pieza única, cocinar, comer, destilar, beber, entregar y trabajar con las gemas. Necesita Playwright.
 - `node tests/mercado.js [mercados] [semilla]`: el mercado entre jugadores con una red que falla, retrasa y corta, y juegos que se cierran a medias. No puede perderse ni duplicarse nada.
 - `node tests/feria.js [venta|invitado|corte|solo|todo] [carpeta de capturas]`: el mercado entre varias personas, cada una en su navegador, con los datos compartidos y los permisos simulados. Necesita Playwright.

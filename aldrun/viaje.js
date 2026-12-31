@@ -22,7 +22,7 @@ const DENTRO = { oeste: [1, -1], este: [-1, 1], norte: [1, 1], sur: [-1, -1] };
 async function llega(desde, o = {}) { // si un mapa no se puede montar, se vuelve al campamento
   try { await montaMapa(desde, o); } catch (e) { anota(e, 'el viaje'); if (o.otra) { ocupado = false; await telon(0); return aviso('No se ha podido montar el mapa. Vuelve a abrir la página.', 'mal'); } G.mx = G.my = 1; G.x = 8; G.y = 10; return llega(null, { ...o, otra: 1 }); }
   const r = G.r, id = 'r' + r, camp = esCampamento(); if (camp && !G.visto[id]) { G.visto[id] = 1; guarda(); await dormir(.5); protege('el relato', () => relato(r, 0)); } else guarda();
-  if (!cuentaCierre() && !sigueCamino(o)) protege('un consejo', () => aConsejo(camp ? 'camina' : tocaClase() ? 'clase' : tocaGemas() ? 'gemas' : !G.visto.c_libro && grupo().some(h => h.lvl >= 8) ? 'libro' : G.visto.c_grupos ? 'cosecha' : 'grupos'));
+  if (!cuentaCierre() && !sigueCamino(o)) protege('un consejo', () => aConsejo(camp ? 'camina' : tocaClase() ? 'clase' : tocaRango() ? 'rango' : tocaParagon() ? 'paragon' : tocaGemas() ? 'gemas' : !G.visto.c_libro && grupo().some(h => h.lvl >= 8) ? 'libro' : G.visto.c_grupos ? 'cosecha' : 'grupos'));
 }
 function sigueCamino(o) { if (guia === null || o.callado) return false; dormir(.25).then(() => conRed(sigueGuia)); return true; } // iba siguiendo la historia de mapa en mapa
 async function montaMapa(desde, { sinTelon } = {}) { // monta el mapa actual de la partida y pone al grupo en él

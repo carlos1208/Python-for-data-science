@@ -1,0 +1,47 @@
+// Paragón, como en Diablo Immortal: niveles de leyenda que siguen creciendo cuando los otros se acaban. Cuatro árboles, y solo uno despierto a la vez. No toca la pantalla: se prueba en Node (tests/rangos.js).
+// Desde el nivel 100, cada dos niveles dan un punto; al llegar al 200 la experiencia sigue contando y cada nivel de Paragón da otro. Se guarda en h.pg: { n: niveles ganados tras el 200, x: experiencia, a: árbol despierto, p: ['aa3010', …] }
+const PARAGON_DESDE = 100, TOPE_NODO = 10, CUESTA_MAE = 5, PIDE_MAE = [15, 30], PUNTOS_ARBOL = 50, MAX_PARAGON = 200; // un árbol lleno son 50 puntos: los que se reúnen al llegar al nivel 200
+const coma = v => v.toLocaleString('es', { maximumFractionDigits: 2 });
+const ARBOLES = [ // nodos: [nombre, icono, lo que da cada punto, texto], cuatro que admiten diez puntos; mae: [nombre, icono, texto], dos maestrías de cinco puntos, que se abren con 15 y 30 repartidos en el árbol
+  { id: 'sup', n: 'Superviviente', ico: 'shield', pal: 'hie', c: '#8ec6ff', d: 'Para quien se pone delante y no piensa apartarse.',
+    nodos: [['Carne dura', 'muscular-torso', .5, v => `Tiene un ${v} % más de vida.`], ['Pellejo', 'leather-armor', .25, v => `Recibe un ${v} % menos de daño.`], ['Escudo viejo', 'round-shield', 1, v => `Sus escudos aguantan un ${v} % más.`], ['Resuello', 'lungs', .1, v => `Al empezar su turno recupera un ${v} % de su vida.`]],
+    mae: [['Segundo aliento', 'heart-beats', 'Una vez por combate, al bajar del 35 % de su vida, recupera un 12 %.'], ['Hoy no', 'half-dead', 'Una vez por combate, el golpe que lo tumbaría lo deja en pie con un 10 % de vida.']],
+    hace: (r, m) => ({ stats(s) { s.hp *= 1 + r[0] * .005; s.esc += r[2]; }, ...(r[1] ? { recibe: () => r[1] * .25 } : {}), ...(r[3] ? { turno(f, u) { if (u.hp < u.mhp) f.heal(u, u.mhp * r[3] * .001, null, { sec: 1 }); } } : {}),
+      ...(m[0] ? { herido(f, u) { if (u.mem.pgAire || u.hp <= 0 || u.hp > u.mhp * .35) return; u.mem.pgAire = 1; f.texto(u, 'Segundo aliento'); f.heal(u, u.mhp * .12, null, { sec: 1 }); } } : {}), ...(m[1] ? { salva(f, u) { if (u.mem.pgNo) return; u.mem.pgNo = 1; u.hp = 1; f.texto(u, '¡Hoy no!'); f.heal(u, u.mhp * .1, null); } } : {}) }) },
+  { id: 'ven', n: 'Vencedor', ico: 'fist', pal: 'f', c: '#ff8a5c', d: 'Para quien quiere que el combate dure lo menos posible.',
+    nodos: [['Filo', 'broadsword', .4, v => `Hace un ${v} % más de daño.`], ['Puntería', 'archery-target', .3, v => `Tiene un ${v} % más de crítico.`], ['Ensañarse', 'sword-wound', .8, v => `Sus críticos hacen un ${v} % más.`], ['Rematar', 'guillotine', .6, v => `Hace un ${v} % más de daño a quien tenga menos de media vida.`]],
+    mae: [['Primera sangre', 'bleeding-wound', 'Su primer golpe del combate hace un 30 % más de daño.'], ['Racha', 'running-ninja', 'Al derribar a un enemigo en su turno gana 2 PA, una vez por turno.']],
+    hace: (r, m) => ({ stats(s) { s.crit += r[1] * .3; s.mcrit *= 1 + r[2] * .008; }, dano: (f, u, c) => r[0] * .4 + (c.w && c.w.hp < c.w.mhp / 2 ? r[3] * .6 : 0) + (m[0] && !u.mem.pgSangre && !c.sec ? 30 : 0), ...(m[0] ? { golpe(f, u, c) { if (!c.sec) u.mem.pgSangre = 1; } } : {}), ...(m[1] ? { turno(f, u) { u.mem.pgRacha = 0; }, mata(f, u) { if (f.cur !== u || u.mem.pgRacha) return; u.mem.pgRacha = 1; f.texto(u, 'Racha'); f.pa(u, 2); } } : {}) }) },
+  { id: 'bus', n: 'Buscatesoros', ico: 'crown-coin', pal: 'luz', c: '#ffcf5c', d: 'Para volver con los bolsillos llenos. Solo cuenta quien más tenga de cada cosa en el grupo.',
+    nodos: [['Buen regateo', 'coins', 1, v => `Los combates dan un ${v} % más de coronas.`], ['Escuela', 'graduate-cap', .6, v => `Los combates dan un ${v} % más de experiencia a todo el grupo.`], ['Chatarrero', 'gear-hammer', 3, v => `Se consigue un ${v} % más de chatarra.`], ['Olfato fino', 'nose-side', 2, v => `Las piezas de clase salen un ${v} % más a menudo.`]],
+    mae: [['Manos llenas', 'swap-bag', 'Cada combate ganado suelta un material más.'], ['Ojo de tesoro', 'spyglass', 'Una de cada cuatro piezas que sueltan los enemigos sube un grado de calidad, hasta épica.']],
+    hace: () => ({}) },
+  { id: 'mae', n: 'Maestro', ico: 'three-friends', pal: 'tie', c: '#c9a6ff', d: 'Para quien hace mejores a los demás.',
+    nodos: [['Mano sabia', 'wisdom', .8, v => `Sus curas y sus escudos dan un ${v} % más.`], ['Compás', 'drum', .15, v => `Cada paso del ritmo le da ${v} puntos más.`], ['Alquimia', 'round-bottom-flask', .8, v => `Sus reacciones entre elementos hacen un ${v} % más.`], ['Madrugador', 'sunrise', 6, v => `Tiene ${v} puntos más de iniciativa.`]],
+    mae: [['Buen pie', 'boots', 'En su primer turno tiene 1 PA y 1 PM más.'], ['Lección', 'teacher', 'Al empezar el combate, sus aliados hacen un 6 % más de daño durante 3 turnos.']],
+    hace: (r, m) => ({ stats(s) { s.cur += r[0] * .8; s.esc += r[0] * .8; s.comp += r[1] * .15; s.chis += r[2] * .008; s.ini += r[3] * 6; }, ...(m[0] ? { turno(f, u) { if (u.mem.pgPie) return; u.mem.pgPie = 1; f.pa(u, 1); f.pm(u, 1); } } : {}), ...(m[1] ? { inicio(f, u) { for (const w of f.units) if (w.side === u.side && w !== u && !w.dead && !w.owner) f.mejora(u, w, 'dp', 6, 3); } } : {}) }) },
+];
+const puntosParagon = h => h.lvl < PARAGON_DESDE ? 0 : Math.min(MAX_PARAGON, Math.floor((h.lvl - PARAGON_DESDE) / 2) + 1 + (h.lvl >= MAXLV && h.pg ? h.pg.n | 0 : 0));
+const nuevoParagon = h => ({ n: 0, x: 0, a: { tanque: 0, dano: 1 }[(sendaDe(h) || { rol: 'dano' }).rol] ?? 3, p: ARBOLES.map(() => '000000') }), paragonDe = h => h.pg || nuevoParagon(h), leeNodos = t => [...t].map(c => parseInt(c, 36)), escribeNodos = l => l.map(v => v.toString(36)).join('');
+const cuestaArbol = l => l.reduce((a, v, i) => a + v * (i < 4 ? 1 : CUESTA_MAE), 0), gastadoParagon = h => h.pg ? h.pg.p.reduce((a, t) => a + cuestaArbol(leeNodos(t)), 0) : 0, libresParagon = h => Math.max(0, puntosParagon(h) - gastadoParagon(h));
+const abreMae = (l, i) => cuestaArbol(l) >= PIDE_MAE[i];
+function nodosDe(h) { // los del árbol despierto. En una mesa de menos nivel hay menos puntos, y cada nodo baja en proporción
+  if (!h.pg || h.lvl < PARAGON_DESDE) return null; const l = leeNodos(h.pg.p[h.pg.a]), g = cuestaArbol(l), n = puntosParagon(h); if (!g) return null; if (g <= n) return l; const k = n / g; return l.map((v, i) => i < 4 ? Math.floor(v * k) : v && n >= PIDE_MAE[i - 4] + CUESTA_MAE ? 1 : 0);
+}
+function poderesParagon(h) { const l = nodosDe(h); if (!l) return []; const A = ARBOLES[h.pg.a]; return [{ n: A.n, d: '', ...A.hace(l.slice(0, 4), l.slice(4)) }]; }
+const ventaja = (k, hs = G ? grupo() : []) => { let m = 0; const i = ['oro', 'xp', 'chatarra', 'clase', 'manos', 'ojo'].indexOf(k), por = [.01, .006, .03, .02, 1, 1][i]; for (const h of hs) if (h.pg && ARBOLES[h.pg.a].id === 'bus') { const l = nodosDe(h); if (l) m = Math.max(m, l[i] * por); } return m; }; // lo del Buscatesoros: cuenta quien más tenga
+const textoNodo = (A, i, r) => { const [, , v, d] = ARBOLES[A].nodos[i]; return d(coma(v * r)); };
+
+// ---- Repartir ----
+const puedeNodo = (h, A, i) => { const l = leeNodos(paragonDe(h).p[A]), n = libresParagon(h); return i < 4 ? l[i] < TOPE_NODO && n >= 1 : !l[i] && n >= CUESTA_MAE && abreMae(l, i - 4); };
+function ponNodo(h, A, i) { if (!puedeNodo(h, A, i)) return false; h.pg ||= nuevoParagon(h); const l = leeNodos(h.pg.p[A]); l[i]++; h.pg.p[A] = escribeNodos(l); return true; }
+const vaciaArbol = (h, A) => { if (h.pg) h.pg.p[A] = '000000'; }, despiertaArbol = (h, A) => { (h.pg ||= nuevoParagon(h)).a = A; };
+function reparteParagon(h, A = paragonDe(h).a) { let n = 0; for (;;) { const l = leeNodos(paragonDe(h).p[A]), i = [4, 5].find(i => puedeNodo(h, A, i)) ?? [0, 1, 2, 3].filter(i => puedeNodo(h, A, i)).sort((a, b) => l[a] - l[b])[0]; if (i === undefined) return n; const libres = libresParagon(h), espera = [0, 1].find(j => !l[4 + j] && abreMae(l, j)); if (i < 4 && espera !== undefined && libres < CUESTA_MAE) return n; ponNodo(h, A, i); n++; } } // las maestrías en cuanto se abren; si ya está abierta y no llega, guarda los puntos para ella
+const xpParagon = n => Math.round(xpNeed(MAXLV - 1) * (1 + n * .04));
+function ganaParagon(h, x) { let up = 0; h.pg ||= nuevoParagon(h); if (puntosParagon(h) >= MAX_PARAGON) { h.pg.x = 0; return 0; } h.pg.x += Math.round(x); while (h.pg.x >= xpParagon(h.pg.n) && up < 5 && puntosParagon(h) < MAX_PARAGON) { h.pg.x -= xpParagon(h.pg.n); h.pg.n++; up++; } h.pg.x = Math.min(h.pg.x, xpParagon(h.pg.n) - 1); return up; }
+
+// ---- Guardado y cartas ----
+const okNodos = t => typeof t === 'string' && /^[0-9a]{4}[01]{2}$/.test(t) ? t : '000000';
+function okParagon(o, h) { if (!o || typeof o !== 'object' || h.lvl < PARAGON_DESDE) return null; const p = { n: entre(aNum(o.n) | 0, 0, MAX_PARAGON), x: Math.max(0, Math.round(aNum(o.x))), a: entre(aNum(o.a) | 0, 0, 3), p: ARBOLES.map((_, i) => okNodos(Array.isArray(o.p) ? o.p[i] : '')) }, q = { lvl: h.lvl, pg: p }; for (let i = 0; i < 4; i++) if (gastadoParagon(q) > puntosParagon(q)) p.p[i === p.a ? 3 : i] = '000000'; if (gastadoParagon(q) > puntosParagon(q)) p.p = ARBOLES.map(() => '000000'); return p; }
+const ES_PARAGON = /^[0-3][0-9a]{4}[01]{2}\d{1,3}$/, cartaParagon = h => { const l = nodosDe(h); return l ? h.pg.a + escribeNodos(l) + (h.pg.n | 0) : ''; }, leeCartaParagon = t => ({ n: +t.slice(7), x: 0, a: +t[0], p: ARBOLES.map((_, i) => i === +t[0] ? t.slice(1, 7) : '000000') });
+const REGLAS_PARAGON = () => [ARBOLES.map(a => String(a.hace)), PIDE_MAE, CUESTA_MAE, String(nodosDe), String(puntosParagon)].join();
