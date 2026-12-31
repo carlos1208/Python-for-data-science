@@ -19,17 +19,18 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **40 piezas ancestrales**, cuatro por jefe, que solo salen de las mazmorras: tan fuertes como las de los talleres, y con lo que ellas no dan.
 - **Ritmo y reacciones**: encadenar poderes distintos en el turno pega cada vez más, y juntar dos elementos sobre el mismo enemigo provoca una reacción.
 - **Mercado entre jugadores**: cada persona tiene su puesto y vende materiales, equipo y comida a las demás, siempre con el oro del juego. También compran y venden mercaderes de paso, y con `index.html` suelto son los únicos.
-- **66 logros** con 177 grados, puntos, cofres y títulos.
+- **73 logros** con 200 grados, puntos, cofres y títulos.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
 - **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos con 1, 2 o 3 héroes por bando. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
 - **Arena**: combates contra los grupos de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
+- **La cumbre**, para cuando ya no se sube de nivel: torneo de doce victorias o tres caídas con favores que se eligen, una ley que cambia cada semana, un cofre semanal y honores que solo se lucen.
 
 ## Controles
 
 - **Moverse y lanzar**: pulsa una casilla verde para moverte; elige un hechizo y pulsa una casilla azul para lanzarlo. Los retratos de la barra de turnos y del grupo también valen como blanco.
 - **Casillas tapadas**: si un enemigo tapa la casilla a la que quieres ir, pulsa dos veces sobre él.
-- **Cámara**: en el mapa va cerca del grupo y lo sigue; en combate encuadra a quien juega y a los rivales más próximos. Rueda o dos dedos para acercar, y arrastrar para moverla. En **Ajustes → Mapa entero a la vista** se ve todo el mapa de una vez.
-- **Salidas**: si una no cabe en la vista, sale como una flecha redonda en el borde. Se toca igual.
+- **Cámara**: en el mapa va cerca del grupo y lo sigue; en combate encuadra a quien juega y a los rivales más próximos. Rueda o dos dedos para acercar, y arrastrar para moverla. En **Ajustes → Mapa entero a la vista** se ve todo el mapa de una vez, y en **Altura de la cámara** se elige entre alta (la de base), media y baja.
+- **Salidas**: cada una tiene su botón redondo, con el nivel de los monstruos del mapa al que lleva. Siempre está a la vista y nunca debajo de la interfaz ni del grupo.
 - **Fichas**: pasa el ratón por encima de cualquier cosa. En pantalla táctil, tócala o mantenla pulsada.
 - **Barra de poderes**: los ocho que lleva cada héroe, en el orden que se quiera. Se cambia en **Hechizos** (tecla `H` o el menú).
 - **Teclado en combate**: cada poder lleva su tecla escrita, del `1` al `8`; `Espacio` pasa el turno, `Esc` suelta el poder y `A` activa el combate automático.
@@ -309,6 +310,18 @@ Quien está invitado solo para ver el juego puede leer, pero no guardar. Su pág
 
 Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 'arena', read: 'view', write: 'owner' }, { path: 'arena/{self}', write: 'interact' }, { path: 'mercado', read: 'view', write: 'owner' }, { path: 'mercado/{self}', write: 'interact' }] }`, `user` y `room`.
 
+## La cumbre
+
+Lo que queda por hacer al llegar arriba. Las reglas están en `favores.js` y `cumbre.js`, y las ventanas en `gloria.js`.
+
+- **Ley de la semana**: once leyes que cambian el combate para los dos bandos en toda la arena. Cambia cada lunes y no se repite hasta pasadas once semanas, así que cada semana conviene otro grupo. Va escrita en la grabación del combate.
+- **Torneo** (Arena → Torneo, desde el nivel 20): hasta doce victorias o tres caídas. Todos llevan el mismo equipo. Tras cada victoria se elige uno de tres **favores del público**, veinte en total, que se suman y suben de grado; tras una caída se puede cambiar uno. Los rivales son cada vez más fuertes y también traen favores, y uno de cada tres es el grupo de otra persona, si lo hay. No mueve los puntos de la liga. Si se cierra el juego a medias, se sigue donde estaba.
+- **Recompensas**: laureles, oro y experiencia por cada victoria; una pieza de equipo con tres, una de clase con seis y otra con doce. Dos torneos al día dan la recompensa entera.
+- **Cofre de la semana** (Misiones → Cofre, desde el nivel 100): nueve casillas que se llenan ganando en la arena, venciendo a jefes y cazando. El lunes se elige una sola cosa entre las que den las casillas llenas. Si no se abre, espera.
+- **Laureles y honores**: los laureles salen de la arena, de los duelos y del cofre, y se gastan en ocho halos y cinco huellas que ven también los demás. No dan ninguna ventaja. Algunos piden además una hazaña.
+
+La IA jugando por los dos bandos saca entre cinco y seis victorias de media en un torneo (`node tests/cumbre.js torneos`).
+
 ## En el móvil
 
 - **Gráficos**: bajos, medios o altos, en Ajustes. Los mismos nombres piden menos en un móvil que en un ordenador: menos puntos, sombras más pequeñas y menos hierba.
@@ -344,6 +357,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 | `talles.js`, `rostro.js` | Proporciones del cuerpo, y cara y peinado de cada clase |
 | `miembros.js`, `telas.js` | Piernas de una pieza, y huesos con muelle de la capa, el pelo y las faldas |
 | `marcha.js`, `pisadas.js` | Pies que no patinan, y sonido, polvo y huella de cada paso |
+| `halos.js` | Los halos y las huellas que se consiguen con laureles |
 | `grano.js`, `haces.js` | Texturas de tela, cuero, madera, piedra y suelo, y rayos de luz en el aire |
 | `gente.js` | Las figuras de la gente de la historia y de lo que se recoge en el mapa |
 | `arnes.js` | La armadura propia de cada clase, de la tela a la leyenda: casco, hombros, pecho, cadera, brazos, piernas, espalda y capa |
@@ -353,6 +367,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 | `interfaz.js`, `tablero.js`, `lucha.js`, `viaje.js`, `paneles.js`, `portada.js`, `juego.js`, `style.css` | Pantallas, controles y bucle del juego |
 | `vivo.js`, `sala.js` | Jugar en compañía: reglas de las mesas y del combate compartido, sin pantalla (`vivo.js`), y conexión, ventanas y recompensas (`sala.js`) |
 | `arena.js`, `ruedo.js`, `coliseo.js` | La arena: puntos, ligas, rivales y comprobación de combates, sin pantalla (`arena.js`); ventanas, combate, repeticiones y datos compartidos (`ruedo.js`), y el coliseo en 3D (`coliseo.js`) |
+| `favores.js`, `cumbre.js`, `gloria.js` | La cumbre: leyes de la semana y favores; torneo, cofre semanal, laureles y honores, sin pantalla; y sus ventanas |
 | `iconos.js`, `retratos.js`, `sonido.js`, `textos.js` | Iconos, retratos, música y efectos de sonido, textos |
 | `tools/` | Programas que generaron `modelos/`, `img/`, `audio/muestras.js` y `lib/three.js`; el juego no los necesita |
 
@@ -396,11 +411,14 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/juntos.js [duelo|mazmorra|corte|todo] [carpeta de capturas]`: lo mismo con el juego entero en dos o tres navegadores a la vez: mesas, colocación, turnos, recargas, cortes y recompensas. Necesita Playwright.
 - `node tests/arena.js [semilla]`: reglas de la arena: puntos, ligas, temporadas, grabaciones y trampas. Con `fuerza <héroes> <nivel>` mide a los rivales del juego.
 - `node tests/ruedo.js [reto|invitado|pestanas|todo] [carpeta de capturas]`: la arena entre varias personas, cada una en su navegador, con los datos compartidos y los permisos simulados. Necesita Playwright.
+- `node tests/cumbre.js [semilla]`: que cada ley y cada favor hagan lo que dicen, el torneo, el cofre, los honores y el guardado. Con `torneos <nivel>` dice cuántas victorias saca la IA, y con `favores <nivel>`, cuánto pesa cada favor.
+- `node tests/gloria.js [movil|pc|tumbado] [carpeta de capturas]`: un torneo entero tocándolo de verdad, cerrando el juego a medias, y también el cofre, los honores y sus halos en el mapa y en combate. Necesita Playwright.
 - `tests/motores.html`: ábrela en varios navegadores o aparatos; si el código que enseña coincide, todos calculan los combates igual.
 - `node tests/duelos.js <héroes por bando> <nivel> [vueltas]`: equilibrio de los duelos: qué sendas ganan, cuánto duran y si empezar decide.
 - `node tests/figuras.js`: cada monstruo, vecino, personaje de la historia e invocación tiene su modelo cargado en todas las regiones, y las mascotas, el suyo.
 - `node tests/ropero.js [reglas|pc|movil|tumbado|todo] [carpeta de capturas]`: qué aspecto toca con cada equipo, los 20 conjuntos en las diez clases, que con el mismo conjunto no haya dos clases parecidas, que la armadura crezca con el nivel y el vestidor en pantalla. Necesita Playwright.
 - `node tests/auras.js [carpeta de capturas]`: cada estado y cada poder que mejora tiene su aura, no hay dos iguales, se ven al ponerlas, no dejan rastro al quitarlas y no delatan a quien está oculto. Necesita Playwright.
+- `node tests/salidas.js [movil|pc|tumbado]`: desde cualquier sitio del mapa y con las tres alturas de cámara, cada salida tiene su botón a la vista, sin nada encima, y lleva a donde dice. Necesita Playwright.
 - `node tests/nombres.js`: ningún nombre global se repite entre archivos, y ningún héroe sabe dos hechizos que se llamen igual.
 - `node tests/imposibles.js [navegadores] [semilla] [regiones]`: ningún sombreador hace cuentas que en un móvil salgan en negro (potencias de negativos, normalizar cero…). Recorre las 10 regiones con un chivato en cada sombreador. También avisa si alguna pieza del mundo tiene triángulos enormes, que según la cámara tapan lo que tienen encima.
 - `node tests/grafica.js [fuga|vuelve|nuevo|oculta|seguro|trozos|cierre|primera|todo] [carpeta de capturas]`: que el juego no llene la gráfica del móvil al cambiar de mapa y de combate, y que siga solo si se la quitan, con y sin vuelta. También el modo seguro de la portada, que el suelo se pinte por trozos y que, si el móvil cierra el juego de golpe, la vez siguiente entre con menos. Necesita Playwright.

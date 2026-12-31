@@ -64,13 +64,13 @@ function miraHistoria() { // tras cada combate: capítulos a los que ya no les f
 
 // ---- Objetivo a la vista ----
 function metaHtml() {
-  const r = capActual(); if (r < 0) { const n = capitulosHechos(); return n >= 10 || G.r === 9 && regionAbierta(9) ? '' : `${icoUi('quests')}<div><b>Sigue subiendo</b><span>${siguienteCap()}</span></div>`; }
+  const r = capActual(); if (r < 0 && hayCofre()) { const n = llenas(cumbre().sem), e = cofreEspera(); return `${icoLey(e ? 'open-treasure-chest' : 'locked-chest', e ? 'luz' : 't')}<div><b>Cofre de la semana</b><span>${e ? 'El de la semana pasada te espera' : 'Arena, guaridas y caza llenan sus casillas'}</span></div><em>${n}/9</em>`; } if (r < 0) { const n = capitulosHechos(); return n >= 10 || G.r === 9 && regionAbierta(9) ? '' : `${icoUi('quests')}<div><b>Sigue subiendo</b><span>${siguienteCap()}</span></div>`; }
   const o = objetivo(r), aqui = r === G.r; return `${icoUi('quests')}<div><b>${CAPITULOS[r].n}</b><span>${aqui ? o.o : `En ${REGIONS[r].n}: ${o.o[0].toLowerCase()}${o.o.slice(1)}`}</span></div>${o.de > 1 ? `<em>${o.va}/${o.de}</em>` : ''}`;
 }
 function siguienteCap() { const r = CAPITULOS.findIndex((_, r) => !capHecho(r) && !regionAbierta(r)); return r < 0 ? 'Cierra los nueve primeros capítulos para leer el último' : `«${CAPITULOS[r].n}» se abre al nivel ${needLv(r)}, en ${REGIONS[r].n}`; }
 const ladoHacia = ([x, y]) => x > G.mx ? 'este' : x < G.mx ? 'oeste' : y > G.my ? 'sur' : y < G.my ? 'norte' : null;
 const ladoMeta = () => { const o = capAbierto(G.r) && objetivo(G.r); return o && o.en ? ladoHacia(o.en) : null; };
-AC.meta = () => { if (modo !== 'mundo' || ocupado) return; const r = capActual(); suena('clic'); if (r < 0) return abre('quests'); if (r !== G.r) return abre('map'); guia = r; sigueGuia(); };
+AC.meta = () => { if (modo !== 'mundo' || ocupado) return; const r = capActual(); suena('clic'); if (r < 0 && hayCofre()) return AC.quests(4); if (r < 0) return abre('quests'); if (r !== G.r) return abre('map'); guia = r; sigueGuia(); };
 function sigueGuia() { // anda hasta el objetivo; si está en otro mapa, sale por donde toca y sigue al llegar
   if (PN) guia = null; if (guia === null || modo !== 'mundo' || ocupado || !MUN) return; if (guia !== G.r || capHecho(G.r)) { guia = null; return; } const o = objetivo(G.r), q = o.p;
   if (q.t === 'caza') { const g = MUN.grupos.filter(cazaAqui).sort((a, b) => dist(a, MUN.lider) - dist(b, MUN.lider))[0]; if (g) { guia = null; return abre('grupo', g); } const l = Object.keys(LADOS).filter(d => haySalida(d) && !(G.mx + LADOS[d][0] === 2 && G.my + LADOS[d][1] === 0) && !(G.mx + LADOS[d][0] === 1 && G.my + LADOS[d][1] === 1)); return void sale(l[Math.random() * l.length | 0]); }
@@ -93,7 +93,7 @@ function rotulosHist() {
 
 // ---- Ventana de misiones: historia, encargos, logros y crónica ----
 const cuantos = n => n ? `<i class="num">${n}</i>` : '', encargosPorCobrar = () => misiones().filter(q => q.done && !q.got).length;
-P.quests = { t: 'Misiones y crónica', h: st => `${pestanasP(st, [[0, 'Historia'], [1, `Encargos${cuantos(encargosPorCobrar())}`], [2, `Logros${cuantos(logrosPendientes())}`], [3, 'Crónica']])}${[vHistoria, vEncargos, vLogros, vCronica][st.v || 0](st)}`, alCerrar: pideSenda };
+P.quests = { t: 'Misiones y crónica', h: st => `${pestanasP(st, [[0, 'Historia'], [1, `Encargos${cuantos(encargosPorCobrar())}`], [2, `Logros${cuantos(logrosPendientes())}`], [3, 'Crónica'], ...(hayCofre() ? [[4, `Cofre${cofreEspera() ? '<i class="num">1</i>' : ''}`]] : [])])}${[vHistoria, vEncargos, vLogros, vCronica, vSemana][st.v || 0](st)}`, alCerrar: pideSenda };
 AC.quests = v => { abre('quests'); PN.v = +v; pintaPanel(); };
 function estadoCap(r) { return capHecho(r) ? ['Cerrado', 'hecho'] : !regionAbierta(r) ? [`Nivel ${needLv(r)}`, 'cerrada'] : !capAbierto(r) ? ['Falta cerrar los otros', 'cerrada'] : G.hist && G.hist.p[r] ? [`Paso ${G.hist.p[r] + 1} de ${CAPITULOS[r].p.length}`, 'marcha'] : ['Sin empezar', '']; }
 function vHistoria(st) {

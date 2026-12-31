@@ -20,9 +20,9 @@ function lanzaPista(z, rival, { rep = 0, bando: b = 0, L }) { return empiezaLuch
 async function salidaArena() { // la entrada: de las gradas al tablero. Quien sigue un combate a medias va directo
   const l = LU, V = l.vivo; if (V.x.p && !l.rep) { await telon(0); cartel('Vuelves al combate'); ocupado = false; return arrancaVivo(V.pista.comp); }
   const corta = AR.visto++, k = estrecho() ? 1 : 1.12; l.cine = 1; document.body.classList.add('cine'); enfoca({ a: 0, b: -7.4, z: 1.5 * k, y: 1.7, el: .2, az: .5 }, 0); await telon(0); OLA.value = 1; suena('ovacion');
-  cartel(`<small>${PISTAS[V.x.s % PISTAS.length].n}</small>${l.rep ? 'Repetición' : escapa(l.rival.n)}`, 'jefe', (corta ? 1500 : 2500) / ritmo()); await enfoca({ a: 0, b: -1.5, z: 1.24 * k, y: .5, el: .42, az: -.16 }, corta ? 1 : 2.1); document.body.classList.remove('cine'); await enfoca(null, corta ? .6 : .9); if (LU !== l) return; l.cine = 0; ocupado = false; if (l.rep) return arrancaVivo(V.pista.comp); colocaVivo(); aConsejo('coloca');
+  cartel(`<small>${PISTAS[V.x.s % PISTAS.length].n}. Ley: ${LEYES[V.m.ley].n.toLowerCase()}</small>${l.rep ? 'Repetición' : escapa(l.rival.n)}`, 'jefe', (corta ? 1500 : 2500) / ritmo()); await enfoca({ a: 0, b: -1.5, z: 1.24 * k, y: .5, el: .42, az: -.16 }, corta ? 1 : 2.1); document.body.classList.remove('cine'); await enfoca(null, corta ? .6 : .9); if (LU !== l) return; l.cine = 0; ocupado = false; if (l.rep) return arrancaVivo(V.pista.comp); colocaVivo(); aConsejo('coloca');
 }
-const rivalDe = (id, n, p) => ({ id, n, p, casa: esCasa(id) ? 1 : 0 }), guardaPista = (z, rival, L) => arcon.pon(CLAVE_PISTA, { p: rival.p, l: grabaLucha({ ...L, m: z.m, x: z.x, g: z.comp.guion }) });
+const seLlevan = n => /^(Los|Las) /.test(n) ? 'se llevan' : 'se lleva', rivalDe = (id, n, p) => ({ id, n, p, casa: esCasa(id) ? 1 : 0 }), guardaPista = (z, rival, L) => arcon.pon(CLAVE_PISTA, { p: rival.p, l: grabaLucha({ ...L, m: z.m, x: z.x, g: z.comp.guion }) });
 async function retar(r) {
   const a = arena(), listo = () => modo === 'mundo' && !ocupado; if (!r || r.mia || !listo()) return; suena('clic'); if (a.en) return aviso('Antes tienes que acabar el combate que dejaste a medias', 'mal'); if (vencidoHoy(a, r.id)) return aviso('Hoy ya le has ganado. Mañana podrás volver a retarle', 'mal');
   if (!r.casa && !a.pub) { if (!await pregunta('Ponte a la vista', `Para retar a otras personas, ellas también tienen que poder retarte a ti. ${QUE_SE_VE}`, 'De acuerdo', 'Ahora no') || !listo() || G.ar !== a) return; a.pub = 1; guarda(); mandaFicha(); }
@@ -35,24 +35,24 @@ function pistaPendiente() { const a = arena(), q = a.en && arcon.lee(CLAVE_PISTA
 const pistaDe = ({ L, rival }) => new Pista({ m: L.m, x: L.x, g: L.g, guarda: z => guardaPista(z, rival, L) });
 function siguePista() { if (modo !== 'mundo' || ocupado) return; const q = pistaPendiente(); return q ? lanzaPista(pistaDe(q), q.rival, { L: q.L }) : anulaPista(1); }
 function anulaPista(avisa) { if (!G || !G.ar) return; G.ar.en = 0; arcon.pon(CLAVE_PISTA, null); guarda(); if (avisa === 1) { aviso('El combate que dejaste a medias ya no se puede seguir aquí. No pierdes nada'); repintaArena(); } }
-function apuntaPista(z, L, rival, gana) { // el combate ha acabado: puntos, historial y grabación
-  const a = arena(); if (a.en !== L.s) return null; a.en = 0; arcon.pon(CLAVE_PISTA, null); const ts = Date.now(), real = !rival.casa; if (real) a.u = (a.u + 1) % ARENA.guarda; const u = real ? a.u : -1, e = apuntaAtaque(a, rival, gana, { s: L.s, ts, u });
+function apuntaPista(z, L, rival, gana) { // el combate ha acabado: puntos, historial y grabación. Uno de torneo (lleva favores) solo mueve el torneo
+  const a = arena(); if (a.en !== L.s) return null; a.en = 0; arcon.pon(CLAVE_PISTA, null); if (z.m.fav) { const t = vaTorneo(); return t ? { t: 1, d: 0, va: { w: t.w + (gana ? 1 : 0), q: t.q + (gana ? 0 : 1) }, fin: apuntaTorneo(gana) } : null; } const ts = Date.now(), real = !rival.casa; if (real) a.u = (a.u + 1) % ARENA.guarda; const u = real ? a.u : -1, e = apuntaAtaque(a, rival, gana, { s: L.s, ts, u });
   guardaGrabada('yo/' + L.s, grabaLucha({ ...L, w: gana ? 1 : 0, ts, m: z.m, x: z.x, g: z.comp.guion.slice(0, z.comp.n * 3) }), real ? { u, f: 1 } : {}); return e;
 }
 function cobraArena(win) {
-  if (LU.rep) return null; const V = LU.vivo, a = arena(), foto = () => ({ p: a.p, l: ligaDe(a.p), pos: puestoMio() }), antes = foto(), e = apuntaPista(V.pista, V.L, LU.rival, win); if (!e) return null; const hs = heroesDe(V), q = hs.length ? premiaArena(a, win, hs) : { oro: 0, res: {}, loot: [], filas: [], ya: 1 }; mandaFicha(); return { ...q, e, antes, ahora: foto() };
+  if (LU.rep) return null; const V = LU.vivo, a = arena(), foto = () => ({ p: a.p, l: ligaDe(a.p), pos: puestoMio() }), antes = foto(), e = apuntaPista(V.pista, V.L, LU.rival, win); if (!e) return null; if (e.t) return { oro: 0, res: {}, loot: [], filas: [], ...e.fin, fin: !!e.fin, va: e.va }; const hs = heroesDe(V), q = hs.length ? premiaArena(a, win, hs) : { oro: 0, res: {}, loot: [], filas: [], ya: 1 }; mandaFicha(); return { ...q, e, antes, ahora: foto() };
 }
 async function huyeArena() {
   const l = LU, V = l.vivo; if (modo === 'previa' && ocupado) return; if (l.rep || modo === 'previa') { suena('clic'); return dejaArena(); }
   if (!await pregunta('¿Rendirte?', 'El combate cuenta como perdido. Si lo que quieres es seguir en otro momento, cierra el juego sin más: se queda guardado tal como está.', 'Rendirme', 'Seguir luchando')) return; if (LU !== l || !F || F.over || modo !== 'lucha') return; V.rinde = 1; V.pista.abandona(); if (!ocupado) hilo();
 }
-async function dejaArena() { const l = LU, v = l.rep ? 3 : 0; l.vivo.fuera = l.ido = 1; l.hilo++; ocupado = true; quitaConsejo(); quitaFicha(); $('cartel').className = ''; await llega(); if (modo === 'mundo' && !PN) abre('arena', v); }
-async function trasArena() { const v = LU.rep ? 3 : 0; LU.vivo.fuera = 1; cierra(1); await llega(); if (modo === 'mundo' && !PN) abre('arena', v); }
+async function dejaArena() { const l = LU, v = l.rep ? 3 : l.vivo.m.fav ? 4 : 0; l.vivo.fuera = l.ido = 1; l.hilo++; ocupado = true; quitaConsejo(); quitaFicha(); $('cartel').className = ''; await llega(); if (modo === 'mundo' && !PN) abre('arena', v); }
+async function trasArena() { const v = LU.rep ? 3 : LU.vivo.m.fav ? 4 : 0; LU.vivo.fuera = 1; cierra(1); await llega(); if (modo === 'mundo' && !PN) abre('arena', v); }
 const OVACION = { die: 1, revive: .8, cansa: .6, fin: 1 }; function publico(e) { // las gradas responden a lo que pasa en el tablero
   const k = e.t === 'dmg' ? e.crit ? .6 : 0 : e.t === 'die' && !e.u.hero ? .3 : OVACION[e.t] || 0, t = performance.now(); if (!k) return; OLA.value = Math.max(OLA.value, k); if (t - AR.ova > 1300 || k === 1 && t - AR.ova > 500) { AR.ova = t; suena('ovacion', k * .8); }
 }
 M3.cadaCuadro.push(dt => { if (OLA.value) OLA.value = Math.max(0, OLA.value - dt * .42); });
-const retoHtml = () => `${icoUi(LU.rep ? 'repe' : 'arena')}<div><b>${escapa(LU.rival.n)}</b><small>${LU.rep ? 'Repetición' : cifra(LU.rival.p) + ' puntos'}</small></div>`;
+const retoHtml = () => { const m = LU.vivo.m; return `<span class="gl-reto" data-tip="ley:">${icoLeyS(m.ley)}<div><b>${escapa(LU.rival.n)}</b><small>${LU.rep ? 'Repetición' : m.fav && vaTorneo() ? `Torneo, combate ${luchaTorneo(vaTorneo()) + 1}` : LEYES[m.ley].n}</small></div></span>`; };
 async function vuelveArena() { // al entrar en el mundo: el combate que se quedó a medias y lo que hayan hecho los demás
   protege('la arena', ponAlDiaArena); if (!G.ar || !G.ar.en) return; const q = pistaPendiente(); if (!q) return anulaPista(1); if (modo !== 'mundo' || PN || EV.mesa || EV.va) return; if (await pregunta('Tienes un combate a medias', `Dejaste sin acabar el de la arena contra <b>${escapa(q.rival.n)}</b>.`, 'Seguir', 'Ahora no') && !PN) siguePista();
 }
@@ -81,7 +81,7 @@ function bandasArena(st, a) { // lo que está pendiente, por delante de todo
 }
 function vRetar(st, a) {
   const n = Math.max(0, ARENA.premios - a.hoy[1]), l = candidatos(tablaArena(), a, AR.giro);
-  return `<div class="retos">${l.map(r => `<div class="rival ${r.casa ? '' : 'gente'}" style="--c:${LIGAS[ligaDe(r.p)].c}">${carasDe(r, quienVa(r))}<div class="quien"><b>${escapa(r.n)}</b><small>${quienEs(r)}</small></div><div class="datos-a">${ligaIco(r.p)}${enJuegoHtml(r, a)}</div>${boton('Retar', `data-a="retar:${r.id}" ${a.en ? 'disabled' : ''}`, 'oro')}</div>`).join('')}</div>
+  return `${leyHtml()}<div class="retos">${l.map(r => `<div class="rival ${r.casa ? '' : 'gente'}" style="--c:${LIGAS[ligaDe(r.p)].c}">${carasDe(r, quienVa(r))}<div class="quien"><b>${escapa(r.n)}</b><small>${quienEs(r)}</small></div><div class="datos-a">${ligaIco(r.p)}${enJuegoHtml(r, a)}</div>${boton('Retar', `data-a="retar:${r.id}" ${a.en ? 'disabled' : ''}`, 'oro')}</div>`).join('')}</div>
     <div class="fila sep"><p class="mut">${n ? `Hoy te ${n > 1 ? 'quedan' : 'queda'} ${plural(n, 'combate')} con recompensa.` : 'Los combates con recompensa de hoy ya están cobrados: los siguientes solo mueven puntos.'}${n && !a.hoy[2].length ? ' La primera victoria del día trae un cofre.' : ''}</p>${boton('Otros rivales', 'data-a="otrosrivales"')}</div>
     <div class="dos"><div class="col"><h3>Con quién vas</h3><div class="con"><div class="caras">${grupo().map(h => retratoAro(h, '', `<em>${h.lvl}</em>`)).join('')}</div>${boton('Cambiar el grupo', 'data-a="abre:team"')}</div></div><div class="col"><h3>Cómo funciona</h3><p>Luchas contra el grupo de otra persona aunque no esté conectada: a los suyos los mueve el juego. Todos llevan el mismo nivel y un equipo parecido, así que deciden las clases, las sendas, los talentos y cómo juegues.</p></div></div>`;
 }
@@ -100,8 +100,8 @@ function vHistorial(st, a) {
 }
 P.arena = {
   t: 'Arena', alCerrar: () => pideSenda(), h(st) {
-    const a = arena(), d = Math.max(1, Math.ceil((finTemporada(a.t) - Date.now()) / 864e5)); st.v = st.v ?? (+st.arg || 0);
-    return `${ligaHtml(a.p, `Temporada de ${nombreTemporada(a.t)}, ${d > 1 ? `quedan ${d} días` : 'último día'}. Vas en el puesto ${puestoMio()}`)}${bandasArena(st, a)}${pestanasP(st, [[0, 'Retar'], [1, 'Clasificación'], [2, 'Defensa'], [3, `Historial${a.no ? `<i class="num">${a.no}</i>` : ''}`]])}${[vRetar, vTabla, vDefensa, vHistorial][st.v](st, a)}`;
+    const a = arena(), d = Math.max(1, Math.ceil((finTemporada(a.t) - Date.now()) / 864e5)); st.v = st.v ?? (st.arg === undefined ? vaTorneo() ? 4 : 0 : +st.arg || 0);
+    return `${st.v === 4 ? '' : ligaHtml(a.p, `Temporada de ${nombreTemporada(a.t)}, ${d > 1 ? `quedan ${d} días` : 'último día'}. Vas en el puesto ${puestoMio()}`)}${bandasArena(st, a)}${pestanasP(st, [[4, 'Torneo'], [0, 'Retar'], [1, 'Clasificación'], [2, 'Defensa'], [3, `Historial${a.no ? `<i class="num">${a.no}</i>` : ''}`]])}${[vRetar, vTabla, vDefensa, vHistorial, vTorneo][st.v](st, a)}`;
   },
   tras(b, st) {
     const i = b.querySelector('#nomgrupo'), y = b.querySelector('.clasi .yo'); if (st.v !== 1) st.ido = 0; else if (y && !st.ido) { st.ido = 1; y.scrollIntoView({ block: 'center' }); }
@@ -111,14 +111,14 @@ P.arena = {
 function repintaArena() { if (!PN || PN.id !== 'arena') return; const e = document.activeElement; if (e && e.id === 'nomgrupo') return; pintaPanel(); } // mientras se escribe el nombre no se toca el campo
 pendiente.arena = () => !!G.ar && !!(G.ar.no || G.ar.pr || G.ar.en);
 AC.retar = id => retar(enTabla(id)); AC.otrosrivales = () => { AR.giro++; suena('clic'); pintaPanel(); }; AC.filarena = id => { PN.sel = PN.sel === id ? '' : id; suena('clic'); pintaPanel(); }; AC.siguepista = () => { suena('clic'); return siguePista(); };
-AC.rindepista = async () => { const q = pistaPendiente(); if (!q) return anulaPista(1); if (!await pregunta('¿Darlo por perdido?', `El combate contra <b>${escapa(q.rival.n)}</b> contará como derrota.`, 'Rendirme', 'Todavía no') || modo !== 'mundo' || arena().en !== q.L.s) return; const z = pistaDe(q); z.abandona(); const f = z.comp.f.over, e = f && apuntaPista(z, q.L, q.rival, !!f.win); if (!e) return; guarda(); mandaFicha(); aviso(`${signo(e.d)} puntos`, e.d < 0 ? 'mal' : 'bien'); repintaArena(); };
+AC.rindepista = async () => { const q = pistaPendiente(); if (!q) return anulaPista(1); if (!await pregunta('¿Darlo por perdido?', `El combate contra <b>${escapa(q.rival.n)}</b> contará como derrota.`, 'Rendirme', 'Todavía no') || modo !== 'mundo' || arena().en !== q.L.s) return; const z = pistaDe(q); z.abandona(); const f = z.comp.f.over, e = f && apuntaPista(z, q.L, q.rival, !!f.win); if (!e) return; guarda(); if (e.t) { if (e.fin) PN.fint = e.fin; return AC.tmodo(4); } mandaFicha(); aviso(`${signo(e.d)} puntos`, e.d < 0 ? 'mal' : 'bien'); repintaArena(); };
 AC.premioarena = () => { const q = premioTemporada(arena()); if (!q) return; PN.premio = q; hecho('nivel'); };
 AC.defiende = i => { const a = arena(), l = a.d.length ? a.d.slice() : G.party.slice(); i = +i; if (l.includes(i)) { if (l.length < 2) return aviso('Alguien tiene que defender', 'mal'); l.splice(l.indexOf(i), 1); } else if (l.length > 2) return aviso('Como mucho tres: quita antes a alguien', 'mal'); else l.push(i); a.d = l; hecho('elige'); mandaFicha(); };
 AC.alavista = () => { const a = arena(); a.pub = a.pub ? 0 : 1; mandaFicha(a.pub ? 1500 : 200); hecho(a.pub ? 'bien' : 'clic'); };
 function finArena(st, tabla) { // la ventana del final
-  const { win, premio: p, lu, rondas } = st.arg, r = escapa(lu.rival.n), mio_ = lu.bando ? 'tu defensa' : 'tu grupo', pie = (x = '') => `<div class="fila fin">${x}${boton('Volver a la arena', 'data-a="sigue"', 'oro gran')}</div>`; if (lu.rep) return `<p class="lema">${win ? `Gana ${mio_}` : `Gana ${r}`} en la ronda ${rondas}.</p>${tabla}${pie(boton('Verla otra vez', 'data-a="otravez"'))}`;
+  if (st.arg.lu.vivo.m.fav) return finLidia(st, tabla); const { win, premio: p, lu, rondas } = st.arg, r = escapa(lu.rival.n), mio_ = lu.bando ? 'tu defensa' : 'tu grupo', pie = (x = '') => `<div class="fila fin">${x}${boton('Volver a la arena', 'data-a="sigue"', 'oro gran')}</div>`; if (lu.rep) return `<p class="lema">${win ? `Gana ${mio_}` : `Gana ${r}`} en la ronda ${rondas}.</p>${tabla}${pie(boton('Verla otra vez', 'data-a="otravez"'))}`;
   if (!p) return `<p class="lema">Este combate ya estaba apuntado.</p>${tabla}${pie()}`; const { antes: x, ahora: y } = p, sube = y.l - x.l, sub = y.pos < x.pos ? `Subes del puesto ${x.pos} al ${y.pos}.` : y.pos > x.pos ? `Bajas del puesto ${x.pos} al ${y.pos}.` : `Sigues en el puesto ${y.pos}.`;
-  return `<p class="lema">${win ? `Ganas a ${r}` : `${r} se lleva el combate`} en la ronda ${rondas}: <b class="${p.e.d < 0 ? 'no' : 'si'}">${signo(p.e.d)} puntos</b></p>${ligaHtml(y.p, sube > 0 ? `<b class="oro">¡Subes a ${LIGAS[y.l].n}!</b> ${sub}` : sube < 0 ? `Bajas a ${LIGAS[y.l].n}. ${sub}` : sub, x.p)}${p.ya ? '<p class="mut lema">Los combates con recompensa de hoy ya estaban cobrados.</p>' : `${subidasHtml(p)}${botinHtml(p)}`}${tabla}${pie()}`;
+  return `<p class="lema">${win ? `Ganas a ${r}` : `${r} ${seLlevan(lu.rival.n)} el combate`} en la ronda ${rondas}: <b class="${p.e.d < 0 ? 'no' : 'si'}">${signo(p.e.d)} puntos</b></p>${ligaHtml(y.p, sube > 0 ? `<b class="oro">¡Subes a ${LIGAS[y.l].n}!</b> ${sub}` : sube < 0 ? `Bajas a ${LIGAS[y.l].n}. ${sub}` : sub, x.p)}${p.ya ? '<p class="mut lema">Los combates con recompensa de hoy ya estaban cobrados.</p>' : `${subidasHtml(p)}${botinHtml(p)}`}${tabla}${pie()}`;
 }
 
 // ---- Lo que se comparte. Cada cual escribe solo en arena/<su identificador>: su ficha y, debajo, las grabaciones de sus últimos ataques. Los demás lo leen y lo comprueban en su propio aparato ----

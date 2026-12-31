@@ -75,6 +75,9 @@ const LOGROS = Object.entries({
   a_com: ['otros', 'Buena compañía', 'Gana {g} {combate|combates} de mazmorra con otras personas', [1, 15, 60], () => cta('com'), 'Buena compañía'],
   a_due: ['otros', 'Sin rencores', 'Gana {g} {duelo|duelos} en directo', [1, 10, 50], () => (G.due || {}).g || 0, 'Sin rencores'],
   a_are: ['otros', 'Que ruja la arena', 'Gana {g} {combate|combates} en la arena', [1, 25, 100], () => cta('are')],
+  a_tor: ['otros', 'Hasta donde llegue', 'Gana {g} combates en un mismo torneo', [3, 6, 9, 12], () => (G.cum || {}).x || 0, 'Favorito del público'],
+  a_doc: ['otros', 'Doce de doce', 'Gana {g} {torneo entero|torneos enteros}', [1, 3, 10], () => (G.cum || {}).d || 0, 'Doce de doce'],
+  a_sem: ['otros', 'Fiel a la cita', 'Abre {g} {cofre|cofres} de la semana', [1, 8, 26], () => (G.cum || {}).co || 0, 'Fiel a la cita'],
   a_lig: ['otros', 'Escalafón', 'Llega a la liga {g}', [1, 2, 3, 5], () => Math.max(cta('lig'), G.ar ? ligaDe(G.ar.b) : 0), 'Leyenda de la arena'],
 }).map(([id, [c, n, d, g, v, t, p]]) => ({ id, c, n, d, g, v, t, p: p || (g.length < 2 ? [15] : PUNTOS) })), LOGRO = Object.fromEntries(LOGROS.map(l => [l.id, l]));
 const textoLogro = (l, i) => l.d.replace('{g}', l.id === 'a_lig' ? LIGAS[l.g[i]].n : l.g[i].toLocaleString('es')).replace(/\{([^|{}]*)\|([^}]*)\}/g, l.g[i] === 1 ? '$1' : '$2');

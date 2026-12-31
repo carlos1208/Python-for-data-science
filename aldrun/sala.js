@@ -132,7 +132,7 @@ async function huyeVivo() {
 // ---- Recompensas y vuelta a la mesa ----
 const heroesDe = V => { const libres = G.heroes.slice(); return V.x.h.filter(l => +l[0] === V.yo).map(l => { const h = deCarta(l.slice(4)), i = libres.findIndex(q => q.cls === h.cls && limpiaNombre(q.name) === h.name); return i < 0 ? null : libres.splice(i, 1)[0]; }).filter(Boolean); }; // los míos que han luchado, tal como están en la partida
 function cobraVivo(win, reto) { // cada aparato cobra lo suyo, y cada combate solo una vez
-  const V = LU.vivo, s = V.x.s, ya = G.co || []; if (ya.includes(s)) return null; G.co = [...ya, s].slice(-8); if (LU.duelo) { const d = G.due = G.due || { g: 0, p: 0 }; if (win) d.g++; else d.p++; return null; } if (!win) return null;
+  const V = LU.vivo, s = V.x.s, ya = G.co || []; if (ya.includes(s)) return null; G.co = [...ya, s].slice(-8); if (LU.duelo) { const d = G.due = G.due || { g: 0, p: 0 }; if (win) { d.g++; const n = laurelDuelo(); if (n) PORDECIR.push([`${icoLau()}<span><small>Duelo ganado</small>+${n} laureles</span>`, 1]); } else d.p++; return null; } if (!win) return null;
   return cobra(LU.foes, { reto, dif: LU.dif, hs: heroesDe(V), junto: { n: V.x.h.length, tope: V.x.q === 3 ? 2 : 1 } });
 }
 const siguenVivo = () => { const z = valeVivo(), x = LU.vivo.x; return z ? z.m.s.filter((p, k) => p !== z.mi && z.falta(p) === 0 && x.h.some(l => +l[0] === k) && dice(z, p, 'f') !== x.i).map(p => z.nombre(p)) : []; }, haySala = () => !!LU.gana && !LU.duelo && LU.vivo.x.q < 3, firmaFin = () => [PN.va, !!EV.mesa, haySala() ? siguenVivo() : ''].join('|');

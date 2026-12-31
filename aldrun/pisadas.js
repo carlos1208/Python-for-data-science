@@ -1,4 +1,4 @@
-// Pisadas: cada vez que un pie apoya de verdad (lo dice marcha.js) suena según el suelo, levanta lo que haya en él y, donde se marca, deja la huella de ese pie
+// Pisadas: cada vez que un pie apoya de verdad (lo dice marcha.js) suena según el suelo, levanta lo que haya en él y, donde se marca, deja la huella de ese pie. Quien ha conseguido unas huellas de honor (cumbre.js) deja las suyas en cualquier suelo
 const PISADAS = (() => {
   // Por estilo de suelo (est, en paletas.js): son, qué suena; polvo: [color, tamaño, fuerza]; huella: [color, fuerza, segundos]
   const SUELO = [
@@ -13,7 +13,7 @@ const PISADAS = (() => {
     if (F && modo === 'lucha' && F.units.some(q => q.v && q.v.act === a && oculto(q))) return; // quien va oculto no deja rastro
     suena(grande > .3 ? 'pisoton' : 'paso_' + s.son, (mio ? .34 : u ? .1 : .2) * fu * (1 + grande)); if (grande > .5 && !u) M3.sacude(.14 * grande);
     const [c, t, f] = s.polvo; if (mio || Math.random() < .6) EF.polvo(x, z, c, t * (.7 + g * .4 + grande) * fu, f * (.5 + fu * .5), 1 + Math.round(grande * 3));
-    const [hc, hf, hd, luz] = s.huella; if (L.length >= MAX) L.shift(); L.push({ x, z, r: -a.ang, s: (p.n && a.piernas ? .2 : .17 + .09 * g) * (a.piernas ? g : 1), k: a.piernas ? p.lado : 2, c: hc, f: hf * (a.piernas ? 1 : .8), d: hd, t: 0, luz });
+    const hu = a.look.v && a.look.v.hue, [hc, hf, hd, luz] = hu ? [HONORES['p' + hu][4], .95, 5, 1] : s.huella; if (hu) { const [q, sube] = HUELLA_HONOR[hu], C = AURA.pal(hc); EF.p({ x, y: .06, z, vy: sube, f: .5, d: .8, s: .13, s2: .03, r: Math.random() * 6, vr: 1.5, ti: EF.ATLAS[q], c: C[0], c2: C[1], cb: C[1], ad: .8, en: .1, sal: .6 }); } if (L.length >= MAX) L.shift(); L.push({ x, z, r: -a.ang, s: (p.n && a.piernas ? .2 : .17 + .09 * g) * (a.piernas ? g : 1), k: a.piernas ? p.lado : 2, c: hc, f: hf * (a.piernas ? 1 : .8), d: hd, t: 0, luz });
   }
   function cuadro(dt) { if (mapa !== M3.estado.fund) { mapa = M3.estado.fund; L.length = 0; } for (let i = 0; i < L.length; i++) { const h = L[i]; h.t += dt; if (h.t >= h.d) { L.splice(i--, 1); continue; } const q = h.t / h.d; M3.marca(9, h.x, h.z, h.c, h.f * Math.min(1, h.t * 14) * (1 - q * q), h.s * (h.luz ? 1 + q * .5 : 1), h.r, h.k); } }
   MARCHA.alPisar = (...x) => protege('una pisada', () => pisa(...x)); M3.cadaCuadro.push(cuadro);
