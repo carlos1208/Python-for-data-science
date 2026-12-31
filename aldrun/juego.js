@@ -43,7 +43,7 @@ function sigueLucha(dt) {
   const k = 1 - Math.exp(-dt * 2.4); C.zoom += (CAM.z - C.zoom) * k; C.pa += (CAM.a - C.pa) * k; C.pb += (CAM.b - (C.fb || 0) / C.zoom - C.pb) * k;
 }
 // En el mapa la cámara va cerca del grupo y lo sigue. Si alguien la mueve a mano se queda donde la ponga hasta que el grupo eche a andar, y el acercamiento que elija se respeta
-const cercania = () => G && G.opt.lejos ? 1 : estrecho() ? 1.95 : bajo() ? 1.75 : 1.3;
+const cercania = () => G && G.opt.lejos ? 1 : estrecho() ? 1.8 : bajo() ? 1.65 : 1.3;
 function sigueMundo(dt) {
   const C = M3.C, L = MUN.lider && MUN.lider.v; if (!L) return; const z = CAM.zm || cercania(); if (MUN.camino.length) CAM.quieta = 0; if (CAM.quieta) return;
   const a = (L.x - L.y) * Math.SQRT1_2, b = (L.x + L.y - 14) * Math.SQRT1_2 - .5, k = CAM.salta ? 1 : 1 - Math.exp(-dt * 3.2); CAM.salta = 0; C.zoom += (z - C.zoom) * k; C.pa += (a - C.pa) * k; C.pb += (b - (C.fb || 0) / C.zoom - C.pb) * k; if (k === 1) M3.aplica();

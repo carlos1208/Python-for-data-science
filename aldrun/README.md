@@ -27,7 +27,8 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 
 - **Moverse y lanzar**: pulsa una casilla verde para moverte; elige un hechizo y pulsa una casilla azul para lanzarlo. Los retratos de la barra de turnos y del grupo también valen como blanco.
 - **Casillas tapadas**: si un enemigo tapa la casilla a la que quieres ir, pulsa dos veces sobre él.
-- **Cámara**: rueda o dos dedos para acercar, y arrastrar para moverla.
+- **Cámara**: en el mapa va cerca del grupo y lo sigue; en combate encuadra a quien juega y a los rivales más próximos. Rueda o dos dedos para acercar, y arrastrar para moverla. En **Ajustes → Mapa entero a la vista** se ve todo el mapa de una vez.
+- **Salidas**: si una no cabe en la vista, sale como una flecha redonda en el borde. Se toca igual.
 - **Fichas**: pasa el ratón por encima de cualquier cosa. En pantalla táctil, tócala o mantenla pulsada.
 - **Barra de poderes**: los ocho que lleva cada héroe, en el orden que se quiera. Se cambia en **Hechizos** (tecla `H` o el menú).
 - **Teclado en combate**: cada poder lleva su tecla escrita, del `1` al `8`; `Espacio` pasa el turno, `Esc` suelta el poder y `A` activa el combate automático.
@@ -68,6 +69,13 @@ Casco, capa, botas y arma cambian con cada pieza; la ropa y las hombreras llegan
 En **Personaje → Vestidor** se elige el aspecto aparte del equipo, sin tocar las características: cada parte puede ir con lo que se lleva puesto, con la ropa de oficio, sin nada o con cualquier aspecto que se haya tenido alguna vez, aunque la pieza ya no esté. Tocar uno que aún no se tiene lo enseña de prueba. En **Poderes** se elige la estela: el dibujo del conjunto (estrellas, lunas, flores, copos…) que acompaña a los hechizos de ese héroe. En **Rasgos** se cambian el rostro, el pelo, la piel y el color, se puede teñir toda la tela de ese color y también cambiar la armadura de la clase por el traje del conjunto (zorro, molino, faraón…), que es igual para todas.
 
 El aspecto viaja en diez letras, once con estela (`aspectoDe`, en `partida.js`) y lo ven los demás en la compañía y en la arena. No entra en las reglas del combate.
+
+## Estilo de dibujo
+
+- **Cuerpos** (`talles.js`): las figuras de base tienen las piernas muy cortas. Al cargarlas se les rehace el esqueleto con uno de cuatro talles (esbelto, recio, sabio y hueso), y con él la malla, las armaduras y las animaciones. Para cambiar un talle basta con tocar su línea en `TALLES`.
+- **Caras y peinados** (`rostro.js`): ojos, cejas, rasgos y pelo de cada clase, hechos con código y cosidos a la cabeza. El peinado se recoge solo bajo un casco o una capucha.
+- **Trazo de tinta y luz en tres tonos** (`modelos.js`): cada figura, árbol, roca o casa lleva un contorno oscuro de su mismo color. El grosor se cambia en `TRAZO.g`; con 0 no se dibuja.
+- **Solo lo que se ve** (`mundo3d.js`, «Criba»): el decorado y las figuras que caen fuera de la pantalla no se mandan a la gráfica, y eso compensa lo que cuesta el trazo.
 
 ## Efectos de los poderes
 
@@ -248,7 +256,8 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 | `mercado.js`, `feria.js` | Mercado entre jugadores: reglas, y ventana con los datos compartidos |
 | `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
 | `testigo.js` | La marca que se deja antes de lo más pesado, para saber al abrir si la vez anterior el móvil cerró el juego |
-| `modelos.js`, `aspecto.js`, `modelos/` | Personajes y monstruos animados |
+| `modelos.js`, `aspecto.js`, `modelos/` | Personajes y monstruos animados, trazo de tinta y luz de dibujo |
+| `talles.js`, `rostro.js` | Proporciones del cuerpo, y cara y peinado de cada clase |
 | `gente.js` | Las figuras de la gente de la historia y de lo que se recoge en el mapa |
 | `arnes.js` | La armadura propia de cada clase, de la tela a la leyenda: casco, hombros, pecho, cadera, brazos, piernas, espalda y capa |
 | `ropero.js` | Colores, emblema, aura y traje de cada conjunto, y las formas con las que se cosen las piezas |

@@ -24,7 +24,7 @@ async function reglas(b) {
     for (const c of CLASSES) for (let e = 1; e < 5; e++) { const a = huella(c, e * 4), b = huella(c, e * 4 + 4); if (b.n <= a.n || b.talla <= a.talla) mal.push(`${c.id} no crece del nivel ${e * 40} al ${e * 40 + 40}: ${a.n}→${b.n} vértices, ${a.talla.toFixed(2)}→${b.talla.toFixed(2)} de talla`); } if (window.CUENTA) mal.push('parecido máximo ' + parecido.toFixed(2));
     // Las 20 mudas en las diez clases: se montan, no pesan de más y no dejan números imposibles
     let peor = 0; for (const c of CLASSES) for (let t = 1; t < TIERS.length; t++) { const k = t.toString(36), L = lookHeroe({ ...newHero('x', c.id), asp: k.repeat(7) + t % 5 + t % 4 + 'cpdq'[t % 4] }), a = new Actor(L), g = a.mesh.geometry, p = g.attributes.position.array; peor = Math.max(peor, p.length / 3); if (p.some(Number.isNaN) || g.attributes.normal.array.some(Number.isNaN)) mal.push(`${c.id} con ${SETS[t]} tiene puntos imposibles`); if (g.index && g.index.array.some(i => i >= p.length / 3)) mal.push(`${c.id} con ${SETS[t]} apunta a vértices que no existen`); a.libera(); }
-    if (peor > 14500) mal.push(`una figura llega a ${peor} vértices`); for (const c of CLASSES) { const a = lookHeroe(newHero('x', c.id)); if (a.cose) mal.push(`${c.id} sin conjunto no debería llevar piezas`); } return mal;
+    if (peor > 14500) mal.push(`una figura llega a ${peor} vértices`); for (const c of CLASSES) { const a = lookHeroe(newHero('x', c.id)); const l = a.cose(); if (l.length !== 1 || l[0][0] !== 22) mal.push(`${c.id} sin conjunto solo debería llevar la cara y el pelo`); } return mal;
   })) mal(e); await cierra();
 }
 async function pantalla(b, nombre, talla) {
