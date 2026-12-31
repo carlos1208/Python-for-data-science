@@ -103,6 +103,6 @@ function partesDe(h) { // todo lo que puede llevar ganchos: pasiva de clase, sen
   const c = CLS[h.cls], e = sendaDe(h), l = [c.pas];
   if (e) { l.push(e.pas); if (h.lvl >= LV_CUMBRE && e.cum) l.push(e.cum); }
   for (const t of talentosDe(h)) if (t.abierto && t.ops[t.sel]) l.push(t.ops[t.sel]);
-  return l.concat(poderesDe(h), poderesJefe(h), poderesGema(h), poderesEsencia(h), poderesRango(h), poderesParagon(h)).filter(Boolean); // y los poderes de los objetos únicos (obras.js), de las piezas de jefe (tesoros.js), de las gemas (gemas.js) y de las piezas de clase (esencias.js) que lleve, los atributos de rango (rangos.js) y su árbol de Paragón (paragon.js)
+  return l.concat(poderesDe(h), poderesJefe(h), poderesGema(h), poderesEsencia(h), poderesRango(h), poderesParagon(h), poderArma(h)).filter(Boolean); // y los poderes de los objetos únicos (obras.js), de las piezas de jefe (tesoros.js), de las gemas (gemas.js) y de las piezas de clase (esencias.js) que lleve, los atributos de rango (rangos.js) su árbol de Paragón (paragon.js) y el don de su arma (armas.js)
 }
 const fijaEl = (o, el) => Array.isArray(o) ? o.map(q => fijaEl(q, el)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === '*' ? el : fijaEl(v, el)])) : o;

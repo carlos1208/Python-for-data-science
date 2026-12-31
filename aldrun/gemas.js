@@ -57,16 +57,16 @@ function engarzaLoMejor(h) { // devuelve cuántas ha puesto
 }
 
 // ---- Tallar y subir: la joyería las trabaja con el mineral de la minería y los vestigios de la arqueología ----
-const nivelTalla = r => Math.ceil((r + 1) / 2), pideTalla = r => Math.max(1, (nivelTalla(r) - 1) * 2), costeTalla = r => ({ gold: 80 + r * 150, res: [[r + '_g', 1], [r + '_m', 3]] }); // de una piedra de la región sale una gema de la mitad de su nivel; lo demás se sube
-const puedeTallar = r => { const c = costeTalla(r); return nivelOfi('joy') >= pideTalla(r) && G.gold >= c.gold && tiene(c.res); };
+const nivelTalla = r => Math.ceil((r + 1) / 2), pideTalla = r => Math.max(1, (nivelTalla(r) - 1) * 2), costeTalla = r => ({ gold: 80 + r * 150, res: conMat('joy', [[r + '_g', 1], [r + '_m', 3]]) }); // de una piedra de la región sale una gema de la mitad de su nivel; lo demás se sube
+const puedeTallar = r => { const c = costeTalla(r); return hayOficio('joy') && nivelOfi('joy') >= pideTalla(r) && G.gold >= c.gold && tiene(c.res); };
 function tallaGema(r, i) { if (!GEMAS[i] || !puedeTallar(r)) return null; const c = costeTalla(r), k = gemaDe(i, nivelTalla(r)); G.gold -= c.gold; gasta(c.res); mete(k, 1); suma('gta'); return { k, sube: practica('joy', 24 + r * 8) }; }
-const pideSubir = l => Math.max(1, l * 3), costeSubir = l => ({ gold: 250 * l, res: [[l + '_m', 3 + (l >> 1)], ...(l > 4 ? [[l + '_z', l > 7 ? 2 : 1]] : [])] }); // de nivel l al siguiente, con lo de la región que le toca
-const puedeSubir = k => { const l = nivelGema(k); if (l >= MAX_GEMA) return false; const c = costeSubir(l); return nivelOfi('joy') >= pideSubir(l) && G.gold >= c.gold && tiene(c.res); };
+const pideSubir = l => Math.max(1, l * 3), costeSubir = l => ({ gold: 250 * l, res: conMat('joy', [[l + '_m', 3 + (l >> 1)], ...(l > 4 ? [[l + '_z', l > 7 ? 2 : 1]] : [])]) }); // de nivel l al siguiente, con lo de la región que le toca
+const puedeSubir = k => { const l = nivelGema(k); if (l >= MAX_GEMA) return false; const c = costeSubir(l); return hayOficio('joy') && nivelOfi('joy') >= pideSubir(l) && G.gold >= c.gold && tiene(c.res); };
 function subeGema(de, rnd = Math.random) { // de: el nombre de una suelta, o [héroe, sitio, engarce]. A veces, con mano, sube dos niveles de una vez
   const puesta = Array.isArray(de), it = puesta ? de[0].eq[de[1]] : null, l = puesta ? gemasDe(it) : null, k = puesta ? l[de[2]] : de; if (!k || !esGema(k) || !puesta && !(G.res[k] > 0) || !puedeSubir(k)) return null; const n = nivelGema(k), tope = puesta ? topeGema(it) : MAX_GEMA; if (n >= tope) return null;
   const c = costeSubir(n), arte = n + 2 <= tope && rnd() < obraMaestra('joy'), z = gemaDe(k[2], n + (arte ? 2 : 1)); G.gold -= c.gold; gasta(c.res); if (puesta) { l[de[2]] = z; escribeGemas(it, l); } else { G.res[k]--; mete(z, 1); } suma('gsu'); return { de: k, k: z, arte, sube: practica('joy', 16 + n * 10) };
 }
-const FUNDE = 3, puedeFundir = k => nivelGema(k) < MAX_GEMA && (G.res[k] || 0) >= FUNDE && nivelOfi('joy') >= pideSubir(nivelGema(k)); // tres iguales hacen una del nivel siguiente, sin gastar nada más
+const FUNDE = 3, puedeFundir = k => nivelGema(k) < MAX_GEMA && (G.res[k] || 0) >= FUNDE && hayOficio('joy') && nivelOfi('joy') >= pideSubir(nivelGema(k)); // tres iguales hacen una del nivel siguiente, sin gastar nada más
 function fundeGema(k) { if (!esGema(k) || !puedeFundir(k)) return null; const z = gemaDe(k[2], nivelGema(k) + 1); G.res[k] -= FUNDE; mete(z, 1); suma('gsu'); return { de: k, k: z, sube: practica('joy', 8 + nivelGema(k) * 5) }; }
 
 // ---- Las que sueltan los monstruos: de vez en cuando una; los jefes, siempre ----

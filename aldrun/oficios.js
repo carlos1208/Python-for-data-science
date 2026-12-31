@@ -1,4 +1,4 @@
-// Oficios: qué se recoge en cada región, cuánto se aprende, qué se fabrica en el taller, en la cocina y en la botica, las comidas, los elixires y los pedidos de los vecinos. No toca la pantalla: se prueba en Node (tests/oficios.js).
+// Oficios: quién los practica está en gremios.js. Aquí, qué se recoge en cada región, cuánto se aprende, qué se fabrica en el taller, en la cocina y en la botica, las comidas, los elixires y los pedidos de los vecinos. No toca la pantalla: se prueba en Node (tests/oficios.js).
 // G.ofi = { v: 2, x: lo aprendido en cada oficio, y: { yacimiento: victorias que había al vaciarlo }, p: { k tanda, l: pedidos }, e: comida que se lleva { k plato, r región, n victorias que quedan }, b: elixir que se ha bebido, igual, u: objetos únicos hechos, un bit por sitio en cada conjunto }
 // Los materiales van en G.res junto a los de los monstruos, con su letra: 3_m es el mineral de la cuarta región
 const MAT = { // por letra, uno de cada región: [nombre, dibujo, paleta]
@@ -33,9 +33,9 @@ function nombreMat(k) { const [r, i] = partesMat(k); return GEMAS[i] ? nombreGem
 
 // ---- Nivel de cada oficio ----
 const ofi = () => G.ofi || (G.ofi = { v: 2, x: {}, y: {}, p: null, e: null, b: null, u: [] }), pideOfi = l => 20 + l * 10, TOPE_OFI = (() => { let s = 0; for (let l = 1; l < MAX_OFI; l++) s += pideOfi(l); return s; })();
-function vaOfi(k) { let x = (G.ofi && G.ofi.x[k]) || 0, l = 1; while (l < MAX_OFI && x >= pideOfi(l)) x -= pideOfi(l++); return { l, x: l < MAX_OFI ? x : 0, de: l < MAX_OFI ? pideOfi(l) : 0 }; }
-const nivelOfi = k => vaOfi(k).l, mejorOficio = () => Math.max(...Object.keys(OFICIOS).map(nivelOfi)), peorOficio = () => Math.min(...Object.keys(OFICIOS).map(nivelOfi));
-function practica(k, n) { const a = nivelOfi(k), x = ofi().x; x[k] = Math.min(TOPE_OFI, (x[k] || 0) + n); return nivelOfi(k) - a; }
+function vaOfi(k, g = G) { let x = (g.ofi && g.ofi.x[k]) || 0, l = 1; while (l < MAX_OFI && x >= pideOfi(l)) x -= pideOfi(l++); return { l, x: l < MAX_OFI ? x : 0, de: l < MAX_OFI ? pideOfi(l) : 0 }; }
+const nivelOfi = (k, g) => vaOfi(k, g).l, mejorOficio = () => Math.max(...Object.keys(OFICIOS).map(nivelOfi)), peorOficio = () => Math.min(...Object.keys(OFICIOS).map(nivelOfi));
+function practica(k, n) { const a = nivelOfi(k), x = ofi().x, q = quienHace(k); x[k] = Math.min(TOPE_OFI, (x[k] || 0) + Math.round(n * (q && afin(q, k) ? AFIN : 1))); const b = nivelOfi(k); if (b > a) ponNiveles(G); return b - a; } // a quien le va por su clase, le cunde más
 
 // ---- Recoger ----
 const xpYac = r => (10 + r * 4) * YAC.da, listoYac = y => { const v = G.ofi && G.ofi.y[y.id]; return v === undefined || G.wins - v >= YAC.brota; }, faltaYac = y => listoYac(y) ? 0 : YAC.brota - (G.wins - G.ofi.y[y.id]);
@@ -47,7 +47,7 @@ function yacimientos(r, mx, my, map) {
   return l;
 }
 function recolecta(y, rnd = Math.random) { // vacía un yacimiento: { k material, n, g hallazgo o '', sube niveles }. De todo se saca a puñados: YAC.da veces la cuenta
-  if (!listoYac(y)) return null; const o = OFICIO_DE[y.k], l = nivelOfi(o), k = y.r + '_' + y.k, n = (2 + (rnd() < .2 + l * .012) + (rnd() < l * .008)) * YAC.da, g = rnd() < .05 + l * .003 ? y.r + '_g' : ''; const d = ofi(); for (const i in d.y) if (G.wins - d.y[i] >= YAC.brota) delete d.y[i]; d.y[y.id] = G.wins;
+  const o = OFICIO_DE[y.k]; if (!listoYac(y) || !veOficio(o)) return null; const l = nivelOfi(o), k = y.r + '_' + y.k, n = Math.round((2 + (rnd() < .2 + l * .012) + (rnd() < l * .008)) * YAC.da * cunde(o)), g = rnd() < .05 + l * .003 ? y.r + '_g' : ''; const d = ofi(); for (const i in d.y) if (G.wins - d.y[i] >= YAC.brota) delete d.y[i]; d.y[y.id] = G.wins;
   mete(k, n); suma('rec'); if (g) { mete(g, YAC.da); suma('gem'); } return { k, n, g, sube: practica(o, xpYac(y.r)) };
 }
 const mete = (k, n) => { G.res[k] = (G.res[k] || 0) + n; }, tiene = l => l.every(([k, n]) => (G.res[k] || 0) >= n), gasta = l => { for (const [k, n] of l) G.res[k] -= n; }, listaMat = (r, o) => Object.entries(o).map(([i, n]) => [r + '_' + i, n]).sort((a, b) => /\d$/.test(a[0]) - /\d$/.test(b[0]));
@@ -57,12 +57,12 @@ const DE_PIEZA = { arma: 'ml', casco: 'mh', capa: 'hl', amuleto: 'mh', anillo: '
 const CALIDAD = [null, { a: 7, b: 5, m: 2, o: 1.25, x: 1 }, { a: 9, b: 6, m: 3, g: 1, o: 2.2, x: 2 }, { a: 12, b: 8, m: 5, g: 2, j: 1, o: 4, x: 4 }, { a: 12, b: 8, m: 5, g: 2, z: 5, o: 6, x: 7 }]; // a y b, materiales; m, de monstruo; g, hallazgos; j, trofeo del jefe; z, vestigios; o, oro; x, lo que enseña
 const nivelPieza = (t, q) => Math.max(1, [0, 1, Math.min(10, t), Math.min(25, Math.ceil(t * 1.5)), t * 2][q]); // nivel de oficio: lo único pide 2 por cada conjunto
 function piezaTaller(t, s, q) { // en los conjuntos pares, los últimos de cada región, una pieza única pide además el trofeo de su jefe
-  const c = CALIDAD[q], b = recipe(t, s), r = partesMat(b.res[0][0])[0], [p, z] = DE_PIEZA[s], j = c.j || q === UNICO && t % 2 === 0; return { of: oficioPieza(s), l: nivelPieza(t, q), gold: Math.round(b.gold * c.o), res: [...(c.z ? [[r + '_z', c.z]] : []), [r + '_' + p, c.a], [r + '_' + z, c.b], [b.res[0][0], c.m], ...(c.g ? [[r + '_g', c.g]] : []), ...(j ? [[r + '_b', 1]] : [])] };
+  const c = CALIDAD[q], b = recipe(t, s), r = partesMat(b.res[0][0])[0], [p, z] = DE_PIEZA[s], j = c.j || q === UNICO && t % 2 === 0; return { of: oficioPieza(s), l: nivelPieza(t, q), gold: Math.round(b.gold * c.o), res: conMat(oficioPieza(s), [...(c.z ? [[r + '_z', c.z]] : []), [r + '_' + p, c.a], [r + '_' + z, c.b], [b.res[0][0], c.m], ...(c.g ? [[r + '_g', c.g]] : []), ...(j ? [[r + '_b', 1]] : [])]) };
 }
-const puedeFabricar = (t, s, q) => { if (q === UNICO && !t) return false; const c = piezaTaller(t, s, q); return nivelOfi(c.of) >= c.l && G.gold >= c.gold && G.inv.length < MAX_BOLSA && tiene(c.res); }, obraMaestra = o => Math.min(.15, nivelOfi(o) * .003);
+const puedeFabricar = (t, s, q) => { if (q === UNICO && !t) return false; const c = piezaTaller(t, s, q); return hayOficio(c.of) && nivelOfi(c.of) >= c.l && G.gold >= c.gold && G.inv.length < MAX_BOLSA && tiene(c.res); }, obraMaestra = o => Math.min(.15, nivelOfi(o) * .003) * conArte(o);
 const hechoUnico = (t, s) => !!(G.ofi && G.ofi.u && G.ofi.u[t] >> PIEZAS_ORDEN.indexOf(s) & 1), cuantosUnicos = () => (G.ofi && G.ofi.u || []).reduce((a, m) => a + cuantasDe(m || 0), 0);
-function fabrica(t, s, e, q, rnd = Math.random) { // a veces sale mejor de lo pedido: { it, arte, nueva: primera vez que se hace esa única, sube }
-  if (!puedeFabricar(t, s, q)) return null; const c = piezaTaller(t, s, q), arte = q < (t ? UNICO : 3) && rnd() < obraMaestra(c.of), it = { t, s, e, q: q + (arte ? 1 : 0) }, nueva = it.q === UNICO && !hechoUnico(t, s); G.gold -= c.gold; gasta(c.res); G.inv.push(it); suma('fab');
+function fabrica(t, s, e, q, rnd = Math.random, w = '') { // a veces sale mejor de lo pedido: { it, arte, nueva: primera vez que se hace esa única, sube }
+  if (!puedeFabricar(t, s, q)) return null; const c = piezaTaller(t, s, q), arte = q < (t ? UNICO : 3) && rnd() < obraMaestra(c.of), it = { t, s, e, q: q + (arte ? 1 : 0), ...(w && q + (arte ? 1 : 0) < UNICO ? { w } : {}) }, nueva = it.q === UNICO && !hechoUnico(t, s); G.gold -= c.gold; gasta(c.res); conArma(it); G.inv.push(it); suma('fab');
   if (it.q === UNICO) { suma('uni'); const o = ofi(), u = o.u ||= []; for (let i = u.length; i <= t; i++) u[i] = 0; u[t] |= 1 << PIEZAS_ORDEN.indexOf(s); } return { it, arte, nueva, sube: practica(c.of, Math.round((36 + partesMat(c.res[0][0])[0] * 12) * CALIDAD[q].x)) };
 }
 // ---- Cocina ----
@@ -73,17 +73,17 @@ const NADA = {}, comidaEn = r => { const e = G.ofi && G.ofi.e; return e && e.n >
 function gastaComida(r) { const e = G.ofi && G.ofi.e; if (!e || comidaEn(r) === NADA) return null; if (!--e.n) G.ofi.e = null; return { k: e.r + '_' + e.k, n: e.n }; }
 
 // ---- Botica: elixires para el combate ----
-const costeElixir = (r, i) => listaMat(r, ELIXIRES[i].pide), puedeDestilar = (r, i) => nivelOfi('alq') >= ELIXIRES[i].l && tiene(costeElixir(r, i));
+const costeElixir = (r, i) => conMat('alq', listaMat(r, ELIXIRES[i].pide)), puedeDestilar = (r, i) => hayOficio('alq') && nivelOfi('alq') >= ELIXIRES[i].l && tiene(costeElixir(r, i));
 function destila(r, i) { if (!puedeDestilar(r, i)) return null; const k = r + '_' + i; gasta(costeElixir(r, i)); mete(k, 1); suma('eli'); return { k, n: 1, sube: practica('alq', Math.round((21 + r * 7.5) * (1 + ELIXIRES[i].l / 12))) }; }
-function bebe(k) { const [r, i] = partesMat(k), E = ELIXIRES[i]; if (!E || !(G.res[k] > 0)) return null; G.res[k]--; return ofi().b = { k: i, r, n: E.dura }; }
+function bebe(k) { const [r, i] = partesMat(k), E = ELIXIRES[i]; if (!E || !(G.res[k] > 0)) return null; G.res[k]--; return ofi().b = { k: i, r, n: duraElixir(E) }; }
 const elixirEn = r => { const b = G.ofi && G.ofi.b; return b && b.n > 0 && r <= b.r ? ELIXIRES[b.k] : null; }, conElixir = (us, r) => { const E = elixirEn(r); if (E) for (const u of us) if (u.hero) E.pon(u); return us; }; // como la comida, hace efecto en su región y en las anteriores
 function gastaElixir(r) { const b = G.ofi && G.ofi.b; if (!elixirEn(r)) return null; if (!--b.n) G.ofi.b = null; return { k: b.r + '_' + b.k, n: b.n }; }
 
 // ---- De varias en varias ----
 // Hacer n de una vez es hacerlas una a una: las mismas cuentas, la misma suerte y lo mismo aprendido. Se para en cuanto falte algo
 const TANDAS = [1, 5, 10, 0], porMat = l => l.reduce((a, [k, n]) => Math.min(a, Math.floor((G.res[k] || 0) / n)), 999), porOro = c => c > 0 ? Math.max(0, Math.floor(G.gold / c)) : 999, porVeces = (l, n) => l.map(([k, v]) => [k, v * n]); // en TANDAS, 0 es todas las que se pueda
-const cuantasPieza = (t, s, q) => { if (q === UNICO && !t) return 0; const c = piezaTaller(t, s, q); return nivelOfi(c.of) < c.l ? 0 : Math.max(0, Math.min(porMat(c.res), porOro(c.gold), MAX_BOLSA - G.inv.length)); };
-const cuantasCocina = (r, i) => nivelOfi('coc') < recetaDe(i).l ? 0 : porMat(costeCocina(r, i)), cuantasElixir = (r, i) => nivelOfi('alq') < ELIXIRES[i].l ? 0 : porMat(costeElixir(r, i)), cuantasTalla = r => { const c = costeTalla(r); return nivelOfi('joy') < pideTalla(r) ? 0 : Math.min(porMat(c.res), porOro(c.gold)); };
+const cuantasPieza = (t, s, q) => { if (q === UNICO && !t) return 0; const c = piezaTaller(t, s, q); return !hayOficio(c.of) || nivelOfi(c.of) < c.l ? 0 : Math.max(0, Math.min(porMat(c.res), porOro(c.gold), MAX_BOLSA - G.inv.length)); };
+const cuantasCocina = (r, i) => nivelOfi('coc') < recetaDe(i).l ? 0 : porMat(costeCocina(r, i)), cuantasElixir = (r, i) => !hayOficio('alq') || nivelOfi('alq') < ELIXIRES[i].l ? 0 : porMat(costeElixir(r, i)), cuantasTalla = r => { const c = costeTalla(r); return !hayOficio('joy') || nivelOfi('joy') < pideTalla(r) ? 0 : Math.min(porMat(c.res), porOro(c.gold)); };
 const deTanda = (n, hay) => n ? Math.min(n, hay) : hay;
 function enTanda(n, f) { const l = []; let sube = 0, q; while (l.length < n && (q = f())) { l.push(q); sube += q.sube; } return l.length ? { l, sube } : null; } // { l: lo que ha salido cada vez, sube: niveles ganados en total }
 
@@ -101,8 +101,8 @@ const PEDIDO = { n: 3, cada: 8 }, PIDEN = {
 };
 const tipoPedido = c => MAT[c] ? c : PLATOS[c] ? 'p' : ELIXIRES[c] ? 'y' : 'x';
 function pedidos(rnd = Math.random) {
-  const o = ofi(), t = G.wins / PEDIDO.cada | 0; if (o.p && o.p.k === t) return o.p.l; const top = Math.max(0, REGIONS.findLastIndex((_, r) => regionAbierta(r))), coc = nivelOfi('coc'), alq = nivelOfi('alq'), van = new Set(), de = l => l[rnd() * l.length | 0]; o.p = { k: t, l: [] };
-  for (let i = 0; i < PEDIDO.n; i++) { const r = rnd() < .7 ? Math.min(top, G.r) : rnd() * (top + 1) | 0, d = rnd(), libre = [...'mlhz'].filter(q => !van.has(q)), c = !i || d < .55 ? de(libre.length ? libre : ['h']) : d < .72 && coc > 1 ? 'd' : d < .84 && coc > 4 ? de(Object.keys(PLATOS).filter(q => q !== 'q' && PLATOS[q].l <= coc)) : d < .92 && alq > 3 ? de(Object.keys(ELIXIRES).filter(q => q !== 'i' && ELIXIRES[q].l <= alq)) : String(rnd() * 4 | 0); if (van.has(c)) { i--; continue; } van.add(c); const g = tipoPedido(c), n = g === 'p' || g === 'y' ? 1 : g === 'd' ? 2 + (rnd() * 3 | 0) : 6 + (rnd() * 6 | 0); o.p.l.push({ q: rnd() * PIDEN[g].length | 0, k: r + '_' + c, n, h: 0, x: i === 2 ? 1 : 0 }); }
+  const o = ofi(), t = G.wins / PEDIDO.cada | 0; if (o.p && o.p.k === t) return o.p.l; const top = Math.max(0, REGIONS.findLastIndex((_, r) => regionAbierta(r))), coc = nivelOfi('coc'), alq = hayOficio('alq') ? nivelOfi('alq') : 0, van = new Set(), de = l => l[rnd() * l.length | 0]; o.p = { k: t, l: [] };
+  for (let i = 0; i < PEDIDO.n; i++) { const r = rnd() < .7 ? Math.min(top, G.r) : rnd() * (top + 1) | 0, d = rnd(), libre = [...'mlhz'].filter(q => !van.has(q)), suyas = libre.filter(q => veOficio(OFICIO_DE[q])), c = !i || d < .55 ? de(suyas.length ? suyas : libre.length ? libre : ['h']) : d < .72 && coc > 1 ? 'd' : d < .84 && coc > 4 ? de(Object.keys(PLATOS).filter(q => q !== 'q' && PLATOS[q].l <= coc)) : d < .92 && alq > 3 ? de(Object.keys(ELIXIRES).filter(q => q !== 'i' && ELIXIRES[q].l <= alq)) : String(rnd() * 4 | 0); if (van.has(c)) { i--; continue; } van.add(c); const g = tipoPedido(c), n = g === 'p' || g === 'y' ? 1 : g === 'd' ? 2 + (rnd() * 3 | 0) : 6 + (rnd() * 6 | 0); o.p.l.push({ q: rnd() * PIDEN[g].length | 0, k: r + '_' + c, n, h: 0, x: i === 2 ? 1 : 0 }); }
   return o.p.l;
 }
 const quienPide = p => { const c = partesMat(p.k)[1]; return PIDEN[tipoPedido(c)][p.q]; }, oficioDe = k => { const c = partesMat(k)[1]; return OFICIO_DE[c] || (c === 'd' || PLATOS[c] ? 'coc' : ELIXIRES[c] ? 'alq' : ''); };
@@ -115,6 +115,6 @@ function validaOfi(o) {
   for (const k in OFICIOS) { const v = n(ob(o.x)[k], TOPE_OFI); if (v) a.x[k] = v; } if (o.v !== 2 && a.x.art) a.x.joy = a.x.sas = a.x.art; // antes un solo oficio hacía las ocho piezas: quien lo aprendió sabe ya los tres
   for (const k in ob(o.y)) if (/^\d[0-2][0-2][0-4]$/.test(k)) a.y[k] = n(o.y[k], 1e9);
   const e = ob(o.e); if (typeof e.k === 'string' && Object.hasOwn(PLATOS, e.k) && n(e.n, PLATOS[e.k].dura)) a.e = { k: e.k, r: n(e.r, 9), n: n(e.n, PLATOS[e.k].dura) };
-  const b = ob(o.b); if (typeof b.k === 'string' && Object.hasOwn(ELIXIRES, b.k) && n(b.n, ELIXIRES[b.k].dura)) a.b = { k: b.k, r: n(b.r, 9), n: n(b.n, ELIXIRES[b.k].dura) }; if (Array.isArray(o.u)) a.u = o.u.slice(0, TIERS.length).map((v, i) => i ? n(v, 255) : 0);
+  const b = ob(o.b); if (typeof b.k === 'string' && Object.hasOwn(ELIXIRES, b.k) && n(b.n, Math.round(ELIXIRES[b.k].dura * MAS_DURA))) a.b = { k: b.k, r: n(b.r, 9), n: n(b.n, Math.round(ELIXIRES[b.k].dura * MAS_DURA)) }; if (Array.isArray(o.u)) a.u = o.u.slice(0, TIERS.length).map((v, i) => i ? n(v, 255) : 0);
   const p = ob(o.p); if (Array.isArray(p.l) && p.l.length === PEDIDO.n && p.l.every(q => q && typeof q.k === 'string' && /^\d_[0-3mlhzdceknrptsv]$/.test(q.k))) a.p = { k: n(p.k, 1e9), l: p.l.map((q, i) => { const c = partesMat(q.k)[1]; return { q: n(q.q, PIDEN[tipoPedido(c)].length - 1), k: q.k, n: entre(aNum(q.n) | 0, 1, 12), h: q.h ? 1 : 0, x: i === 2 ? 1 : 0 }; }) }; return a;
 }

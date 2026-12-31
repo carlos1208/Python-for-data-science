@@ -1,10 +1,14 @@
 // Iconos pintados: qué paleta lleva cada cosa y cómo se pide un icono. Las láminas de img/ y su índice los genera tools/iconos.mjs.
 const LAMINAS = {}; // clase o grupo -> { w: ancho de casilla, c: columnas, n: total, i: { 'icono|paleta': posición } }
 const OBJETOS = { // siete dibujos por tipo de equipo: cada uno sirve para tres conjuntos
-  arma: ['gladius', 'broadsword', 'pointy-sword', 'croc-sword', 'shard-sword', 'rune-sword', 'winged-sword'], casco: ['light-helm', 'centurion-helmet', 'viking-helmet', 'visored-helm', 'horned-helm', 'crested-helmet', 'overlord-helm'],
+  arma: Array(7).fill('gladius'), casco: ['light-helm', 'centurion-helmet', 'viking-helmet', 'visored-helm', 'horned-helm', 'crested-helmet', 'overlord-helm'],
   capa: ['cape', 'cloak', 'vampire-cape', 'cape-armor', 'wing-cloak', 'feathered-wing', 'angel-wings'], amuleto: ['primitive-necklace', 'feather-necklace', 'necklace', 'gem-pendant', 'heart-necklace', 'emerald-necklace', 'gem-necklace'],
   anillo: ['ring', 'diamond-ring', 'skull-ring', 'big-diamond-ring', 'globe-ring', 'fire-ring', 'power-ring'], cinto: ['belt', 'black-belt', 'belt', 'belt-buckles', 'belt-armor', 'belt-buckles', 'belt-armor'],
   botas: ['leather-boot', 'boots', 'fur-boot', 'metal-boot', 'steeltoe-boots', 'walking-boot', 'wingfoot'], reliquia: ['crystal-ball', 'gems', 'crystal-eye', 'triorb', 'dragon-orb', 'unstable-orb', 'glowing-artifact'],
+};
+const FIGURA_ARMA = { // dos dibujos por forma de arma: el de hasta el nivel 90 y el de después
+  ee: ['templar-shield', 'winged-shield'], ge: ['crossed-swords', 'dervish-swords'], ma: ['piercing-sword', 'relic-blade'], ha: ['battle-axe', 'sharp-axe'], hg: ['crossed-axes', 'crossed-axes'], hr: ['round-shield', 'viking-shield'], mz: ['flanged-mace', 'spiked-mace'],
+  ba: ['wizard-staff', 'crescent-staff'], va: ['crystal-wand', 'lunar-wand'], bp: ['crossbow', 'crossbow'], bg: ['arrow-cluster', 'arrow-cluster'], ar: ['high-shot', 'lightning-bow'], dg: ['daggers', 'thrown-daggers'], ed: ['stiletto', 'stiletto'], ca: ['poker-hand', 'card-joker'],
 };
 const RECURSOS = [ // dibujo y paleta de lo que suelta cada monstruo: cuatro normales y el jefe
   [['jelly', 'v'], ['fox-tail', 'f'], ['feather', 'a'], ['mushroom-gills', 'san'], ['crown', 'luz']], [['fangs', 'v'], ['thorn-helix', 'vida'], ['two-feathers', 't'], ['stag-head', 't'], ['plant-seed', 'som']],
@@ -41,7 +45,7 @@ const icoHtml = (g, ico, pal, cls = '') => `<i class="ico ${cls}" style="${fondo
 const icoUi = (k, cls) => icoHtml('comun', ...(INTERFAZ[k] || INTERFAZ.cfg), cls);
 const icoHechizo = (sp, cls, el, c = '') => icoHtml(cls, sp.ico, paletaDe(sp, el), c);
 const icoEstado = id => { const e = EST[id] || {}; return icoHtml('comun', e.ico, e.c, 'est'); };
-const icoObjeto = it => icoHtml('objetos', OBJETOS[it.s][it.t / 3 | 0], it.e === 'x' ? 'ace' : it.e);
+const icoForma = (w, t = 0, e = 'x') => icoHtml('armas', FIGURA_ARMA[w][t > 9 ? 1 : 0], e === 'x' ? 'ace' : e), icoObjeto = it => { const w = it.s === 'arma' && formaVista(it); return w ? icoForma(w, it.t, it.e) : icoHtml('objetos', OBJETOS[it.s][it.t / 3 | 0], it.e === 'x' ? 'ace' : it.e); };
 const dibujoMat = id => { const [r, i] = id.split('_'); return GEMAS[i] ? ['oficios', GEMAS[i].ico, GEMAS[i].c] : MAT[i] ? ['oficios', ...MAT[i][r].slice(1)] : PLATOS[i] ? ['oficios', PLATOS[i].ico, MAT.h[r][2]] : ELIXIRES[i] ? ['oficios', ELIXIRES[i].ico, ELIXIRES[i].el] : ['objetos', ...RECURSOS[r][i === 'b' ? 4 : i]]; }; // un plato lleva el color de su planta
 const icoRecurso = id => icoHtml(...dibujoMat(id));
 const icoTalento = (t, fila, cls, rol) => icoHtml(cls, t.ico, fila < 5 ? FILA_TAL[fila] : PAL_ROL[rol] || 'luz');

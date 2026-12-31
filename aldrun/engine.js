@@ -49,18 +49,17 @@ function heroStats(h) {
   s.sets = [];
   for (const t in cnt) { const b = setBonus(+t, cnt[t]); if (b) { add(b); s.sets.push([+t, cnt[t], b]); } }
   s.res += r.res + (cerca ? 6 : 0); s.ame *= r.ame; s.hp = (55 + 5.5 * (h.lvl - 1) + s.vit) * r.hp * (cerca ? 1.2 : 1);
-  for (const p of partesDe(h)) if (p.stats) p.stats(s, h);
+  donOficios(h, s); for (const p of partesDe(h)) if (p.stats) p.stats(s, h);
   s.pa = Math.min(12, s.pa); s.pm = Math.min(6, s.pm); s.crit = Math.min(75, s.crit); s.res = Math.min(50, s.res); s.hp = Math.round(s.hp); for (const k of ['crit', 'res', 'cur', 'esc']) s[k] = Math.round(s[k] * 10) / 10; for (const k of ['comp', 'chis']) s[k] = Math.round(s[k] * 1e3) / 1e3; // las gemas y los atributos de rango suman décimas
   s.ini += s.fue + s.int + s.sue + s.agi;
   return s;
 }
-const golpeDeArma = e => S('Golpe de arma', 4, [1, 1], [D(e, 5)], { pt: 1, arma: 1, lv: 1, cod: 'p', ico: 'gladius' });
 const heroSpells = h => { // todos los que sabe, a nivel 1. Los que lleva a la pelea y lo que ha subido cada uno, en poderes.js
   const c = CLS[h.cls], e = sendaDe(h), el = e ? e.el : c.els[0];
   const orden = l => l.filter(s => s.lv <= h.lvl).sort((a, b) => a.lv - b.lv); let l = orden(c.sp).concat(e ? orden(e.sp) : []).map(s => fijaEl(s, el));
   for (const p of partesDe(h)) if (p.hech) l = l.map(s => p.hech[s.n] ? p.hech[s.n](s, h) : s);
   const rb = remateBasico(c, e, l); if (rb) { const i = l.findIndex(s => s.esp); l.splice(i < 0 ? l.length : i, 0, fijaEl(rb, el)); }
-  if (h.eq.arma) l.push(golpeDeArma(h.eq.arma.e === 'x' ? el : h.eq.arma.e));
+  if (h.eq.arma) l.push(golpeDeArma(h.eq.arma.e === 'x' ? el : h.eq.arma.e, formaArma(h)));
   return l;
 };
 let UID = 1;

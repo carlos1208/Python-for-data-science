@@ -90,7 +90,7 @@ function itemStats(it) {
   if (it.s === 'capa' && T >= 140) a('pa', 1);
   return o;
 }
-const itemName = it => esUnico(it) ? nombreObra(it.t, it.s) : esAncestral(it) ? nombreTesoro(it.t, it.s) : it.z ? nombreClase(it) : `${SLOTS[it.s].w} ${SETS[it.t]}`;
+const itemName = it => esUnico(it) ? nombreObra(it.t, it.s) : esAncestral(it) ? nombreTesoro(it.t, it.s) : it.z ? nombreClase(it) : `${it.s === 'arma' ? nombreArma(it) : SLOTS[it.s].w} ${SETS[it.t]}`;
 const itemPrice = it => Math.round((15 + TIERS[it.t] * 14) * [1, 2.2, 4, 8, 11, 10 + (it.k || 0) * .5][it.q] * (it.z ? 1.35 : 1));
 function setBonus(t, n) {
   const T = TIERS[t];

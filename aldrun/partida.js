@@ -11,7 +11,7 @@ const partidaNueva = () => ({
 // ---- Validación: todo lo que venga de fuera (otra versión, la nube, un código pegado) pasa por aquí ----
 const aNum = (v, d = 0) => Number.isFinite(+v) ? +v : d, entre = (v, a, b) => Math.max(a, Math.min(b, v));
 const aColor = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? v : d;
-const conEsencia = (it, z) => { if (it) { const q = okEsencia(z, it); if (q) it.z = q; } return it; }, okObjeto = i => conEsencia(okPieza(i), i && i.z), okPieza = i => i && TIERS[i.t] && SLOTS[i.s] && (i.e === 'x' || ELS[i.e]) && QUAL[i.q] && (+i.q !== UNICO || +i.t) && (+i.q !== ANCESTRAL || hayAncestral(+i.t, i.s)) ? { t: +i.t, s: i.s, e: i.e, q: +i.q, ...(+i.q === ANCESTRAL ? { k: entre(aNum(i.k) | 0, 0, 9) } : {}) } : null; // del conjunto del Novato no hay objetos únicos
+const conEsencia = (it, z) => { if (it) { const q = okEsencia(z, it); if (q) it.z = q; } return it; }, okObjeto = i => conEsencia(okPieza(i), i && i.z), okPieza = i => i && TIERS[i.t] && SLOTS[i.s] && (i.e === 'x' || ELS[i.e]) && QUAL[i.q] && (+i.q !== UNICO || +i.t) && (+i.q !== ANCESTRAL || hayAncestral(+i.t, i.s)) ? { t: +i.t, s: i.s, e: i.e, q: +i.q, ...(i.s === 'arma' && +i.q < UNICO && Object.hasOwn(ARMAS, i.w) ? { w: i.w } : {}), ...(+i.q === ANCESTRAL ? { k: entre(aNum(i.k) | 0, 0, 9) } : {}) } : null; // del conjunto del Novato no hay objetos únicos
 // ---- Aspecto: lo que se ve puesto. Casco, capa, botas y arma salen de su pieza; la ropa, la estela de los poderes, el adorno de espalda y el aura, de llevar 3, 4, 6 u 8 piezas del mismo conjunto ----
 // h.ves guarda lo elegido en el vestidor: por parte, de qué conjunto es el aspecto (0, el de la clase; −1, nada; sin poner, lo que se lleve). Solo cambia lo que se ve.
 const PARTES = { casco: { n: 'Casco' }, capa: { n: 'Capa' }, ropa: { n: 'Ropa', min: 3 }, botas: { n: 'Botas' }, arma: { n: 'Arma' }, espalda: { n: 'Espalda', min: 6 }, aura: { n: 'Aura', min: 8 }, estela: { n: 'Estela', min: 4 } }, CARAS = 5;
@@ -32,7 +32,7 @@ function validaHeroe(h) {
   n.skin = aColor(h.skin, '#f2c39b'); n.lvl = entre(aNum(h.lvl, 1) | 0, 1, MAXLV); n.xp = Math.max(0, aNum(h.xp)); n.pts = Math.max(0, aNum(h.pts) | 0);
   for (const k in n.base) n.base[k] = Math.max(0, aNum(h.base && h.base[k]) | 0);
   for (const s in SLOTS) { const i = okObjeto(h.eq && h.eq[s]); if (i && i.s === s) { n.eq[s] = i; const g = okGemas(h.eq[s].g, i); if (g) i.g = g; } }
-  { const z = okHz(h.hz); if (z) n.hz = z; } n.ves = okVestido(h.ves); n.esp = entre(aNum(h.esp) | 0, 0, 2); if (h.ele) n.ele = 1; if (typeof h.mas === 'string' && MASCOTAS[h.mas]) n.mas = h.mas; { const r = okRangos(h.rg), p = okParagon(h.pg, n); if (r) n.rg = r; if (p) n.pg = p; } // ele: ya eligió senda a conciencia
+  { const z = okHz(h.hz); if (z) n.hz = z; } n.ves = okVestido(h.ves); n.esp = entre(aNum(h.esp) | 0, 0, 2); if (h.ele) n.ele = 1; if (formasDe(n).includes(h.emp)) n.emp = h.emp; { const o = okOficios(h.of); if (o) n.of = o; } if (typeof h.mas === 'string' && MASCOTAS[h.mas]) n.mas = h.mas; { const r = okRangos(h.rg), p = okParagon(h.pg, n); if (r) n.rg = r; if (p) n.pg = p; } // ele: ya eligió senda a conciencia
   // las partidas anteriores a los talentos reciben los recomendados de su senda
   n.tal = Array.isArray(h.tal) ? Array.from({ length: 6 }, (_, i) => [0, 1, 2].includes(h.tal[i]) ? h.tal[i] : null) : CLS[h.cls].esp[n.esp].tal.slice();
   return n;
@@ -49,7 +49,7 @@ function validaPartida(o) {
   g.asp = TIERS.map((_, i) => cuenta(o.asp && o.asp[i]) & 255); if (o.ar) { const a = validaArena(o.ar, g.heroes.length); if (a) g.ar = a; } if (o.hist) { const h = validaHist(o.hist); if (h) g.hist = h; } if (o.lg) { const l = validaLg(o.lg); if (l) g.lg = l; } { const m = validaMas(o.mas, g.heroes); if (m) g.mas = m; else for (const h of g.heroes) delete h.mas; } if (o.ofi) { const a = validaOfi(o.ofi); if (a) g.ofi = a; } if (o.merc) { const m = validaMerc(o.merc); if (m) g.merc = m; } { const j = validaJef(o.jef); if (j) g.jef = j; } { const e = validaEse(o.es); if (e) g.es = e; }
   g.ch = cuenta(o.ch); g.gold = cuenta(o.gold); g.ts = aNum(o.ts); g.wins = cuenta(o.wins); g.r = entre(aNum(o.r) | 0, 0, 9); g.mx = entre(aNum(o.mx, 1) | 0, 0, 2); g.my = entre(aNum(o.my, 1) | 0, 0, 2); g.x = aNum(o.x, 8) | 0; g.y = aNum(o.y, 10) | 0;
   g.opt = { snd: op.snd === 0 ? 0 : 1, mus: op.mus === 0 ? 0 : 1, spd: entre(aNum(op.spd, 1) | 0, 1, 3), gfx: entre(aNum(op.gfx) | 0, 0, 3), log: op.log === 0 ? 0 : 1, ...(op.lejos ? { lejos: 1 } : {}) };
-  return g;
+  ponArmas(g); ponNiveles(g); return g;
 }
 const leeLocal = () => { try { return validaPartida(JSON.parse(localStorage.getItem(CLAVE))); } catch { return null; } };
 const aCodigo = g => btoa(unescape(encodeURIComponent(JSON.stringify(g)))), deCodigo = s => { try { return validaPartida(JSON.parse(decodeURIComponent(escape(atob(s.trim()))))); } catch { return null; } };
@@ -64,23 +64,23 @@ function pesos(h) {
   w[ELS[e ? e.el : CLS[h.cls].els[0]].st] = rol === 'tanque' ? .7 : 1; if (rol === 'sanador') w[ELS[e.elc || 'f'].st] = 1;
   w.h = h; return w; // h: para saber si le aprovecha una pieza de clase
 }
-const valorObjeto = (it, w) => Object.entries(itemStats(it)).reduce((a, [k, v]) => a + v * (w[k] || 0), 0) * (esUnico(it) || esAncestral(it) ? 1 + VALE_PODER : 1) * (1 + valeEsencia(it, w.h));
+const valorObjeto = (it, w) => Object.entries(itemStats(it)).reduce((a, [k, v]) => a + v * (w[k] || 0), 0) * (esUnico(it) || esAncestral(it) ? 1 + VALE_PODER : 1) * (1 + valeEsencia(it, w.h) + valeForma(it, w.h));
 // Lo que suman los conjuntos que se llevan a medias o enteros. Cambiar una pieza puede romper uno: por eso se compara siempre el equipo completo
 const valorConjuntos = (eq, w) => { const n = {}; let v = 0; for (const s in eq) if (eq[s]) n[eq[s].t] = (n[eq[s].t] || 0) + 1; for (const t in n) { const b = setBonus(+t, n[t]); for (const k in b || {}) v += b[k] * (w[k] || 0); } return v + valeLegado(eq, w) + valeConjClase(eq, w); };
-// Lo que gana o pierde un héroe si se pone una pieza: d, en tanto por uno de lo que vale la que lleva en ese sitio (0, igual); puesta, ya la lleva; sin, no llevaba nada; lv, el nivel que le falta; rompe o une, el conjunto que cambia
+// Lo que gana o pierde un héroe si se pone una pieza: no, su clase no lleva esa arma; d, en tanto por uno de lo que vale la que lleva en ese sitio (0, igual); puesta, ya la lleva; sin, no llevaba nada; lv, el nivel que le falta; rompe o une, el conjunto que cambia
 function mejoraCon(it, h, w = pesos(h)) {
   const p = h.eq[it.s], n = conEsenciaDe(it, p), a = p ? valorObjeto(p, w) : 0, b = valorObjeto(n, w), c0 = valorConjuntos(h.eq, w), c1 = valorConjuntos({ ...h.eq, [it.s]: n }, w), dv = p === it ? 0 : b + c1 - a - c0;
-  return { h, dv, d: p === it ? 0 : a ? dv / a : 9, puesta: p === it, sin: !p, lv: TIERS[it.t] > h.lvl ? TIERS[it.t] : 0, conj: p === it || Math.abs(c1 - c0) < .01 ? 0 : c1 - c0 };
+  return { h, no: !leCuadra(it, h), dv, d: p === it ? 0 : a ? dv / a : 9, puesta: p === it, sin: !p, lv: TIERS[it.t] > h.lvl ? TIERS[it.t] : 0, conj: p === it || Math.abs(c1 - c0) < .01 ? 0 : c1 - c0 };
 }
-const aQuien = it => grupo().map(h => mejoraCon(it, h)), leGana = q => !q.lv && !q.puesta && q.dv > .01, sirveA = it => aQuien(it).filter(leGana).sort((a, b) => b.d - a.d);
+const aQuien = it => grupo().map(h => mejoraCon(it, h)), leGana = q => !q.no && !q.lv && !q.puesta && q.dv > .01, sirveA = it => aQuien(it).filter(leGana).sort((a, b) => b.d - a.d);
 function planEquipo(h) { // lo mejor que puede ponerse con lo que hay en la bolsa: { eq, gana }. Busca desde lo que lleva y desde la mejor pieza suelta de cada sitio, y se queda con lo que más valga entero
   const w = pesos(h), val = new Map(), l = {}, con = x => x && conEsenciaDe(x, h.eq[x.s]), v = x => x ? val.get(x) ?? (val.set(x, valorObjeto(con(x), w)), val.get(x)) : 0, total = eq => valorConjuntos(Object.fromEntries(Object.entries(eq).map(([s, x]) => [s, con(x)])), w) + Object.values(eq).reduce((a, x) => a + v(x), 0);
-  for (const x of G.inv) if (TIERS[x.t] <= h.lvl) { const k = l[x.s] ||= {}; if (!k[x.t] || v(x) > v(k[x.t])) k[x.t] = x; } // de cada sitio y conjunto, solo cuenta la mejor
+  for (const x of G.inv) if (TIERS[x.t] <= h.lvl && leCuadra(x, h)) { const k = l[x.s] ||= {}; if (!k[x.t] || v(x) > v(k[x.t])) k[x.t] = x; } // de cada sitio y conjunto, solo cuenta la mejor
   const pule = eq => { for (let n = 0; n < 5; n++) { let toca = 0; for (const s in l) for (const x of Object.values(l[s])) if (x !== eq[s] && total({ ...eq, [s]: x }) > total(eq) + .01) { eq[s] = x; toca = 1; } if (!toca) break; } return eq; };
   const suelto = { ...h.eq }; for (const s in l) for (const x of Object.values(l[s])) if (v(x) > v(suelto[s]) + .01) suelto[s] = x; const a = pule({ ...h.eq }), b = pule(suelto), eq = total(b) > total(a) + .01 ? b : a; return { eq, gana: total(eq) - total(h.eq) };
 }
-function ponPieza(h, x) { const i = G.inv.indexOf(x); if (i < 0 || TIERS[x.t] > h.lvl) return false; G.inv.splice(i, 1); const v = h.eq[x.s]; if (v) { pasaGemas(v, x); if (pasaEsencia(v, x)) { x.z = v.z; delete v.z; } G.inv.push(v); } h.eq[x.s] = x; return true; } // las gemas y la esencia de clase se quedan con quien las lleva
-function mejorEquipo(h) { let n = 0; const { eq, gana } = planEquipo(h); if (gana > .01) for (const s in eq) if (eq[s] !== h.eq[s]) n += ponPieza(h, eq[s]); return n; } // equipa lo mejor de la bolsa; devuelve cuántas piezas cambió
+function ponPieza(h, x) { const i = G.inv.indexOf(x); if (i < 0 || TIERS[x.t] > h.lvl || !leCuadra(x, h)) return false; G.inv.splice(i, 1); const v = h.eq[x.s]; if (v) { pasaGemas(v, x); if (pasaEsencia(v, x)) { x.z = v.z; delete v.z; } G.inv.push(v); } h.eq[x.s] = x; return true; } // las gemas y la esencia de clase se quedan con quien las lleva
+function mejorEquipo(h) { const antes = { ...h.eq }; for (let v = 0; v < 6; v++) { const { eq, gana } = planEquipo(h); if (gana <= .01) break; for (const s in eq) if (eq[s] !== h.eq[s]) ponPieza(h, eq[s]); } return Object.keys(h.eq).filter(s => h.eq[s] !== antes[s]).length; } // equipa lo mejor de la bolsa, y vuelve a mirar hasta que no quede nada mejor: con otra ropa puesta puede salir a cuenta un conjunto que antes no. Devuelve cuántas piezas cambió
 const hayMejor = h => planEquipo(h).gana > .01, sobrantes = q => G.inv.filter(i => i.q <= q && !ensenaAlgo(i) && !sirveA(i).length); // sobrantes: lo que se puede vender de golpe sin perder nada que le mejore el equipo a alguien del grupo ni una esencia que aún no se sepa
 const reiniciaPuntos = h => { for (const k in h.base) h.base[k] = 0; h.pts = (h.lvl - 1) * 5; };
 const eligeSenda = (h, i, talentos) => { h.esp = i; h.ele = 1; if (talentos) h.tal = CLS[h.cls].esp[i].tal.slice(); };
@@ -124,7 +124,7 @@ function cumpleReto(id, f, hs) { const tot = hs.reduce((a, u) => a + u.hp, 0) / 
 function cobra(foes, { reto = false, dif = 0, hs = grupo(), junto = 0, prima = 0 } = {}) { // apunta el botín en la partida y cuenta qué ha pasado
   // prima: nivel de lo que paga la historia aparte, aunque el objetivo no fuera vencer a nadie
   // junto: combate en compañía, { n: héroes que han luchado entre todos, tope: niveles que puede subir de golpe cada uno }. Quien acompaña a gente de más nivel cobra según el suyo, y la victoria solo cuenta en regiones que ya puede pisar
-  const D = DIFICULTAD[dif], k = (reto ? RETO_PREMIO : 1) * (dif ? D.x : 1), res = {}, loot = [], techo = junto ? nivelMax() + 5 : MAXLV; let oro = 0, jef = null; G.wins++; const reb = hs.map(mascotaDe).filter(m => m && m.tr === 'rebusca').reduce((a, m) => Math.max(a, TRUCOS.rebusca.k[m.et]), 0) / 100, donde = Math.max(...foes.map(m => +m.mob.split('_')[0])), com = comidaEn(donde); // solo cuenta quien mejor rebusca
+  const D = DIFICULTAD[dif], k = (reto ? RETO_PREMIO : 1) * (dif ? D.x : 1), res = {}, loot = [], posada = [], techo = junto ? nivelMax() + 5 : MAXLV; let oro = 0, jef = null; G.wins++; const reb = hs.map(mascotaDe).filter(m => m && m.tr === 'rebusca').reduce((a, m) => Math.max(a, TRUCOS.rebusca.k[m.et]), 0) / 100, donde = Math.max(...foes.map(m => +m.mob.split('_')[0])), com = comidaEn(donde); // solo cuenta quien mejor rebusca
   for (const m of foes) {
     const r = +m.mob.split('_')[0], l = Math.min(m.lvl, techo), cuenta = !junto || regionAbierta(r); if (cuenta) G.kills[m.mob] = (G.kills[m.mob] || 0) + 1; oro += (6 + l * 1.6) * (m.boss ? 6 : 1) * k;
     const n = m.boss ? 2 + dif : (Math.random() < .75) + (Math.random() < .2) + (reb && Math.random() < reb ? 1 : 0) + (com.mat && Math.random() < com.mat ? 1 : 0); if (n) res[m.mob] = (res[m.mob] || 0) + n;
@@ -133,12 +133,13 @@ function cobra(foes, { reto = false, dif = 0, hs = grupo(), junto = 0, prima = 0
   { const p = (!junto || regionAbierta(donde)) && sueltaClase(Math.min(techo, Math.max(...foes.map(m => m.lvl))), hs, foes.some(m => m.boss), dif, k); if (p) loot.splice(jef && jef.it ? 1 : 0, 0, p); }
   if (prima) oro += (6 + prima * 1.6) * 3; oro = Math.round(oro * (1 + reb + (com.oro || 0) + ventaja('oro', hs))); G.gold += oro; if (ventaja('manos', hs)) { const m = foes[Math.random() * foes.length | 0].mob; res[m] = (res[m] || 0) + 1; } if (!junto || regionAbierta(donde)) for (const k of gemaCaida(donde, foes.some(m => m.boss), dif)) res[k] = (res[k] || 0) + 1; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i];
   const ch = Math.round(chatarraCaida(foes, k) * (1 + ventaja('chatarra', hs))); G.ch = (G.ch | 0) + ch; if (ventaja('ojo', hs)) for (const it of loot) if (it.q < 2 && Math.random() < .25) it.q++;
-  for (const it of loot) if (G.inv.length < MAX_BOLSA) G.inv.push(it); else G.gold += Math.round(itemPrice(it) / 4);
+  for (const k of junto ? [] : acopio(donde)) { res[k.k] = (res[k.k] || 0) + k.n; posada.push(k); }
+  for (const it of loot) conArma(it, hs); for (const it of loot) if (G.inv.length < MAX_BOLSA) G.inv.push(it); else G.gold += Math.round(itemPrice(it) / 4);
   const filas = hs.map(h => filaXp(h, Math.min((fightXp(foes, h.lvl, heroStats(h).sab) + (prima ? mobXp(prima) * 3 : 0)) * k * (1 + (com.xp || 0) + ventaja('xp', hs)) / (1 + REPARTO * ((junto ? junto.n : hs.length) - 1)), junto ? junto.tope * xpNeed(h.lvl) : Infinity)));
-  return { oro, res, ch, loot, filas, jef, mas: cobraMascotas(foes, hs, dif, junto, Math.random, com.nido || 0), com: gastaComida(donde), eli: junto ? null : gastaElixir(donde) };
+  return { oro, res, ch, loot, filas, jef, posada, mas: cobraMascotas(foes, hs, dif, junto, Math.random, com.nido || 0), com: gastaComida(donde), eli: junto ? null : gastaElixir(donde) };
 }
 const vendeObjeto = i => { const v = Math.round(itemPrice(G.inv.splice(i, 1)[0]) / 4); G.gold += v; return v; };
-function forja(t, s, e) { const c = recipe(t, s); G.gold -= c.gold; for (const [k, n] of c.res) G.res[k] -= n; const r = Math.random(), it = { t, s, e, q: r < .08 ? 3 : r < .35 ? 2 : 1 }; G.inv.push(it); suma('for'); return it; }
+function forja(t, s, e, w) { const c = recipe(t, s); G.gold -= c.gold; for (const [k, n] of c.res) G.res[k] -= n; const r = Math.random(), it = { t, s, e, q: r < .08 ? 3 : r < .35 ? 2 : 1, ...(w ? { w } : {}) }; conArma(it); G.inv.push(it); suma('for'); return it; }
 const puedeForjar = (t, s) => { const c = recipe(t, s); return G.gold >= c.gold && c.res.every(([k, n]) => (G.res[k] || 0) >= n); };
 
 // Mejorar una pieza: sube un grado de calidad a cambio de oro y de materiales de su conjunto; el último grado pide además un trofeo del jefe de la región
@@ -153,7 +154,7 @@ const GENERO = 5;
 function vitrina() {
   const k = G.wins / GENERO | 0; if (G.vit && G.vit.k === k) return G.vit.g.map((it, i) => ({ it, p: Math.round(itemPrice(it) * .9), ido: G.vit.c.includes(i) }));
   const h = lider(), top = TIERS.reduce((a, T, i) => T <= h.lvl ? i : a, 0), els = grupo().map(h => (sendaDe(h) || { el: CLS[h.cls].els[0] }).el), hay = Object.keys(SLOTS), r = Math.random;
-  G.vit = { k, c: [], g: Array.from({ length: 4 }, (_, i) => ({ t: Math.max(0, top - (r() < .25)), s: hay.splice(r() * hay.length | 0, 1)[0], e: r() < .72 ? els[r() * els.length | 0] : 'x', q: i === 3 ? 3 : r() < .6 ? 2 : 1 })) }; { const p = h.lvl >= 10 && r() < .4 && piezaClase(h.lvl - 2, [h]); if (p) G.vit.g[3] = p; } return vitrina(); // la legendaria es a veces una pieza de clase para quien va delante
+  G.vit = { k, c: [], g: Array.from({ length: 4 }, (_, i) => ({ t: Math.max(0, top - (r() < .25)), s: hay.splice(r() * hay.length | 0, 1)[0], e: r() < .72 ? els[r() * els.length | 0] : 'x', q: i === 3 ? 3 : r() < .6 ? 2 : 1 })) }; { const p = h.lvl >= 10 && r() < .4 && piezaClase(h.lvl - 2, [h]); if (p) G.vit.g[3] = p; } for (const it of G.vit.g) conArma(it); return vitrina(); // la legendaria es a veces una pieza de clase para quien va delante
 }
 function compraVitrina(i) { const a = vitrina()[i]; if (!a || a.ido || G.gold < a.p || G.inv.length >= MAX_BOLSA) return null; G.gold -= a.p; G.vit.c.push(i); G.inv.push(a.it); return a.it; }
 

@@ -20,17 +20,18 @@ const GEO = new Map();
 function geoDe(m, partes, tinta = {}, cod = () => 0, clave) {
   if (clave && GEO.has(clave)) return GEO.get(clave);
   if (m.hace) { const o = m.hace(tinta, cod); if (clave) { o.userData.comun = 1; GEO.set(clave, o); } return o; }
-  const P = partes.map(k => m.g[k]).filter(Boolean), nv = P.reduce((a, g) => a + g.v, 0), ni = P.reduce((a, g) => a + g.i, 0), sk = !!m.b;
+  const P = partes.map(k => m.g[k.split('>')[0]]).filter(Boolean), nv = P.reduce((a, g) => a + g.v, 0), ni = P.reduce((a, g) => a + g.i, 0), sk = !!m.b;
   const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint8Array(nv * 4), ix = new (nv > 65535 ? Uint32Array : Uint16Array)(ni), ji = sk && new Uint8Array(nv * 4), jw = sk && new Uint8Array(nv * 4), memo = new Map(); let v0 = 0, i0 = 0;
-  for (const k0 of partes) {
-    const g = m.g[k0]; if (!g) continue;
+  for (const kx of partes) { // «pieza>l»: la misma, vista en un espejo y llevada a la mano izquierda
+    const [k0, otra] = kx.split('>'), g = m.g[k0]; if (!g) continue;
     const B = m.buf, p = new Uint16Array(B, g.o[0], g.v * 3), n = new Int8Array(B, g.o[1], g.v * 3), c = new Uint8Array(B, g.o[2], g.v * 4), k = g.s / 65535, tela = /_Cape$/.test(k0);
     for (let i = 0; i < g.v; i++) {
       const v = v0 + i, q = i * 4; for (let z = 0; z < 3; z++) { pos[v * 3 + z] = g.l[z] + p[i * 3 + z] * k; nor[v * 4 + z] = n[i * 3 + z]; }
       if (tela) nor[v * 4 + 3] = 1; const cl = c[q], inf = m.c[cl] || [128], nom = inf[1] ?? cl, t = tinta[k0 + ':' + nom] || tinta[nom]; let r = [c[q + 1], c[q + 2], c[q + 3]];
       if (t) { let b = memo.get(t); if (!b) memo.set(t, b = rgbDe(t)); r = repinta(b, .3 * r[0] + .59 * r[1] + .11 * r[2], inf[0]); } col.set(r, v * 4); const q0 = cod(nom, k0); col[v * 4 + 3] = q0 < 0 ? GRANO.porColor(r, q0) : q0;
     }
-    ix.set(new Uint16Array(B, g.o[3], g.i).map(x => x + v0), i0); if (sk) { ji.set(new Uint8Array(B, g.o[4], g.v * 4), v0 * 4); jw.set(new Uint8Array(B, g.o[5], g.v * 4), v0 * 4); } v0 += g.v; i0 += g.i;
+    ix.set(new Uint16Array(B, g.o[3], g.i).map(x => x + v0), i0); if (sk) { ji.set(new Uint8Array(B, g.o[4], g.v * 4), v0 * 4); jw.set(new Uint8Array(B, g.o[5], g.v * 4), v0 * 4); } if (otra) { const j = m.j.findIndex(h => m.b[h][0] === 'handslot.' + otra); for (let i = v0; i < v0 + g.v; i++) { pos[i * 3] *= -1; nor[i * 4] *= -1; ji[i * 4] = j; jw[i * 4] = 255; jw[i * 4 + 1] = jw[i * 4 + 2] = jw[i * 4 + 3] = 0; } for (let i = i0; i < i0 + g.i; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } }
+    v0 += g.v; i0 += g.i;
   }
   const o = new THREE.BufferGeometry(), at = (k, a, n, z) => o.setAttribute(k, new THREE.BufferAttribute(a, n, z)); at('position', pos, 3); at('normal', nor, 4, true); at('aCol', col, 4, true); if (sk) { at('skinIndex', ji, 4); at('skinWeight', jw, 4, true); } o.setIndex(new THREE.BufferAttribute(ix, 1));
   if (clave) { o.userData.comun = 1; GEO.set(clave, o); } return o; // comun: la usan varios, así que nadie la suelta al irse
@@ -173,7 +174,7 @@ class Actor { // look: {m modelo, p piezas, t tinta, k códigos, h alto, y vuelo
     for (const [o, m] of this.fijos) { o.matrix.copy(o.parent.matrixWorld).invert().multiply(m); o.matrix.decompose(o.position, o.quaternion, o.scale); }
   }
   proporcion() { for (const [b, x, y, z] of this.hs) b.scale.set(x, y, z); }
-  nombre(n) { const a = this.look.alt && this.look.alt[n]; if (a && this.cl[a]) return a; if (this.cl[n]) return n; const s = { run: 'walk', walk: 'idle', cast: 'attack', attack: 'cast', combat: 'idle', punch: 'attack' }[n]; return s ? this.nombre(s) : null; }
+  nombre(n) { const a = !this.vaina && this.look.alt && this.look.alt[n]; if (a && this.cl[a]) return a; if (this.cl[n]) return n; const s = { run: 'walk', walk: 'idle', cast: 'attack', attack: 'cast', combat: 'idle', punch: 'attack' }[n]; return s ? this.nombre(s) : null; }
   // Cambio de una animación a otra sin cortes: las que estén sonando se van desde el peso que tengan y la nueva entra desde el suyo, así que cambiar a mitad de un cambio tampoco da un salto. Las dos ajustan el paso mientras se cruzan
   cruza(a, f, v = 1, t = 0) {
     const de = this.sue, w = this.vivas.has(a) ? a.getEffectiveWeight() : 0; for (const o of this.vivas) if (o !== a) { o.weight = o.getEffectiveWeight(); o.stopFading(); if (o !== de) o.fadeOut(f || .01); }

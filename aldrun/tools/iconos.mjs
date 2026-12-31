@@ -2,7 +2,7 @@
 // uso: node tools/iconos.mjs [clase|comun|objetos|oficios|leyenda ...]   sin argumentos, todas. Escribe img/*.webp e img/indice.js
 import fs from 'fs'; import path from 'path'; import vm from 'vm'; import { createRequire } from 'module'; import sharp from 'sharp';
 const RAIZ = path.join(import.meta.dirname, '..'), pide = createRequire(import.meta.url), J = pide('@iconify-json/game-icons/icons.json');
-const X = pide('../tests/carga.js')(), I = vm.runInNewContext(fs.readFileSync(RAIZ + '/iconos.js', 'utf8') + ';({OBJETOS,RECURSOS,INTERFAZ,FILA_TAL,PAL_ROL,paletaDe})', { EST: X.EST });
+const X = pide('../tests/carga.js')(), I = vm.runInNewContext(fs.readFileSync(RAIZ + '/iconos.js', 'utf8') + ';({OBJETOS,FIGURA_ARMA,RECURSOS,INTERFAZ,FILA_TAL,PAL_ROL,paletaDe})', { EST: X.EST });
 
 // ---- Paletas: fondo [centro, borde], figura [sombra, medio, claro, brillo], halo ----
 const PAL = {
@@ -66,6 +66,7 @@ for (const c of X.CLASSES) {
 }
 { const o = L.comun = {}; for (const k in I.INTERFAZ) mete(o, ...I.INTERFAZ[k]); for (const k in X.ROL) mete(o, X.ROL[k].ico, X.ROL[k].c); for (const k in X.EST) mete(o, X.EST[k].ico, X.EST[k].c); for (const k in X.TRUCOS) mete(o, X.TRUCOS[k].ico, X.TRUCOS[k].c); for (const m of Object.values(X.MASCOTAS)) for (const k of m.tr) { const g = X.GRANDES[k](1, m.el); mete(o, g.ico, I.paletaDe(g, m.el)); } for (const k in X.OFICIOS) mete(o, ...X.OFICIOS[k].ico); for (const k in X.REAC) mete(o, ...X.REAC[k].ico); for (const k in X.REMATES) for (const q of Object.values(X.REMATES[k])) mete(o, q[2], q[3][1]); for (const s in X.PODERES) for (const q of X.PODERES[s]) mete(o, q[1], X.QUAL[X.UNICO].c); for (const T of X.TESOROS) for (const q of [T.cuatro, ...Object.values(T.p).map(p => p[1])]) mete(o, q.ico, X.QUAL[X.ANCESTRAL].c); }
 { const o = L.objetos = {}; for (const s in I.OBJETOS) for (const n of new Set(I.OBJETOS[s])) for (const p of ['t', 'f', 'a', 'v', 'ace']) mete(o, n, p); for (const r of I.RECURSOS) for (const q of r) mete(o, ...q); }
+{ const o = L.armas = {}; for (const w in I.FIGURA_ARMA) for (const n of new Set(I.FIGURA_ARMA[w])) for (const p of ['t', 'f', 'a', 'v', 'ace']) mete(o, n, p); }
 { const o = L.oficios = {}; for (const i in X.MAT) for (const q of X.MAT[i]) mete(o, q[1], q[2]); for (const i in X.PLATOS) for (const q of X.MAT.h) mete(o, X.PLATOS[i].ico, q[2]); for (const i in X.ELIXIRES) mete(o, X.ELIXIRES[i].ico, X.ELIXIRES[i].el); for (const i in X.GEMAS) mete(o, X.GEMAS[i].ico, X.GEMAS[i].c); }
 
 { const o = L.leyenda = {}; mete(o, 'nails', 'ace'); mete(o, 'upgrade', 'luz'); mete(o, 'laurels', 'luz'); for (const f of Object.values(X.FAMILIAS)) mete(o, f.ico, f.pal); for (const a of Object.values(X.ATRIBUTOS)) mete(o, a.ico, X.FAMILIAS[a.f].pal); for (const a of X.ARBOLES) { mete(o, a.ico, a.pal); for (const [, i] of [...a.nodos, ...a.mae]) mete(o, i, a.pal); } } // rangos de equipo y Paragón
@@ -73,7 +74,7 @@ for (const c of X.CLASSES) {
 const pedidas = process.argv.slice(2), fIdx = RAIZ + '/img/indice.js', previo = {}; try { vm.runInNewContext(fs.readFileSync(fIdx, 'utf8'), { LAMINAS: previo }); } catch { }
 for (const g in L) {
   const ks = Object.keys(L[g]); if (!ks.length || pedidas.length && !pedidas.includes(g)) { if (previo[g]) L[g] = previo[g]; else delete L[g]; continue; }
-  const w = /^(comun|objetos|oficios|leyenda)$/.test(g) ? 96 : 128, c = Math.ceil(Math.sqrt(ks.length)), f = Math.ceil(ks.length / c), t0 = Date.now(), capas = [];
+  const w = /^(comun|objetos|armas|oficios|leyenda)$/.test(g) ? 96 : 128, c = Math.ceil(Math.sqrt(ks.length)), f = Math.ceil(ks.length / c), t0 = Date.now(), capas = [];
   for (const [i, k] of ks.entries()) { const [ico, pal] = k.split('|'); capas.push({ input: await sharp(await pinta(ico, pal), { raw: { width: S, height: S, channels: 3 } }).resize(w, w, { kernel: 'lanczos3' }).sharpen({ sigma: .6 }).png().toBuffer(), left: i % c * w, top: (i / c | 0) * w }); }
   const n = `img/${g}.webp`; await sharp({ create: { width: c * w, height: f * w, channels: 3, background: '#101820' } }).composite(capas).webp({ quality: 84, effort: 5 }).toFile(path.join(RAIZ, n));
   L[g] = { f: n, w, c, n: ks.length, i: Object.fromEntries(ks.map((k, i) => [k, i])) }; console.log(n, ks.length, 'iconos', (fs.statSync(path.join(RAIZ, n)).size / 1024 | 0) + ' KB', Date.now() - t0 + ' ms');

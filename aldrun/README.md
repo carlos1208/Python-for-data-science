@@ -11,7 +11,8 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Ventajas entre elementos**: agua vence a fuego, fuego a tierra, tierra a aire y aire a agua. Un golpe al elemento que vences hace un 25 % más de daño, y al que te vence, un 20 % menos. Cuenta el elemento del monstruo o el de la senda del héroe. Quien lucha en solitario sufre solo la mitad de cada desventaja.
 - **Historia en diez capítulos**, uno por región: personajes con los que hablar, respuestas que se recuerdan, pistas que buscar, combates con objetivo y un final que depende de lo que se elija. Cada jefe tiene su porqué.
 - **20 mascotas** que nacen de huevos, crecen, siguen a su dueño por el mapa y pelean a su lado, con un gran truco que se lanza a mano y cuatro pelajes cada una.
-- **9 oficios**: cuatro recogen materiales por el mapa (minería, tala, herboristería y arqueología), tres fabrican equipo (herrería, joyería y sastrería) y dos preparan lo que se come y se bebe (cocina y alquimia). Los vecinos hacen pedidos.
+- **9 oficios**: cuatro recogen materiales por el mapa (minería, tala, herboristería y arqueología), tres fabrican equipo (herrería, joyería y sastrería) y dos preparan lo que se come y se bebe (cocina y alquimia). Cada héroe elige dos, según su clase y la sinergia entre ellos. Los vecinos hacen pedidos.
+- **15 tipos de arma**: cada clase lleva los suyos, dos o tres, con su figura, su golpe y su don. Un Piromante usa bastón o varita; un Baluarte, espada y escudo, dos espadas o un mandoble.
 - **Gemas**: nueve clases que se tallan, se engarzan en el equipo y se suben hasta el nivel 10 con los oficios. Juntar varias de la misma clase despierta un don.
 - **Poderes a medida**: de todos los que sabe un héroe se eligen los ocho que lleva a la pelea y su orden, se suben de nivel con puntos y se programa qué hace en automático.
 - **160 objetos únicos**, con nombre y poder propios, que solo salen de los talleres.
@@ -152,7 +153,16 @@ Con el vínculo a medias, el botón abre su ficha. Sus golpes, curas y escudos s
 
 ## Oficios
 
-Se abren con **Oficios** en el menú (tecla `F`). En cada mapa hay cinco yacimientos (tres en la entrada de la mazmorra): vetas, troncos, plantas y una excavación propios de la región. Se tocan, el grupo va hasta allí y los recoge: de cada uno salen entre 6 y 12 materiales, y a veces 3 piedras en bruto. Vuelven a brotar a las cuatro victorias. Cada oficio sube hasta el nivel 50.
+Se abren con **Oficios** en el menú (tecla `F`). Cada héroe puede tener dos de los ocho, y cocinar sabe cualquiera. Los primeros son gratis; cambiar uno cuesta coronas, y lo aprendido se conserva por si se vuelve a él.
+
+- **Los que van con la clase**: cuatro por clase, señalados con una estrella. Se aprenden un 25 % más deprisa. La ventana propone las tres mejores parejas para cada héroe y, de un toque, un reparto para todo el grupo que procura no repetir.
+- **Lo que dan**: cada oficio le suma algo en combate a quien lo practica (vitalidad, potencia, curas, ritmo, daño fijo, crítico, resistencia o escudos), y crece con su nivel.
+- **Sinergia**: quien recoge y fabrica gasta un 25 % menos de su material en su taller (arqueología con alquimia alarga los elixires); con dos oficios de campo recoge un 25 % más, y con dos de taller le salen más obras maestras.
+- **Solo se ve lo que se sabe**: en cada mapa hay cinco yacimientos (tres en la entrada de la mazmorra), vetas, troncos, plantas y una excavación propios de la región, pero solo aparecen los de los oficios de quienes van en el grupo.
+- **Con su herramienta**: se tocan, el grupo va hasta allí y quien sabe guarda el arma, saca el pico, el hacha, la hoz o la pala, trabaja y vuelve a empuñarla. La herramienta mejora de piedra a cristal cada diez niveles del oficio. De cada uno salen entre 6 y 12 materiales, y a veces 3 piedras en bruto. Vuelven a brotar a las cuatro victorias.
+- **Desde la posada**: los héroes que no van en el grupo trabajan en los talleres igual, y cada cuatro victorias mandan un puñado de lo que saben recoger.
+
+Cada oficio sube hasta el nivel 50.
 
 - **Talleres**: la herrería hace armas y cascos; la joyería, amuletos, anillos y reliquias; la sastrería, capas, cinturones y botas. Se elige la calidad, desde raro hasta único.
 - **Objetos únicos**: uno por hueco en cada conjunto, desde el de nivel 10. Tienen un 10 % más de características que uno legendario y un poder que no da ninguna otra cosa. No salen de la tienda, la forja ni el botín. Piden vestigios de arqueología y dos niveles de oficio por cada conjunto: con el oficio al 40 se hacen los de nivel 200. Se pueden vender a otras personas en el mercado.
@@ -163,7 +173,30 @@ Se abren con **Oficios** en el menú (tecla `F`). En cada mapa hay cinco yacimie
 
 Las partidas en las que ya se había aprendido artesanía conservan ese nivel en los tres talleres.
 
-`oficios.js` son las reglas, sin pantalla; `obras.js`, los objetos únicos y sus poderes; `cosecha.js`, los yacimientos en el mapa; y `taller.js`, la ventana.
+`oficios.js` son las reglas, sin pantalla; `gremios.js`, quién practica cada uno, los consejos y la sinergia; `obras.js`, los objetos únicos y sus poderes; `cosecha.js`, los yacimientos en el mapa; y `vocacion.js` y `taller.js`, la ventana.
+
+## Armas
+
+Cada pieza de arma tiene una forma, y cada clase lleva solo las suyas:
+
+| Clase | Armas |
+| --- | --- |
+| Baluarte | Espada y escudo, espadas gemelas, mandoble |
+| Sanguino | Hacha a dos manos, hachas gemelas, hacha y rodela |
+| Domador | Hacha y rodela, hachas gemelas, bastón |
+| Saeta | Ballesta pesada, ballestas de mano, arco |
+| Filo | Dagas gemelas, estoque y daga, ballestas de mano |
+| Piromante | Bastón, varita y libro |
+| Savia | Varita y libro, bastón |
+| Cronista | Varita y libro, bastón |
+| Tahúr | Baraja, estoque y daga, ballestas de mano |
+| Rúnico | Bastón, maza y escudo |
+
+La forma cambia tres cosas: el don que da siempre (en tantos por ciento, así que vale lo mismo a cualquier nivel), el Golpe de arma con su alcance y la figura del héroe, con lo que lleva en cada mano y cómo ataca. Unas rinden más para quien aguanta, otras para quien pega o cura, y se tiene en cuenta al decir a quién le sirve una pieza.
+
+La tienda y la forja ofrecen las del héroe elegido, y los talleres, las de todo el grupo. En **Forja → Tipo de arma** se refunde la que se lleva por otra forma, sin perder calidad, gemas, rango ni esencia. Las únicas y las de jefe se adaptan a quien las empuña: su forma se elige gratis.
+
+`armas.js` son las reglas y `manos.js`, las figuras, la funda y las herramientas.
 
 ## Gemas
 
@@ -302,7 +335,8 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 | `gemas.js`, `engaste.js` | Gemas: reglas, y ventana para tallarlas, subirlas y engarzarlas |
 | `esencias.js`, `uniforme.js` | Piezas de clase: las esencias y conjuntos de cada una con sus reglas, y ventana para extraerlas e imprimirlas |
 | `rangos.js`, `paragon.js`, `leyenda.js` | Rangos de equipo, atributos, chatarra y los cuatro árboles de Paragón: reglas, y sus dos ventanas |
-| `oficios.js`, `cosecha.js`, `taller.js` | Oficios: reglas, yacimientos del mapa y ventana |
+| `oficios.js`, `gremios.js`, `cosecha.js`, `taller.js`, `vocacion.js` | Oficios: reglas, los dos de cada héroe, yacimientos del mapa, ventana y portada donde se eligen |
+| `armas.js`, `manos.js` | Tipos de arma de cada clase: reglas, y figuras en la mano, enfundadas y herramientas de oficio |
 | `mercado.js`, `feria.js` | Mercado entre jugadores: reglas, y ventana con los datos compartidos |
 | `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
 | `testigo.js` | La marca que se deja antes de lo más pesado, para saber al abrir si la vez anterior el móvil cerró el juego |
@@ -348,6 +382,9 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/uniforme.js [movil|pc|tumbado] [carpeta de capturas]`: las piezas de clase tocándolas de verdad: la primera que cae, la bolsa, el libro, extraer, imprimir y completar un conjunto. Necesita Playwright.
 - `node tests/rangos.js`: rangos, atributos, uniones, chatarra y Paragón: lo que cuestan, lo que dan, el guardado, las cartas y que cada maestría haga algo en combate.
 - `node tests/leyenda.js [movil|pc|tumbado] [carpeta de capturas]`: las ventanas de rangos y Paragón tocándolas de verdad: la chatarra al ganar, desguazar, subir, cambiar atributos, repartir y despertar otro árbol. Necesita Playwright.
+- `node tests/gremios.js`: elegir y cambiar de oficio, sinergias, consejos, lo que dan en combate, lo que se ve en el mapa, la posada y el guardado.
+- `node tests/armas.js`: las formas de cada clase, sus dones y golpes, de dónde salen, refundir, y las partidas y cartas de antes.
+- `node tests/vocacion.js [movil|pc|tumbado] [carpeta de capturas]`: elegir oficios y tipos de arma tocando la pantalla, y recoger en el mapa con la herramienta de cada uno. Necesita Playwright.
 - `node tests/taller.js [movil|pc|tumbado] [regiones: 0,4,8] [carpeta de capturas]`: los oficios tocándolos de verdad: recoger, fabricar, estrenar una pieza única, cocinar, comer, destilar, beber, entregar y trabajar con las gemas. Necesita Playwright.
 - `node tests/mercado.js [mercados] [semilla]`: el mercado entre jugadores con una red que falla, retrasa y corta, y juegos que se cierran a medias. No puede perderse ni duplicarse nada.
 - `node tests/feria.js [venta|invitado|corte|solo|todo] [carpeta de capturas]`: el mercado entre varias personas, cada una en su navegador, con los datos compartidos y los permisos simulados. Necesita Playwright.
