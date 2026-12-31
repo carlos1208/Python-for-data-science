@@ -128,6 +128,12 @@ let matTrazoCampo_ = null; const matTrazoCampo = () => matTrazoCampo_ ||= new TH
   #include <colorspace_fragment>
   #include <fog_fragment>
   }` });
+// Suelta un material sin tirar su sombreador: si se va el último que lo usaba, three lo borra y el siguiente retrato lo compila otra vez, que es lo más lento de abrir un mapa. Son una veintena, y se quedan
+const GUARDADOS = new WeakMap();
+function sueltaMat(m) {
+  const ren = typeof M3 === 'object' && M3.ren, l = ren && ren.info.programs; if (!l) return m.dispose(); for (const p of l) if (!p.fijo) { p.fijo = 1; p.usedTimes++; }
+  if (m.isShaderMaterial && !GUARDADOS.has(ren) && ren.properties.has(m)) return void GUARDADOS.set(ren, m); m.dispose(); // los que llevan código propio se reconocen por el texto, y para eso ha de quedar uno vivo
+}
 function trazaPieza(m) { const t = new THREE.Mesh(rasgo(m.geometry), matTrazo(m.material.userData.u)); t.userData.trazo = 1; m.add(t); return t; }
 
 // ---- Personaje animado ----
@@ -183,5 +189,5 @@ class Actor { // look: {m modelo, p piezas, t tinta, k códigos, h alto, y vuelo
     if (this.tick) this.tick(dt, this.reloj);
   }
   libera() { // suelta también lo que se le hizo a medida (auras, adornos, chispas): si se queda en la gráfica, al cabo de muchos mapas el móvil la corta
-    this.g.removeFromParent(); this.g.traverse(m => { if (m === this.mesh || m === this.traz || !m.geometry) return; if (m.userData.trazo) return m.material.dispose(); if (!m.geometry.userData.comun) m.geometry.dispose(); if (m.userData.suya) m.material.dispose(); }); this.mat.dispose(); if (this.traz) this.traz.material.dispose(); this.mesh.skeleton.dispose(); this.mx.stopAllAction(); if (this.alLiberar) this.alLiberar(); }
+    this.g.removeFromParent(); this.g.traverse(m => { if (m === this.mesh || m === this.traz || !m.geometry) return; if (m.userData.trazo) return sueltaMat(m.material); if (!m.geometry.userData.comun) m.geometry.dispose(); if (m.userData.suya) m.material.dispose(); }); sueltaMat(this.mat); if (this.traz) sueltaMat(this.traz.material); this.mesh.skeleton.dispose(); this.mx.stopAllAction(); if (this.alLiberar) this.alLiberar(); }
 }

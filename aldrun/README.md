@@ -76,6 +76,8 @@ El aspecto viaja en diez letras, once con estela (`aspectoDe`, en `partida.js`) 
 - **Caras y peinados** (`rostro.js`): ojos, cejas, rasgos y pelo de cada clase, hechos con código y cosidos a la cabeza. El peinado se recoge solo bajo un casco o una capucha.
 - **Trazo de tinta y luz en tres tonos** (`modelos.js`): cada figura, árbol, roca o casa lleva un contorno oscuro de su mismo color. El grosor se cambia en `TRAZO.g`; con 0 no se dibuja.
 - **Solo lo que se ve** (`mundo3d.js`, «Criba»): el decorado y las figuras que caen fuera de la pantalla no se mandan a la gráfica, y eso compensa lo que cuesta el trazo.
+- **Los sombreadores no se tiran** (`sueltaMat`, en `modelos.js`): al soltar una figura se guarda su sombreador ya compilado. Antes se volvía a compilar con cada retrato, y era lo más lento de abrir un mapa.
+- **El grupo en el mapa** (`viaje.js`): al pararse, los compañeros se abren a los lados de quien guía, la mascota se queda a su derecha y los monstruos que hayan quedado encima se apartan.
 
 ## Efectos de los poderes
 
