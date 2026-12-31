@@ -43,6 +43,8 @@ const LOGROS = Object.entries({
   e_leg: ['equipo', 'De cuento', 'Lleva {g} {pieza legendaria|piezas legendarias a la vez}', [1, 4, 8], () => Math.max(...G.heroes.map(h => Object.values(h.eq).filter(i => i && i.q >= 3).length)), 'De cuento'],
   e_con: ['equipo', 'A juego', 'Lleva las 8 piezas del mismo conjunto', [1], () => G.heroes.some(h => { const t = new Set(Object.keys(SLOTS).map(s => h.eq[s] ? h.eq[s].t : -1)); return t.size === 1 && !t.has(-1); }) ? 1 : 0],
   e_asp: ['equipo', 'Fondo de armario', 'Consigue {g} prendas para el vestidor', [16, 64, 160], () => G.asp.reduce((a, v) => a + p1s(v), 0), 'Percha de Aldrún'],
+  e_ese: ['equipo', 'Lo llevas en la esencia', 'Aprende {g} {esencia|esencias} de clase', [1, 15, 60, 160], () => CLASSES.reduce((a, _, i) => a + cuantasEse(i), 0), 'Archivo de esencias'],
+  e_cla: ['equipo', 'Con uniforme', 'Lleva las 4 piezas de un conjunto de clase', [1], () => G.heroes.some(h => (conjuntoClase(h) || {}).k > 3) ? 1 : 0, 'Con uniforme'],
   g_niv: ['grupo', 'Cuesta arriba', 'Llega al nivel {g} con un héroe', [10, 50, 100, 200], () => Math.max(...G.heroes.map(h => h.lvl)), 'Cumbre de Aldrún'],
   g_tre: ['grupo', 'Los tres a una', 'Ten 3 héroes de nivel {g} o más', [20, 100, 200], () => [...G.heroes].sort((a, b) => b.lvl - a.lvl).map(h => h.lvl)[2] || 0],
   g_cla: ['grupo', 'De todos los oficios', 'Reúne héroes de {g} clases distintas', [3, 6, 10], () => new Set(G.heroes.map(h => h.cls)).size, 'De todos los oficios'],

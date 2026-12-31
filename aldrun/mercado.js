@@ -4,11 +4,11 @@
 // Lo guardado en la partida (G.merc) manda sobre lo compartido, y siempre se guarda antes de escribir fuera: si el juego se cierra a medias, al volver se termina o se devuelve
 const MERC = { puestos: 8, compras: 60, min: .25, max: 5, lote: 99, plazo: 60e3, olvido: 120e3 };
 const mercNuevo = () => ({ s: 0, r: 0, w: 0, nv: 0, o: [], b: [], v: [], c: null, ks: [] }); // s: última oferta; r: última versión compartida; w: victorias ya miradas por los mercaderes; nv: ventas sin ver; v: últimas ventas; c: lo comprado a los mercaderes de paso; ks: con qué claves ha escrito esta partida, para distinguir lo suyo de lo que escriba la misma cuenta en otro sitio
-const esPieza = c => c.t !== undefined, soloGenero = c => esPieza(c) ? { t: c.t, s: c.s, e: c.e, q: c.q } : { k: c.k, n: c.n }, valeGenero = c => esPieza(c) ? Math.round(itemPrice(c) * .5) : valeMat(c.k) * c.n, topesPrecio = c => { const v = valeGenero(c); return [Math.max(1, Math.ceil(v * MERC.min)), Math.max(2, Math.floor(v * MERC.max))]; };
-const claveGenero = c => esPieza(c) ? [c.t, c.s, c.e, c.q].join() : c.k + ',' + c.n, okPuntero = (v, i) => esTexto(v, 64, ID_ARENA) && esEntero(i, 1, 1e9);
+const esPieza = c => c.t !== undefined, soloGenero = c => esPieza(c) ? { t: c.t, s: c.s, e: c.e, q: c.q, ...(c.z ? { z: c.z } : {}) } : { k: c.k, n: c.n }, valeGenero = c => esPieza(c) ? Math.round(itemPrice(c) * .5) : valeMat(c.k) * c.n, topesPrecio = c => { const v = valeGenero(c); return [Math.max(1, Math.ceil(v * MERC.min)), Math.max(2, Math.floor(v * MERC.max))]; };
+const claveGenero = c => esPieza(c) ? [c.t, c.s, c.e, c.q, ...(c.z ? [c.z] : [])].join() : c.k + ',' + c.n, okPuntero = (v, i) => esTexto(v, 64, ID_ARENA) && esEntero(i, 1, 1e9);
 function okGenero(o) { // de fuera puede venir cualquier cosa
   if (!o || typeof o !== 'object') return null; if (typeof o.k === 'string') return ES_MAT.test(o.k) && esEntero(o.n, 1, MERC.lote) ? { k: o.k, n: o.n } : null;
-  return esEntero(o.t, 0, TIERS.length - 1) && typeof o.s === 'string' && Object.hasOwn(SLOTS, o.s) && typeof o.e === 'string' && (o.e === 'x' || Object.hasOwn(ELS, o.e)) && esEntero(o.q, 0, o.t ? 4 : 3) ? { t: o.t, s: o.s, e: o.e, q: o.q } : null;
+  return esEntero(o.t, 0, TIERS.length - 1) && typeof o.s === 'string' && Object.hasOwn(SLOTS, o.s) && typeof o.e === 'string' && (o.e === 'x' || Object.hasOwn(ELS, o.e)) && esEntero(o.q, 0, o.t ? 4 : 3) ? conEsencia({ t: o.t, s: o.s, e: o.e, q: o.q }, o.z) : null;
 }
 function okOferta(o) { const c = okGenero(o); if (!c || !esEntero(o.i, 1, 1e9)) return null; const [a, b] = topesPrecio(c); return esEntero(o.p, a, b) ? { i: o.i, ...c, p: o.p, x: o.x ? 1 : 0 } : null; }
 function leePuesto(id, d) { // lo que comparte una persona, o null si no se entiende

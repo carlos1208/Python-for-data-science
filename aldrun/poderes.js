@@ -30,9 +30,10 @@ const CATALOGO_HZ = new Map(), catalogoHz = h => { const c = CLS[h.cls], e = sen
 const subeA = (h, cod) => { const s = catalogoHz(h)[cod]; return s ? subidasHz(s) : []; }, topeHz = (h, cod) => 1 + subeA(h, cod).length, cuestaHz = (h, cod, n) => subeA(h, cod).slice(0, n - 1).reduce((a, q) => a + q.c, 0);
 const gastadoHz = (h, n) => Object.keys(n).reduce((a, c) => a + cuestaHz(h, c, n[c]), 0);
 const leeNiveles = t => Object.fromEntries(!t || t === '-' ? [] : t.match(/../g).map(q => [q[0], +q[1]])), escribeNiveles = n => Object.keys(n).filter(k => n[k] > 1).sort().map(k => k + n[k]).join('') || '-';
+const fnFuerte = (f, k) => ({ f: (F, u, w, c) => { const t = F.toca, v = t && t.v; if (t) t.v = ((1 + v / 100) * k - 1) * 100; try { return f.f(F, u, w, c); } finally { if (t) t.v = v; } }, ...(f.val ? { val: typeof f.val === 'function' ? (...a) => f.val(...a) * k : f.val * k } : {}) }); // los efectos a medida pasan por lo que da el ritmo: se suma ahí
 function masFuerza(f, k) { // el mismo efecto, k veces más fuerte
   const o = { ...f }; for (const q of ['p', 'pv', 'rec', 'recv']) if (o[q]) o[q] *= k; if (f.k === 'est' && !f.p && conFuerza(f)) o.p = EST[f.id].p * k; if (f.k === 'sum') o.m = k; if (f.k === 'zone') o.fx = f.fx.map(q => masFuerza(q, k));
-  if (f.k === 'fn' && conFuerza(f)) { o.f = (F, u, w, c) => { const t = F.toca, v = t && t.v; if (t) t.v = ((1 + v / 100) * k - 1) * 100; try { return f.f(F, u, w, c); } finally { if (t) t.v = v; } }; if (f.val) o.val = typeof f.val === 'function' ? (...a) => f.val(...a) * k : f.val * k; } return o; // los efectos a medida pasan por lo que da el ritmo: se suma ahí
+  return f.k === 'fn' && conFuerza(f) ? { ...o, ...fnFuerte(f, k) } : o;
 }
 function subidoHz(h, s, n) { // el poder s tal como queda a nivel n
   const de = subeA(h, s.cod), l = de.slice(0, n - 1), pasa = de.length && de[0].k ? Math.max(0, n - 1 - de.length) : 0; if (!l.length) return s; const k = 1 + SUBE_HZ * (l.filter(q => q.k).length + pasa); let o = { ...s, niv: l.length + 1 + pasa, // con los niveles que dan las piezas de los jefes se puede pasar del tope: cada uno, más fuerza
@@ -73,10 +74,11 @@ const TRAMOS_HZ = [50, 80, 110, 150, 200], RINDE = {
   custodio: ['feo1842p305', 'pefo1824i36059', '2pfe81agi4063j59', '4pbe7hfg82a1ik30j596', 'mdpnef8l472bah1i3k05g96cj'],
   escriba: ['e18f420p35', 'e18p0f4296i35', '180epga2496f35ij', 'ef418b7pga209h635ikj', 'e1dbl8f47a0mg293n6hpickj5'],
 };
+const BONO_ESE = 5; // cuántos puestos adelanta en la barra un poder al que potencia una pieza de clase
 const rindeDe = h => { const e = sendaDe(h), r = e && RINDE[e.id] && RINDE[e.id][TRAMOS_HZ.findIndex(v => h.lvl <= v)]; return s => { const i = r ? r.indexOf(s.cod) : -1; return i < 0 ? 40 - (s.arma ? 0 : s.lv / 10) : i; }; };
 const gastaHz = s => !!(s.gasta || s.todo);
 function recomiendaBarra(h, l) { // y siempre alguno que gaste el recurso, si lo tiene: una barra llena que no sirve para nada es media clase perdida
-  if (l.length <= BARRA) return l; const v = rindeDe(h), o = [...l].sort((a, b) => v(a) - v(b)), q = o.slice(0, BARRA), g = !q.some(gastaHz) && o.find(gastaHz); if (g) q[BARRA - 1] = g; return l.filter(s => q.includes(s));
+  if (l.length <= BARRA) return l; const r = rindeDe(h), v = s => r(s) - (s.ese ? BONO_ESE : 0), o = [...l].sort((a, b) => v(a) - v(b)), q = o.slice(0, BARRA), g = !q.some(gastaHz) && o.find(gastaHz); if (g) q[BARRA - 1] = g; return l.filter(s => q.includes(s));
 }
 function barraDe(h, l = heroSpells(h)) { const b = hzDe(h).b, q = b ? [...b].map(c => l.find(s => s.cod === c)).filter(Boolean) : []; return q.length ? q : recomiendaBarra(h, l); }
 function recomiendaNiveles(h, q, de = {}) { // reparte los puntos entre los poderes de la barra: más a los que más rinden, sin olvidar a los demás
@@ -99,7 +101,7 @@ function ajustaHz(h, l0) { // al jugar con otro nivel (duelos y mazmorras en com
 // En la carta solo van los niveles de lo que lleva en la barra: lo demás no se usa en ese combate, y en la sala no sobra sitio
 const cartaHz = h => { const q = hzDe(h); let n = ''; if (q.n) { const l = nivelesDe(h); n = escribeNiveles(Object.fromEntries(barraDe(h).map(s => [s.cod, l[s.cod] || 1]))); } const s = [q.b || '', n, q.r && q.r[0] < 4 ? q.r : ''].join('.'); return s === '..' ? '' : s; }, leeCartaHz = (s, esp) => { const [b, n, r] = s.split('.'); return okHz({ [esp | 0]: { b, n, r } }); };
 
-const REGLAS_HZ = () => [BARRA, PUNTO_CADA, SUBE_HZ, TRAMOS_HZ, RINDE, EXTRAS_HZ, subidasHz, subidoHz, masFuerza, recomiendaBarra, barraDe, recomiendaNiveles, recortaNiveles, barraHz, ajustaHz, CUANDO, rutinaDe, pasoHz, siguienteHz, nivelesExtra]; // para la huella de las reglas de la arena
+const REGLAS_HZ = () => [BARRA, PUNTO_CADA, SUBE_HZ, TRAMOS_HZ, RINDE, EXTRAS_HZ, subidasHz, subidoHz, masFuerza, fnFuerte, BONO_ESE, recomiendaBarra, rindeDe, barraDe, recomiendaNiveles, recortaNiveles, barraHz, ajustaHz, CUANDO, rutinaDe, pasoHz, siguienteHz, nivelesExtra]; // para la huella de las reglas de la arena
 
 // ---- El automático, con la secuencia del jugador ----
 // Modo: 1, al acabar la lista vuelve a empezar en vez de seguir por su cuenta; 2, cada turno sigue por donde iba en vez de empezar por el primero; 4, guardada pero sin usar
