@@ -21,7 +21,8 @@ const HECHURA = (() => {
   function malla(o, W) { // lleva cada vértice, con sus huesos, del cuerpo de base al nuevo
     const A = o.attributes, n = A.position.count, p = new Float32Array(n * 3), nn = new Int8Array(n * 4), P = A.position.array, Q = A.normal.array, J = A.skinIndex.array, K = A.skinWeight.array, E = W.map(m => m.elements), I = W.map(m => new THREE.Matrix3().getNormalMatrix(m).elements);
     for (let i = 0; i < n; i++) {
-      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = Q[i * 4], b = Q[i * 4 + 1], c = Q[i * 4 + 2]; let X = 0, Y = 0, Z = 0, S = 0, U = 0, D = 0, F = 0;
+      let x = P[i * 3], z = P[i * 3 + 2]; const y = P[i * 3 + 1]; if (J[i * 4] === 11 && K[i * 4] > 200 && y < 1.68) { const q = Math.max(0, (1.68 - y) / .44), f = 1 - .3 * q * q; x *= f; z *= 1 - .1 * q * q; } // la barbilla se afina
+      const a = Q[i * 4], b = Q[i * 4 + 1], c = Q[i * 4 + 2]; let X = 0, Y = 0, Z = 0, S = 0, U = 0, D = 0, F = 0;
       for (let q = 0; q < 4; q++) { const w = K[i * 4 + q]; if (!w) continue; const e = E[J[i * 4 + q]], g = I[J[i * 4 + q]]; S += w; X += w * (e[0] * x + e[4] * y + e[8] * z + e[12]); Y += w * (e[1] * x + e[5] * y + e[9] * z + e[13]); Z += w * (e[2] * x + e[6] * y + e[10] * z + e[14]); const h = w / Math.hypot(g[0], g[3], g[6]); U += h * (g[0] * a + g[3] * b + g[6] * c); D += h * (g[1] * a + g[4] * b + g[7] * c); F += h * (g[2] * a + g[5] * b + g[8] * c); }
       p[i * 3] = X / S; p[i * 3 + 1] = Y / S; p[i * 3 + 2] = Z / S; const l = 127 / (Math.hypot(U, D, F) || 1); nn[i * 4] = U * l; nn[i * 4 + 1] = D * l; nn[i * 4 + 2] = F * l;
     }
