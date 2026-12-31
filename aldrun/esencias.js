@@ -18,7 +18,7 @@ Frente de Carnero|Embestida|f40;e3
 Manto del Titán|Salto de titán|f15;G12
 Sello de los Juramentos|Pacto de armas|r2;R8
 Brazo de Represalia|Represalia|f12;x:Losa:20
-Voz de Trueno|Grito de guerra|e3;g1
+Voz de Trueno|Grito de guerra|e2
 Manto del Temblor|Terremoto|f25;a1
 Última Piedra|Fortaleza|f25;h2
 Martillo del Alba|Martillo de luz|f35;x:Luz guardiana:20
@@ -87,8 +87,8 @@ Piel de Basalto|Coraza de magma|f15;h2
 Gota de Obsidiana|Colada|f20;+quemado
 Báculo del Alba Roja|Llama tibia|f10;s8
 Cresta de Fénix|Fuego purificador|f30;c1
-Plumaje Caliente|Ala protectora|f20;a1
-Huevo Templado|Ascuas de vida|f20;a1`,
+Plumaje Caliente|Ala protectora|f10;a1
+Huevo Templado|Ascuas de vida|f10;a1`,
   savia: `Vara de Girasol|Espina solar|f20;r1
 Diadema de Rocío|Rocío|f15;r1
 Hojas de Otoño|Corteza|f30;c1
@@ -119,7 +119,7 @@ Zurrón de Cecina|Carne fresca|f30;E10
 Collar Ancestral|Bestia ancestral|f25;c2
 Fauces|Dentellada|f25;k15
 Hocico Manchado|Rastro de sangre|f40;c1
-Lomo Plateado|Aullido|c1;g1
+Lomo Plateado|Aullido|c1;D10
 Uña de Tigre|Presa fácil|f30;r1
 Pezuña|Pisotón|f35;a1
 Testa de Tricornio|Llamar al tricornio|f25;c1
@@ -148,7 +148,7 @@ Caja de Repuestos|Repuestos|f35;a1
 Segunda Oportunidad|Instante perfecto|f5;s6
 Frente Despejada|Rebobinar|f10;r2
 Pompa de Cristal|Burbuja de tiempo|f25;r1
-Hilo y Aguja|Parche|f20;E6`,
+Hilo y Aguja|Parche|f15;E6`,
   sanguino: `Tronchahuesos|Hachazo|f12;+sangrado
 Frontal de Hierro|Cabezazo|f40;e2
 Pellejo Curtido|Piel de cicatrices|f30;c1
@@ -215,7 +215,7 @@ const unaRonda = (f, u, k) => u.mem[k] === f.round ? false : (u.mem[k] = f.round
 const curaAlguien = c => c.sp.fx.some(q => q.k === 'heal' || q.k === 'est' && EST[q.id].hot), primerRival = (u, c) => c.hit.find(w => !w.dead && w.side !== u.side), mias = (f, u) => f.units.filter(w => w.owner === u && !w.dead).length, sobreGlifo = (f, u, w) => f.zones.some(z => z.owner === u && z.z === 'glyph' && dist(z, w) <= z.n);
 const CONJ_CLASE = {
   baluarte: [
-    { de: 'de la Cordillera', dos: [10, 'Represalia', 'Losa', 'Choque de titanes'], cuatro: ['Nadie pasa', 'Cada poder que provoque le da un escudo del 1,5 % de su vida por enemigo provocado, hasta cuatro.', { lanza(f, u, c) { if (!c.sp.fx.some(q => q.id === 'provocado')) return; const n = Math.min(4, c.hit.filter(w => w.side !== u.side).length); if (n) f.shield(u, u.mhp * .015 * n, 2, null); } }] },
+    { de: 'de la Cordillera', dos: [10, 'Represalia', 'Losa', 'Choque de titanes'], cuatro: ['Nadie pasa', 'Cada poder que provoque le da un escudo del 1,5 % de su vida por enemigo provocado, hasta tres.', { lanza(f, u, c) { if (!c.sp.fx.some(q => q.id === 'provocado')) return; const n = Math.min(3, c.hit.filter(w => w.side !== u.side).length); if (n) f.shield(u, u.mhp * .015 * n, 2, null); } }] },
     { de: 'del Alba', dos: [15, 'Luz guardiana', 'Cadena de luz', 'Escudo de fe'], cuatro: ['Luz que sobra', 'Su primera cura de cada ronda pone además un escudo a quien esté más herido.', { lanza(f, u, c) { if (!curaAlguien(c) || !unaRonda(f, u, 'z_alb')) return; f.escuda(u, f.masHerido(u) || u, 1.3, 2); } }] },
     { de: 'del Retador', dos: [25, 'Estocada baja', 'Quebrantahuesos', 'Remolino de acero'], cuatro: ['Última palabra', 'Al gastar 4 de Honor o más de una vez, golpea otra vez al mismo enemigo.', { lanza(f, u, c) { const w = primerRival(u, c); if (c.gastado > 3 && w) f.pega(u, w, 2.2); } }] },
   ],
@@ -240,14 +240,14 @@ const CONJ_CLASE = {
     { de: 'del Pantano', dos: [25, 'Enjambre', 'Savia negra', 'Esporas'], cuatro: ['Raíz hambrienta', 'Al tumbar a un enemigo pone su Semilla parásita en los dos más cercanos.', { mata(f, u, c) { for (const w of f.enemigos(u).filter(q => q !== c.w).sort((a, b) => dist(a, c.w) - dist(b, c.w)).slice(0, 2)) f.pon(u, w, 'parasito', 1); }, dano: (f, u, c) => c.w && f.est(c.w, 'parasito') ? 9 : 0 }, ' A quien ya la tenga le hace un 9 % más de daño.'] },
   ],
   domador: [
-    { de: 'de la Jauría', dos: [25, 'Garra y colmillo', 'Presa fácil', 'Rastro de sangre'], cuatro: ['Cazar en grupo', 'Hace un 6 % más de daño por cada compañero o bestia a 2 casillas de su objetivo, hasta un 18 %.', { dano: (f, u, c) => c.w ? Math.min(18, 6 * f.units.filter(w => !w.dead && w !== u && w.side === u.side && dist(w, c.w) <= 2).length) : 0 }] },
+    { de: 'de la Jauría', dos: [30, 'Garra y colmillo', 'Presa fácil', 'Dentellada'], cuatro: ['Cazar en grupo', 'Sus bestias pegan un 30 % más. Él hace un 6 % más de daño por cada compañero o bestia a 2 casillas de su objetivo, hasta un 18 %.', { invoca: (f, u, c) => { c.w.du *= 1.3; }, dano: (f, u, c) => c.w ? Math.min(18, 6 * f.units.filter(w => !w.dead && w !== u && w.side === u.side && dist(w, c.w) <= 2).length) : 0 }] },
     { de: 'del Rebaño', dos: [20, 'Pisotón', 'Testuz', 'Embestida pareja'], cuatro: ['Hombro con hombro', 'Recibe un 3 % menos de daño por cada bestia suya en pie, hasta un 9 %.', { recibe: (f, u) => Math.min(9, 3 * mias(f, u)) }] },
     { de: 'de los Ancestros', dos: [15, 'Agua de manantial', 'Luz ancestral', 'Espíritu guardián'], cuatro: ['Voces amigas', 'Al empezar su turno, cada invocación suya, hasta tres, cura a quien esté más herido.', { turno(f, u) { for (let i = Math.min(3, mias(f, u)); i > 0; i--) { const w = f.masHerido(u); if (w) f.cura(u, w, .8); } } }] },
   ],
   cronista: [
     { de: 'de la Hora Rota', dos: [25, 'Reflejo roto', 'Línea paralela', 'Desgarro del tiempo'], cuatro: ['Otra vez', 'Uno de cada cuatro poderes con los que alcance a un enemigo se repite con menos fuerza, y adelanta un turno la recarga de los demás.', { lanza(f, u, c) { const w = primerRival(u, c); if (!w || !cuentaEse(u, 'z_hor', 4)) return; f.pega(u, w, 2); for (const k in u.cds) f.cd(u, k, 1); } }] },
     { de: 'del Engranaje', dos: [25, 'Contratiempo', 'Mazo de péndulo', 'Repuestos'], cuatro: ['Todo encaja', 'El primer poder que use sobre un compañero en cada ronda le da un 8 % más de daño durante 2 turnos y le devuelve 1 de Arena.', { lanza(f, u, c) { const w = c.hit.find(q => q.side === u.side && q !== u && !q.dead); if (!w || !unaRonda(f, u, 'z_eng')) return; f.mejora(u, w, 'dp', 8, 2); f.gana(u, 1); } }] },
-    { de: 'del Reloj Parado', dos: [8, 'Instante perfecto', 'Parche', 'Rebobinar'], cuatro: ['Tiempo de sobra', 'Una vez por ronda, cuando un compañero baje de un tercio de su vida, lo cura al instante.', { aliado(f, u, c) { const w = c.w; if (!w || w.dead || w.hp <= 0 || w.hp > w.mhp / 3 || !unaRonda(f, u, 'z_par')) return; f.cura(u, w, 1.3); } }] },
+    { de: 'del Reloj Parado', dos: [6, 'Instante perfecto', 'Parche', 'Rebobinar'], cuatro: ['Tiempo de sobra', 'Una vez por ronda, cuando un compañero baje de un tercio de su vida, lo cura al instante.', { aliado(f, u, c) { const w = c.w; if (!w || w.dead || w.hp <= 0 || w.hp > w.mhp / 3 || !unaRonda(f, u, 'z_par')) return; f.cura(u, w, .8); } }] },
   ],
   sanguino: [
     { de: 'del Matarife', dos: [25, 'Sangría', 'Golpe temerario', 'Crujir huesos'], cuatro: ['Verlo todo rojo', 'Con menos de media vida hace un 20 % más de daño.', { dano: (f, u) => u.hp < u.mhp / 2 ? 20 : 0 }] },
@@ -327,19 +327,19 @@ const unosEse = m => { let n = 0; for (; m; m >>= 1) n += m & 1; return n; }, cu
 function validaEse(o) { if (!o || typeof o !== 'object' || !Array.isArray(o.c)) return null; const l = (a, n) => CLASSES.map((_, i) => a && Number.isInteger(a[i]) && a[i] > 0 ? a[i] & (1 << n) - 1 : 0); return { c: l(o.c, 20), k: l(o.k, 12), f: Number.isInteger(o.f) ? Math.max(0, Math.min(RACHA_ESE, o.f)) : 0 }; }
 const ensenaAlgo = it => !!it.z && !sabeEse(it.z, it.s);
 function extraeEse(it) { const i = G.inv.indexOf(it); if (i < 0 || !ensenaAlgo(it)) return false; G.inv.splice(i, 1); aprendeEse(it.z, it.s); suma('ese'); return true; } // se pierde la pieza y se aprende lo que llevaba
-const porExtraer = () => { const v = new Set(); return G.inv.filter(it => ensenaAlgo(it) && !sirveA(it).length && !v.has(it.z + it.s) && v.add(it.z + it.s)); }; // las que enseñan algo nuevo y no le mejoran el equipo a nadie
+const porExtraer = () => { const v = new Set(); return G.inv.filter(it => ensenaAlgo(it) && !sirveA(it).length && !(esConjunto(it.z) && grupo().some(h => leVale(it.z, h))) && !v.has(it.z + it.s) && v.add(it.z + it.s)); }; // las que enseñan algo nuevo y no le mejoran el equipo a nadie; las de un conjunto que alguien puede llevar tampoco, que de una en una no lucen
 const costeImprimir = it => 40 + it.t * it.t * 12 + it.t * 60, puedeImprimir = (h, s, z) => { const it = h.eq[s]; return !!it && it.z !== z && !!okEsencia(z, it) && sabeEse(z, s) && G.gold >= costeImprimir(it); };
 function imprimeEse(h, s, z) { if (!puedeImprimir(h, s, z)) return false; const it = h.eq[s]; G.gold -= costeImprimir(it); if (it.z) aprendeEse(it.z, s); it.z = z; suma('imp'); return true; } // la que hubiera no se pierde: queda aprendida
 
 // ---- Cuándo sale una: siempre para la clase de alguien del grupo ----
 const SUERTE_ESE = .07, SUERTE_ESE_JEFE = [.5, .8, 1];
-function piezaClase(l, hs, rnd = Math.random) { // l: nivel de quien la suelta
+function piezaClase(l, hs, rnd = Math.random, seguro = 0) { // l: nivel de quien la suelta; seguro: que potencie un poder que alguien ya usa
   const h = hs[rnd() * hs.length | 0], c = CLASSES.findIndex(q => q.id === h.cls), t = Math.max(1, TIERS.reduce((a, T, i) => T <= l + 2 ? i : a, 0)), e = sendaDe(h), saca = a => a[rnd() * a.length | 0], tiene = ([z, s]) => sabeEse(z, s) || G.inv.some(q => q.z === z && q.s === s) || G.heroes.some(q => q.eq[s] && q.eq[s].z === z);
-  const con = si => [...LETRA_ESE].map(x => c + x).filter(si).flatMap(z => sitiosEse(z).map(s => [z, s])), suyas = con(z => leVale(z, h)), otras = con(z => sendaEse(z) >= 0 && sendaEse(z) !== (h.esp | 0) && nivelEse(z) <= h.lvl), todas = suyas.length && rnd() < .88 ? suyas : otras.length ? otras : suyas; if (!todas.length) return null;
-  const nuevas = todas.filter(q => !tiene(q)), de = nuevas.length && rnd() < .8 ? nuevas : todas, conj = de.filter(q => esConjunto(q[0])), solas = de.filter(q => !esConjunto(q[0])), [z, s] = saca(conj.length && (!solas.length || rnd() < .35) ? conj : solas);
+  const con = si => [...LETRA_ESE].map(x => c + x).filter(si).flatMap(z => sitiosEse(z).map(s => [z, s])), suyas = con(z => leVale(z, h)), otras = con(z => sendaEse(z) >= 0 && sendaEse(z) !== (h.esp | 0) && nivelEse(z) <= h.lvl), todas = suyas.length && (seguro || rnd() < .88) ? suyas : otras.length ? otras : suyas; if (!todas.length) return null;
+  const nuevas = todas.filter(q => !tiene(q)), de = nuevas.length && rnd() < .8 ? nuevas : todas, conj = de.filter(q => esConjunto(q[0])), solas = de.filter(q => !esConjunto(q[0])), [z, s] = saca(conj.length && (!solas.length || !seguro && rnd() < .35) ? conj : solas);
   return { t, s, e: rnd() < .88 ? (e ? e.el : CLS[h.cls].els[0]) : 'x', q: 3, z };
 }
 function sueltaClase(l, hs, jefe, dif = 0, k = 1, rnd = Math.random) { // al ganar un combate: una pieza o nada. A la décima victoria sin ninguna, sale seguro
-  hs = hs.filter(h => h.lvl >= 5); if (l < 8 || !hs.length) return null; const C = codice(); if (C.f < RACHA_ESE && rnd() >= (jefe ? SUERTE_ESE_JEFE[dif] : SUERTE_ESE * k)) { C.f++; return null; } const it = piezaClase(l, hs, rnd); if (it) C.f = 0; return it;
+  hs = hs.filter(h => h.lvl >= 5); if (l < 8 || !hs.length) return null; const C = codice(); if (C.f < RACHA_ESE && rnd() >= (jefe ? SUERTE_ESE_JEFE[dif] : SUERTE_ESE * k)) { C.f++; return null; } const it = piezaClase(l, hs, rnd, C.f >= RACHA_ESE); if (it) C.f = 0; return it;
 }
 const cartaEsencias = h => { const l = Object.keys(SLOTS).map(s => h.eq[s] && h.eq[s].z || '--'); return l.some(z => z !== '--') ? l.join('') : ''; }, ES_ESENCIAS = /^(?:\d[a-w]|--){8}$/, REGLAS_ESE = () => [ESENCIAS, CONJ_CLASE, MARCAS_ESE, unaRonda, cuentaEse, sobreGlifo, CON_ESENCIA].map(o => JSON.stringify(o, (k, v) => typeof v === 'function' ? String(v) : v) || String(o)); // para las cartas y para la firma de las reglas

@@ -181,6 +181,22 @@ En la arena y en los duelos igualados todos llevan el mismo equipo, sin gemas. E
 
 `gemas.js` son las reglas y `engaste.js`, la ventana.
 
+## Piezas de clase
+
+Legendarias que potencian los poderes de una sola clase, al estilo de Diablo Immortal. La Vara de Yesquero, por ejemplo, hace que la Chispa del Piromante pegue más fuerte y deje además a su objetivo quemado; a los demás no les hace nada. Se ven en **Personaje**, en **Piezas de clase**.
+
+- **Arma, casco, capa y reliquia**: cada una potencia un poder concreto. Le dan más fuerza, más área, más alcance, menos recarga, un rebote, un escudo, un estado, o adelantan otro poder. Hay veinte por clase: ocho para toda la clase y cuatro para cada senda.
+- **Amuleto, anillo, cinturón y botas**: un conjunto por senda. Con dos piezas suben tres de sus poderes; con las cuatro, una regla nueva.
+- **De dónde salen**: los monstruos las sueltan de vez en cuando y los jefes, muy a menudo. Siempre son para la clase de alguien del grupo, casi siempre para su senda y casi siempre de las que aún no se tienen. Tras nueve victorias sin ninguna, la siguiente la trae seguro. Los cofres de la arena también pueden dar una.
+- **Esencias**: extraer una pieza la destruye y enseña su esencia para siempre. Las aprendidas se imprimen, por coronas, en cualquier legendaria, única o ancestral del mismo sitio, así que se puede tener a la vez el poder de una pieza única y el de una de clase. La esencia que hubiera antes no se pierde: queda aprendida.
+- **Van con el héroe**: al ponerse una pieza mejor, la esencia pasa sola a la nueva.
+- **Se ven**: las casillas llevan un rombo del color de la clase; la barra y el libro marcan con un rombo dorado los poderes potenciados, y al lanzarlos aparece un sello de oro en el suelo. En el libro, cada poder dice también qué pieza lo potenciaría.
+- «Equipar lo mejor» y las flechas de mejora las tienen en cuenta, y la barra recomendada hace sitio a los poderes potenciados. Vender de golpe nunca se lleva una que enseñe algo nuevo.
+
+En la arena y en los duelos igualados todos llevan el mismo equipo, sin esencias.
+
+`esencias.js` son las reglas y los textos de todas, y `uniforme.js`, la ventana.
+
 ## Saber a quién le sirve una pieza
 
 En la tienda, la vitrina, la forja, los talleres, el mercado entre jugadores y el botín, cada pieza lleva debajo la cara de los tres héroes con lo que ganarían o perderían al ponérsela: en verde, quien mejora; en rojo, quien sale perdiendo; en gris, quien no tiene nivel. La cuenta mira la senda de cada uno y también los conjuntos que se completan o se rompen. En la bolsa, la cara de quien gana sale en la esquina de la casilla, y la flecha verde deja a la vista solo lo que mejora a alguien. Al comprar o fabricar algo que sirve, se puede poner sin salir de la ventana. Vender de golpe nunca se lleva lo que le mejora el equipo a alguien.
@@ -263,6 +279,7 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 | `obras.js` | Objetos únicos: nombres y poderes |
 | `tesoros.js`, `guarida.js` | Piezas ancestrales de los jefes: reglas, y ventana de la mazmorra |
 | `gemas.js`, `engaste.js` | Gemas: reglas, y ventana para tallarlas, subirlas y engarzarlas |
+| `esencias.js`, `uniforme.js` | Piezas de clase: las esencias y conjuntos de cada una con sus reglas, y ventana para extraerlas e imprimirlas |
 | `oficios.js`, `cosecha.js`, `taller.js` | Oficios: reglas, yacimientos del mapa y ventana |
 | `mercado.js`, `feria.js` | Mercado entre jugadores: reglas, y ventana con los datos compartidos |
 | `mundo3d.js`, `decorado.js`, `paletas.js` | Escenarios 3D: suelo, agua, luz, vegetación y cámara |
@@ -305,6 +322,8 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 - `node tests/oficios.js`: niveles, yacimientos, talleres, cocina, comidas, botica, elixires, pedidos y partidas de antes.
 - `node tests/obras.js`: los 160 objetos únicos y sus poderes, que solo salgan de los talleres, y a quién dice el juego que le mejora cada pieza.
 - `node tests/gemas.js`: engarzar, cambiar de pieza, tallar, subir y fundir sin perder ni duplicar gemas, el guardado, las cartas y que cada don haga algo.
+- `node tests/esencias.js`: que cada esencia cambie de verdad su poder y ninguno más, los conjuntos en combate, extraer, imprimir y cambiar de pieza sin perder ni duplicar nada, el guardado, las cartas, el mercado y cada cuánto salen.
+- `node tests/uniforme.js [movil|pc|tumbado] [carpeta de capturas]`: las piezas de clase tocándolas de verdad: la primera que cae, la bolsa, el libro, extraer, imprimir y completar un conjunto. Necesita Playwright.
 - `node tests/taller.js [movil|pc|tumbado] [regiones: 0,4,8] [carpeta de capturas]`: los oficios tocándolos de verdad: recoger, fabricar, estrenar una pieza única, cocinar, comer, destilar, beber, entregar y trabajar con las gemas. Necesita Playwright.
 - `node tests/mercado.js [mercados] [semilla]`: el mercado entre jugadores con una red que falla, retrasa y corta, y juegos que se cierran a medias. No puede perderse ni duplicarse nada.
 - `node tests/feria.js [venta|invitado|corte|solo|todo] [carpeta de capturas]`: el mercado entre varias personas, cada una en su navegador, con los datos compartidos y los permisos simulados. Necesita Playwright.
