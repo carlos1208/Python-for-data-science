@@ -13,8 +13,8 @@ function tinte(g, c, cod = 0, gr = .3) { // color por vértice con degradado ver
 const mueve = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => { g.applyMatrix4(new T3.Matrix4().compose(V(x, y, z), new T3.Quaternion().setFromEuler(new T3.Euler(rx, ry, rz)), Array.isArray(s) ? V(...s) : V(s, s, s))); return g; };
 const une = l => T3.mergeGeometries(l), plano = g => { if (g.index) g = g.toNonIndexed(); g.computeVertexNormals(); return g; };
 function roca(r, sem, d = 1, apl = 1) { const R = rng32(sem), g = new T3.IcosahedronGeometry(r, d), p = g.attributes.position, m = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 1e3)).join(); let f = m.get(k); if (!f) m.set(k, f = .78 + R() * .42); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * apl, p.getZ(i) * f); } return plano(g); }
-const pieza = (g, o = {}) => { const m = new T3.Mesh(g, material({ rim: .4, ...o })); m.castShadow = true; m.userData.suya = 1; return m; };
-const enHueso = (a, h, o, x = 0, y = 0, z = 0, s = 1) => { o.position.set(x, y, z); o.scale.setScalar(s); a.B[h].add(o); return o; };
+const pieza = (g, o = {}) => { const m = new T3.Mesh(g, material({ rim: .4, viva: 1.22, ...o })); m.castShadow = true; m.userData.suya = 1; return m; };
+const enHueso = (a, h, o, x = 0, y = 0, z = 0, s = 1) => { const e = a.m.s && a.m.s[h] || [1, 1, 1]; o.position.set(x * e[0], y * e[1], z * e[2]); o.scale.setScalar(s * (e[0] + e[1] + e[2]) / 3); a.B[h].add(o); return o; }; // si el cuerpo tiene otro talle, lo que cuelga de él también
 const giro = (x, y, z) => new T3.Quaternion().setFromEuler(new T3.Euler(x, y, z));
 // En la mano derecha y recto en reposo: un bastón no apunta al suelo
 const empuna = (a, o, q, x = 0, y = 0, z = 0, s = 1) => { enHueso(a, 'handslot.r', o, x, y, z, s); a.recto.push([o, q]); return o; };
@@ -92,7 +92,7 @@ const ARMAZON = {
   tahur: { p: [...CUERPO('Rogue'), 'Rogue_Head', 'Rogue_Cape'], alt: { attack: 'throw', cast: 'cheer', shoot: 'throw' }, t: h => ({ 104: '#5b2a6b', 105: h.col, 113: h.col, 101: '#8a5a34' }), x: a => { if (!a.look.v.casco) enHueso(a, 'head', sombrero('#5b2a6b', '#ffcf4d', a.look.col), 0, .72, -.03, .92).rotation.set(-.1, .3, .06); empuna(a, cartas(ROPA.MODA[a.look.v.arma]), giro(-.25, 0, 0), 0, .02, .1, 1.05); } },
   runico: { p: [...CUERPO('Knight'), 'Rogue_Head_Hooded', 'Knight_Cape'], alt: { attack: 'cast', cast: 'raise' }, t: h => ({ 105: h.col, 86: '#7dffe8', 3: '#7f93a3', 12: '#ffd98a', 9: '#e8f7f2', 15: oscuro(h.col, .1) }), luz: 2.2, x: a => { empuna(a, suelta(a, '2H_Staff'), giro(.1, 0, .2)); const r = runas(a.look.v.ropa > 0 ? ROPA.MODA[a.look.v.ropa].luz : '#7dffe8'); enHueso(a, 'chest', r, 0, .35, 0); gira(a, r); } },
 };
-const HTAL = 1.52;
+const HTAL = 1.9, CUERPOS = { baluarte: 'recio', domador: 'recio', sanguino: 'recio', runico: 'recio', saeta: 'esbelto', filo: 'esbelto', tahur: 'esbelto', savia: 'esbelto', piromante: 'sabio', cronista: 'sabio' };
 // Qué color del conjunto lleva cada casilla. Se dice por partes del modelo para que las botas, el arma y la capa puedan ser de conjuntos distintos
 const TRAJE = { 3: 'tela', 4: 'cuero', 6: 'cuero', 7: 'metal', 8: 'adorno', 9: 'adorno', 10: 'metal', 12: 'adorno', 15: 'tela2', 35: 'metal', 38: 'tela', 39: 'cuero', 40: 'adorno', 41: 'adorno', 42: 'adorno', 47: 'tela2', 55: 'cuero', 67: 'metal', 68: 'metal', 69: 'metal', 72: 'tela', 79: 'tela2', 80: 'adorno', 82: 'luz', 99: 'metal', 101: 'cuero', 102: 'cuero', 104: 'tela2', 105: 'tela', 111: 'tela2', 117: 'cuero' };
 const CALZADO = { 3: 'metal', 6: 'cuero', 7: 'adorno', 15: 'tela2', 79: 'tela2', 83: 'cuero', 38: 'cuero', 42: 'adorno', 47: 'tela2', 51: 'cuero', 111: 'tela2', 115: 'cuero' }, HIERRO = { 11: 'metal', 13: 'cuero', 43: 'metal', 45: 'cuero', 48: 'adorno', 50: 'tela', 75: 'metal', 77: 'cuero', 81: 'tela', 82: 'luz', 86: 'luz', 106: 'metal', 107: 'metal', 109: 'adorno', 110: 'cuero', 112: 'tela' }, ESCUDO = { 11: 'tela', 13: 'adorno', 14: 'metal', 43: 'adorno', 44: 'tela', 46: 'tela2', 48: 'metal', 50: 'metal' };
@@ -106,12 +106,12 @@ function viste(L, h, c) { // cambia piezas, tintas y superficies de la figura se
 }
 function lookHeroe(h) {
   const A = ARMAZON[h.cls], c = { col: h.col || CLS[h.cls].col, hair: h.hair || '#5a3825', skin: h.skin || '#f2c39b' }, t = {}; pon(t, TELA, c.col); pon(t, TELA2, oscuro(c.col, .28)); pon(t, ADORNO, claro(c.col, .35)); pon(t, PELO, c.hair); pon(t, PIEL, c.skin); Object.assign(t, A.t ? A.t(c) : 0);
-  return viste({ m: 'heroes', p: A.p, t, h: HTAL, h0: 2.42, b0: 0, alt: { run: 'run', ...A.alt }, extra: A.x, col: c.col, luz: A.luz, heroe: 1 }, h, c);
+  return viste({ m: 'heroes', talle: CUERPOS[h.cls], p: A.p, t, h: HTAL, h0: 2.42, b0: 0, alt: { run: 'run', ...A.alt }, extra: A.x, col: c.col, luz: A.luz, heroe: 1 }, h, c);
 }
 
 // ---- Monstruos: clave región_índice ----
 const CUAD = k => ({ Head: k, 'FrontShoulder.L': [1.45, .82, 1.45], 'FrontShoulder.R': [1.45, .82, 1.45], 'BackLeg.L': [1.4, .82, 1.4], 'BackLeg.R': [1.4, .82, 1.4] }), pel = (m, h, t, o) => ({ m, h, t: { Eye_White: '#ffffff', Eyes: '#ffffff', ...t }, ...o }), gel = (m, h, a, b, o) => ({ m, h, t: { Eye_White: '#ffffff', Pink_Main: a, Pink_Secondary: b, Main: a, Main_Dark: b, Green_Main: a }, k: { Pink_Main: 3, Pink_Secondary: 3, Main: 3, Main_Dark: 3, Green_Main: 3 }, ...o }), GOL = (h, piedra, capa, luz, o) => ({ m: 'golem', h, t: { piedra, capa, luz }, luz: 2.2, ...o });
-const cor = (h, y, s, c, g) => a => enHueso(a, h, corona(c, g), 0, y, 0, s), ESQ = (n, t, extra = [], o) => ({ m: 'heroes', p: [n, ...extra], t, h0: 2.42, b0: 0, h: 1.5, luz: 2.6, alt: { attack: 'chop', idle: 'combat', cast: 'raise', death: 'death' }, ...o });
+const cor = (h, y, s, c, g) => a => enHueso(a, h, corona(c, g), 0, y, 0, s), ESQ = (n, t, extra = [], o) => ({ m: 'heroes', talle: 'hueso', p: [n, ...extra], t, h0: 2.42, b0: 0, h: 1.8, luz: 2.6, alt: { attack: 'chop', idle: 'combat', cast: 'raise', death: 'death' }, ...o });
 const BICHOS = {
   '0_0': gel('slime_pink', .92, '#4fd6a0', '#2c9f7d'), '0_1': pel('fox', 1.02, { Main: '#e0692a', Main_Light: '#ffe9cf' }, { hs: CUAD(1.55) }), '0_2': pel('blob_bird', 1.02, {}), '0_3': pel('mushroom_imp', 1.12, { MushroomKing_Main: '#e2382f', MushroomKing_Secondary: '#f6dfc2' }),
   '0_b': gel('slime_horned', 2.15, '#22c08f', '#12805f', { t: { Main: '#22c08f', Main_Dark: '#12805f', Horns: '#ffe7a8', Teeth: '#ffffff' }, extra: cor('Head', .82, 1.25) }),
@@ -139,7 +139,7 @@ const ALIADOS = {
   zorro: pel('fox', .98, { Main: '#d8893a', Main_Light: '#fff3dc' }, { hs: CUAD(1.55) }), raptor: pel('raptor', 1.02, { LightBrown: '#d9ef9a', Brown: '#4d7f3c' }, { hs: { Head: 1.55, Tail1: .72 } }), abeja: pel('armored_bee', 1.05, { Armabee_Main: '#6a4a1c', Armabee_Secondary: '#ffcf3f', Wings: '#fff6d8' }, { y: .4 }), fatuo: { ...pel('ghost', .9, { Ghost_Main: '#7fd4ff' }, { y: .45, luz: .8 }), k: { Ghost_Main: 2, Eye_White: 0, Eye_Black: 3 } },
   totem: { m: 'totem', h: 1.6, t: { piedra: '#4c7c86', capa: '#6fa3ab', luz: '#cdf6ff' }, luz: 2 }, farol: { m: 'farol', h: 1.75, t: { piedra: '#5d6472', capa: '#3f6f78', luz: '#ffc65a' }, luz: 2.4 }, ancestral: pel('dragon', 2.1, { Dragon_Main: '#1f8a5c', Dragon_Secondary: '#d7f59a', Dragon_Horn: '#fff3c0' }, { y: .3, rim: 1.2 }),
 };
-const VECINO = (p, t, o) => ({ m: 'heroes', p, t: Object.assign(pon(pon({}, PIEL, '#e8b48c'), PELO, '#5a3825'), t), h: 1.5, h0: 2.42, b0: 0, ...o });
+const VECINO = (p, t, o) => ({ m: 'heroes', talle: /Barbarian|Knight/.test(p[0]) ? 'recio' : /Mage/.test(p[0]) ? 'sabio' : 'esbelto', p, t: Object.assign(pon(pon({}, PIEL, '#e8b48c'), PELO, '#5a3825'), t), h: 1.84, h0: 2.42, b0: 0, ...o });
 const VECINOS = {
   tienda: VECINO([...CUERPO('Rogue'), 'Rogue_Head'], pon(pon(pon({}, TELA, '#c98a2e'), TELA2, '#7a4a24'), PELO, '#c9782e'), { alt: { idle: 'idle', attack: 'cheer' } }),
   forja: VECINO([...CUERPO('Barbarian'), 'Barbarian_Head', '1H_Axe'], pon(pon({}, TELA, '#5a4a44'), [42], '#8a6a4a')),

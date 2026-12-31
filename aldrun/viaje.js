@@ -1,7 +1,7 @@
 // Viaje: explorar el mundo. Monta cada mapa, mueve al grupo, a los vecinos y a los monstruos, y pasa de un mapa a otro.
 let mapa = new Map(), MUN = null, foco = null; // MUN = lo que hay en el mapa; foco = lo que hay bajo el puntero
 const PUESTOS = { portal: ['Portal', 'map'], tienda: ['Mercado', 'tienda'], forja: ['Forja', 'forja'], misiones: ['Misiones', 'quests'], mazmorra: ['Mazmorra', 'dun'] };
-const HUECO = [[0, 0], [.92, .12], [.1, .95], [-.8, .42]]; // sitio de cada monstruo dentro de su grupo
+const HUECO = [[0, 0], [1.25, .1], [.1, 1.25], [-1.05, .75]]; // sitio de cada monstruo dentro de su grupo
 
 const traePaquete = p => MODELOS.carga(p).catch(e => anota(e, 'la carga de modelos')), LENTOS = new Set();
 async function cargaRegion(r, hs = grupo()) { // si algo no llega a tiempo se juega con figuras de repuesto; sigue bajando, pero no se le vuelve a esperar
@@ -12,7 +12,7 @@ async function cargaRegion(r, hs = grupo()) { // si algo no llega a tiempo se ju
 function escenario(r, mx, my, sala = 0) { // terreno y decorado de un mapa o de una sala de mazmorra
   const camp = !sala && mx === 1 && my === 1, maz = !sala && mx === 2 && my === 0, esp = camp ? campamento(r) : maz ? entradaMazmorra(r) : { objs: [], casas: [] };
   mapa = genMap(sala ? 5000 + r * 11 + sala : semillaDe(r, mx, my), camp || maz || !!sala); if (camp) mapa.clear(); if (esp.objs.length) for (const c of tapadas(esp)) mapa.set(K(c.x, c.y), 3);
-  M3.C.zoom = 1; M3.C.pa = M3.C.pb = 0; EF.limpia(); M3.mapa(mapa, { region: r, dentro: !!sala, semilla: sala ? r * 9 + sala : r * 9 + mx * 3 + my + 1, trono: sala === 3, ...esp, salidas: sala ? {} : { oeste: mx > 0, este: mx < 2, norte: my > 0, sur: my < 2 } }); return esp;
+  M3.C.zoom = 1; M3.C.pa = M3.C.pb = 0; CAM.salta = 1; CAM.quieta = 0; EF.limpia(); M3.mapa(mapa, { region: r, dentro: !!sala, semilla: sala ? r * 9 + sala : r * 9 + mx * 3 + my + 1, trono: sala === 3, ...esp, salidas: sala ? {} : { oeste: mx > 0, este: mx < 2, norte: my > 0, sur: my < 2 } }); return esp;
 }
 const libre = (x, y) => inGrid(x, y) && !mapa.get(K(x, y)), cercana = (p, vale = () => true) => CELLS.filter(c => libre(c.x, c.y) && vale(c)).sort((a, b) => dist(a, p) - dist(b, p))[0];
 function vacia() { cierraCharla(); quitaYacimientos(); for (const a of [...M3.actores]) M3.menos(a); MUN = null; foco = null; OV.borra(); }
@@ -57,13 +57,14 @@ function cuadroMundo(dt) {
   const L = MUN.lider, v = L.v; let anduvo = 0;
   if (MUN.camino.length && !ocupado) { let d = dt * 5; while (d > 0 && MUN.camino.length) { const c = MUN.camino[0], dx = c.x - v.x, dy = c.y - v.y, D = Math.hypot(dx, dy); mira_(L, c.x, c.y); if (D <= d) { v.x = c.x; v.y = c.y; L.x = c.x; L.y = c.y; MUN.camino.shift(); if ((c.x + c.y) % 2 === 0) protege('un efecto', () => { EF.polvo(v.x, v.y); suena('paso', .2); }); } else { v.x += dx / D * d; v.y += dy / D * d; } d -= D; anduvo = 1; } if (!MUN.camino.length) alPie(); if (!MUN) return; }
   v.act.base(anduvo ? 'run' : 'idle', .14); const R = MUN.rastro, u = R[R.length - 1]; if (!u || Math.hypot(u[0] - v.x, u[1] - v.y) > .05) { R.push([v.x, v.y]); if (R.length > 260) R.shift(); }
-  MUN.siguen.forEach((s, i) => { let falta = (i + 1) * 1.05, k = R.length - 1, p = R[k]; while (k > 0 && falta > 0) { const q = R[k - 1], D = Math.hypot(q[0] - p[0], q[1] - p[1]); if (D >= falta) { p = [p[0] + (q[0] - p[0]) * falta / D, p[1] + (q[1] - p[1]) * falta / D]; break; } falta -= D; p = q; k--; } const w = s.v, D = Math.hypot(p[0] - w.x, p[1] - w.y); if (D > .02) { mira_(s, p[0], p[1]); const q = Math.min(1, dt * 11); w.x += (p[0] - w.x) * q; w.y += (p[1] - w.y) * q; } s.x = w.x; s.y = w.y; w.act.base(D > .1 && anduvo ? 'run' : 'idle', .14); });
+  MUN.siguen.forEach((s, i) => { let falta = (i + 1) * 1.45, k = R.length - 1, p = R[k]; while (k > 0 && falta > 0) { const q = R[k - 1], D = Math.hypot(q[0] - p[0], q[1] - p[1]); if (D >= falta) { p = [p[0] + (q[0] - p[0]) * falta / D, p[1] + (q[1] - p[1]) * falta / D]; break; } falta -= D; p = q; k--; } const w = s.v, D = Math.hypot(p[0] - w.x, p[1] - w.y); if (D > .02) { mira_(s, p[0], p[1]); const q = Math.min(1, dt * 11); w.x += (p[0] - w.x) * q; w.y += (p[1] - w.y) * q; } s.x = w.x; s.y = w.y; w.act.base(D > .1 && anduvo ? 'run' : 'idle', .14); });
   for (const g of MUN.grupos) if ((g.t -= dt) < 0 && !g.anda) { g.t = 5 + Math.random() * 8; const l = DIRS.map(([a, b]) => ({ x: g.x + a, y: g.y + b })).filter(c => libre(c.x, c.y) && dist(c, L) > 2 && MUN.cosas.every(z => dist(z, c) > 0) && lejosDeYac(c) && c.x + c.y > 3 && c.x + c.y < 25 && Math.abs(c.x - c.y) < 7 && MUN.vecinos.every(q => dist(q, c) > 2) && MUN.grupos.every(q => q === g || dist(q, c) > 3)), c = l[Math.random() * l.length | 0]; if (c) { g.anda = 1; g.x = c.x; g.y = c.y; Promise.all(g.cuerpos.map(u => anda(u, [c], 1.5))).then(() => { g.anda = 0; for (const u of g.cuerpos) { u.x = c.x; u.y = c.y; } }); } }
 }
 // ---- Qué hay bajo el puntero ----
 function cuerpoEn(px, py, l) { let m = null, my = -1; for (const u of l) { if (!u.v || !u.v.act) continue; const [bx, by] = OV.pie(u), [, ty] = OV.copa(u), h = by - ty, w = Math.max(16, h * .4); if (Math.abs(px - bx) < w && py > ty - 4 && py < by + h * .18 && by > my) { m = u; my = by; } } return m; }
 const casillaEn = (px, py) => { const h = M3.suelo3(px, py); return h ? { x: Math.round(h.x), y: Math.round(h.z) } : null; };
 function apuntaMundo(px, py) {
+  const f = (MUN.bordes || []).find(q => Math.hypot(q.x - px, q.y - py) < 27); if (f) return { t: 'salida', d: f.d };
   const u = cuerpoEn(px, py, [...MUN.vecinos, ...MUN.grupos.flatMap(g => g.cuerpos)]), c = casillaEn(px, py), z = cosaEn(px, py); if (z) return { t: 'cosa', z }; if (u) return u.k ? { t: 'vecino', u } : { t: 'grupo', g: u.grupo }; const y = yacEn(px, py); if (y) return { t: 'yac', y }; if (!c) return null;
   for (const d in EXITS) if (haySalida(d) && dist(c, EXITS[d]) <= (inGrid(c.x, c.y) ? 1 : 4)) return { t: 'salida', d }; return inGrid(c.x, c.y) ? { t: 'suelo', ...c } : null;
 }
@@ -80,7 +81,12 @@ function marcasMundo(dt) {
   for (const g of MUN.grupos) { const on = foco && foco.t === 'grupo' && foco.g === g, q = g.cuerpos[0].v; M3.marca(2, q.x + .15, q.y + .35, g.hist || cazaAqui(g) ? '#ffd23f' : on ? '#ff8a5c' : '#ff4f5e', on ? .95 : .38, 1.25, 0, on ? 1 : 0); }
   if (foco && foco.t === 'suelo' && libre(foco.x, foco.y)) M3.marca(0, foco.x, foco.y, '#ffffff', .45); if (MUN.camino.length) for (const c of MUN.camino.slice(0, -1)) M3.marca(4, c.x, c.y, '#fff0b8', .6, .3); if (MUN.camino.length) { const m = MUN.camino[MUN.camino.length - 1]; M3.marca(2, m.x, m.y, '#fff0b8', .9, .4, 0, 1); }
 }
+function flechasBorde() { // las salidas que no caben en la vista, como flechas en el borde: se tocan igual
+  const m = margenes(), va = ladoMeta(), cx = innerWidth / 2, l = 24, t = m[0] + (estrecho() ? 66 : 20), d = innerHeight - Math.max(m[1], $('muelle').offsetHeight) - 24, cy = (t + d) / 2; MUN.bordes = [];
+  for (const k in EXITS) { if (!haySalida(k)) continue; const e = EXITS[k], [a, b] = DENTRO[k], [x, y] = M3.pantalla(e.x - a * .3, 0, e.y - b * .3); if (x > 8 && x < innerWidth - 8 && y > t - 20 && y < d + 20) continue; const q = Math.min((cx - l) / Math.max(1, Math.abs(x - cx)), (d - cy) / Math.max(1, Math.abs(y - cy))), px = cx + (x - cx) * q, py = cy + (y - cy) * q; MUN.bordes.push({ d: k, x: px, y: py }); OV.flecha(px, py, Math.atan2(y - cy, x - cx), k === va); }
+}
 function rotulosMundo() { // nombres de vecinos y nivel de los grupos
+  flechasBorde();
   rotulosYac();
   for (const u of MUN.vecinos) { const [x, y] = OV.copa(u), on = foco && foco.u === u, av = quiereAlgo(u) || u.k === 'misiones' && misiones().some(q => q.done && !q.got); if (!u.hist) OV.ico('comun', INTERFAZ[u.k].join('|'), x - 13, y - 44, 26, on ? '#ffd76a' : '#0b0e1a'); OV.texto(u.k === 'misiones' ? 'Olmo' : u.name, x, y - 3, on ? 17 : 15, on ? '#fff3c0' : u.hist ? '#fff3d0' : '#ffe2a0'); if (av) bota(x + (u.hist ? 0 : 24), y - (u.hist ? 21 : 20)); }
   for (const g of MUN.grupos) { const [x, y] = OV.copa(g.cuerpos[0]), on = foco && foco.g === g; OV.texto(g.hist || 'Nivel ' + g.nv, x, y, on || g.hist ? 17 : 14, g.hist || cazaAqui(g) ? '#ffd23f' : on ? '#ffd0b0' : '#ffb09a'); } rotulosHist();

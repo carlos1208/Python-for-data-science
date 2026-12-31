@@ -45,13 +45,20 @@ function cose(o, L, pelo) { // geometría: { p posiciones, n normales, c colores
   const r = new THREE.BufferGeometry(), at = (k, a, n, z) => r.setAttribute(k, new THREE.BufferAttribute(a, n, z)); at('position', pos, 3); at('normal', nor, 4, true); at('aCol', col, 4, true); at('skinIndex', ji, 4); at('skinWeight', jw, 4, true); r.setIndex(new THREE.BufferAttribute(ix, 1)); return r;
 }
 const VESTIDAS = new Map(); // figuras vestidas, las últimas primero: probarse ropa no puede llenar la memoria. Si se tira una que aún se ve, la gráfica la vuelve a recibir sola
-function vestida(m, look) { let o = VESTIDAS.get(look.key); if (o) VESTIDAS.delete(look.key); else o = cose(geoDe(m, look.p, look.t, codDe(look)), look.cose(), look.pelo); VESTIDAS.set(look.key, o); if (VESTIDAS.size > 24) { const [k, g] = VESTIDAS.entries().next().value; VESTIDAS.delete(k); g.dispose(); } return o; }
+function vestida(m, look) { let o = VESTIDAS.get(look.key); if (o) VESTIDAS.delete(look.key); else { o = cose(geoDe(m, look.p, look.t, codDe(look)), look.cose(), look.pelo); if (m.W) o = HECHURA.malla(o, m.W); } VESTIDAS.set(look.key, o); if (VESTIDAS.size > 24) { const [k, g] = VESTIDAS.entries().next().value; VESTIDAS.delete(k); g.dispose(); } return o; }
+
+function cuerpoDe(m, look) { // la malla de una figura, ya con su talle y con lo que lleve cosido
+  if (look.cose) return vestida(m, look); const p = look.p || Object.keys(m.g || {}), k = look.key || JSON.stringify([look.m, look.p, look.t, look.k]); if (!m.W) return geoDe(m, p, look.t, codDe(look), k);
+  const q = k + '·' + m.id; let o = GEO.get(q); if (!o) { o = HECHURA.malla(geoDe(m, p, look.t, codDe(look)), m.W); o.userData.comun = 1; GEO.set(q, o); } return o;
+}
 
 // ---- Material único del juego: luz física + color por vértice, contraluz, destello de golpe, disolución y capa de nieve, musgo o ceniza ----
 // En los sombreadores, nunca pow() de algo que pueda ser negativo: en muchos móviles no da un número y acaba en manchas negras (en los bordes, el suavizado saca un color por debajo de cero). Lo vigila tests/imposibles.js
 const RELOJ = { value: 0 }, CIMA = { value: new THREE.Color(1, 1, 1) }, CIMAK = { value: 0 }, VIENTO = { value: 1 }, OLA = { value: 0 }; // OLA: cuánto salta el público de la arena, de 0 a 1
-function material({ hoja = 0, cima = 0, std = {}, rim = 0, brizna = 0 } = {}) { // brizna: la cara de atrás no invierte la luz
-  const u = { uT: RELOJ, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uAura: { value: new THREE.Vector4(1, 1, 1, 0) }, uTinte: { value: new THREE.Vector4(1, 1, 1, 0) }, uRim: { value: new THREE.Color(1, .95, .85) }, uRimK: { value: rim }, uAlfa: { value: 1 }, uLuz: { value: 1.7 }, uCima: CIMA, uCimaK: cima ? CIMAK : { value: 0 }, uViento: VIENTO, uOla: OLA };
+// Luz de dibujo: en vez de apagarse poco a poco, la luz cae en tres tonos con el borde suave, como en una ilustración
+const TONOS = `float dotNL=smoothstep(.03,.13,dot(geometryNormal,directLight.direction))*.66+smoothstep(.56,.66,dot(geometryNormal,directLight.direction))*.3;`, LUZ_TONOS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );\n\tvec3 irradiance', TONOS + '\n\tvec3 irradiance');
+function material({ hoja = 0, cima = 0, std = {}, rim = 0, brizna = 0, viva = 1 } = {}) { // brizna: la cara de atrás no invierte la luz
+  const u = { uT: RELOJ, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uAura: { value: new THREE.Vector4(1, 1, 1, 0) }, uTinte: { value: new THREE.Vector4(1, 1, 1, 0) }, uRim: { value: new THREE.Color(1, .95, .85) }, uRimK: { value: rim }, uAlfa: { value: 1 }, uLuz: { value: 1.7 }, uCima: CIMA, uCimaK: cima ? CIMAK : { value: 0 }, uViento: VIENTO, uOla: OLA, uViva: { value: viva } };
   const m = new THREE.MeshStandardMaterial({ roughness: .82, metalness: 0, ...std }); m.userData.u = u; m.customProgramCacheKey = () => 'aldrun' + hoja + brizna;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
@@ -68,8 +75,8 @@ function material({ hoja = 0, cima = 0, std = {}, rim = 0, brizna = 0 } = {}) { 
       #ifdef USE_INSTANCING
       if(aCol.a*255.>5.5&&aCol.a*255.<6.5){float q=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9,78.2)))*437.5),s=sin(uT*(6.+q*4.)+q*40.);transformed.y+=max(0.,s)*(.012+uOla*.3);transformed.x+=sin(uT*(.8+q)+q*20.)*.05*position.y;}
       #endif` : ''}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vC;varying vec4 vI;uniform vec4 uFlash,uAura,uTinte;uniform vec3 uRim,uCima;uniform float uRimK,uAlfa,uLuz,uCimaK;\nfloat b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}\nfloat b4(vec2 a){return b2(.5*a)*.25+b2(a);}')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat alf=uAlfa*vI.a;if(alf<.995&&b4(gl_FragCoord.xy)>=alf)discard;float cod=floor(vC.a*255.+.5);diffuseColor.rgb*=pow(max(vC.rgb,0.),vec3(2.2))*vI.rgb;if(uTinte.a>0.)diffuseColor.rgb=mix(diffuseColor.rgb,uTinte.rgb*(dot(diffuseColor.rgb,vec3(.3,.59,.11))*1.3+.07),uTinte.a);')
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', LUZ_TONOS).replace('#include <common>', '#include <common>\nvarying vec4 vC;varying vec4 vI;uniform vec4 uFlash,uAura,uTinte;uniform vec3 uRim,uCima;uniform float uRimK,uAlfa,uLuz,uCimaK,uViva;\nfloat b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}\nfloat b4(vec2 a){return b2(.5*a)*.25+b2(a);}')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat alf=uAlfa*vI.a;if(alf<.995&&b4(gl_FragCoord.xy)>=alf)discard;float cod=floor(vC.a*255.+.5);diffuseColor.rgb*=pow(max(vC.rgb,0.),vec3(2.2))*vI.rgb;if(uViva>1.){float gv=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=max(mix(vec3(gv),diffuseColor.rgb,uViva),0.)*(1.+(uViva-1.)*.9);}if(uTinte.a>0.)diffuseColor.rgb=mix(diffuseColor.rgb,uTinte.rgb*(dot(diffuseColor.rgb,vec3(.3,.59,.11))*1.3+.07),uTinte.a);')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>' + (brizna ? '\nnormal=normalize(vNormal);nonPerturbedNormal=normal;' : ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif(cod==1.)roughnessFactor=.36;else if(cod==3.||cod==5.)roughnessFactor=.18;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(cod==1.)metalnessFactor=.72;')
@@ -82,6 +89,30 @@ function material({ hoja = 0, cima = 0, std = {}, rim = 0, brizna = 0 } = {}) { 
   return m;
 }
 
+// ---- Trazo de tinta: la misma figura un poco más gorda, vista por dentro y casi negra. Asoma solo por los bordes, como el contorno de un dibujo ----
+const TRAZO = { x: { value: new THREE.Vector2(.002, .002) }, g: { value: 1.5 } }; // x: un píxel en medidas de pantalla; g: grosor
+function rasgo(o) { // hacia dónde engorda cada vértice: la media de los que comparten sitio, para que el trazo no se abra en las esquinas
+  if (o.attributes.aTr) return o; const P = o.attributes.position.array, N = o.attributes.normal, n = P.length / 3, k = N.normalized && N.array instanceof Int8Array ? 1 / 127 : 1, S = N.itemSize, Q = N.array, T = 1 << Math.ceil(Math.log2(n * 2 + 1)), H = new Int32Array(T).fill(-1), de = new Int32Array(n), A = new Float32Array(n * 3), r = new Int8Array(n * 4);
+  for (let i = 0; i < n; i++) { const x = Math.round(P[i * 3] * 900), y = Math.round(P[i * 3 + 1] * 900), z = Math.round(P[i * 3 + 2] * 900); let h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & T - 1, j; while ((j = H[h]) >= 0 && (Math.round(P[j * 3] * 900) !== x || Math.round(P[j * 3 + 1] * 900) !== y || Math.round(P[j * 3 + 2] * 900) !== z)) h = h + 1 & T - 1; if (j < 0) H[h] = j = i; de[i] = j; for (let q = 0; q < 3; q++) A[j * 3 + q] += Q[i * S + q] * k; }
+  for (let i = 0; i < n; i++) { const j = de[i] * 3, l = Math.hypot(A[j], A[j + 1], A[j + 2]); for (let q = 0; q < 3; q++) r[i * 4 + q] = l > .05 ? A[j + q] / l * 127 : Q[i * S + q] * k * 127; } o.setAttribute('aTr', new THREE.BufferAttribute(r, 4, true)); return o;
+}
+function matTrazo(u) { return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uAlfa: u.uAlfa, uFlash: u.uFlash, uPx: TRAZO.x, uGr: TRAZO.g }, vertexShader: `attribute vec4 aCol,aTr;uniform vec2 uPx;uniform float uGr;varying vec3 vC;
+  #include <common>
+  #include <skinning_pars_vertex>
+  void main(){vec3 objectNormal=aTr.xyz;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  vC=aCol.rgb;vec4 m=modelViewMatrix*vec4(transformed,1.);vec3 n=normalize((modelViewMatrix*vec4(objectNormal,0.)).xyz);gl_Position=projectionMatrix*m;vec2 d=(projectionMatrix*vec4(n,0.)).xy;float l=length(d);
+  float g=uGr*clamp(26./gl_Position.w,.75,2.);gl_Position.xy+=l>1e-4?d/l*min(1.,length(n.xy)*2.)*uPx*g*gl_Position.w:vec2(0.);gl_Position.z+=.0004*gl_Position.w;if(aCol.a*255.>1.5&&aCol.a*255.<2.5)gl_Position=vec4(2.,2.,2.,1.);}`,
+  fragmentShader: `varying vec3 vC;uniform float uAlfa;uniform vec4 uFlash;float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}float b4(vec2 a){return b2(.5*a)*.25+b2(a);}
+  void main(){if(uAlfa<.995&&b4(gl_FragCoord.xy)>=uAlfa)discard;vec3 c=pow(max(vC,0.),vec3(2.2));gl_FragColor=vec4(mix(c*.1+vec3(.006,.003,.012),uFlash.rgb,uFlash.a*.6),1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }` }); }
+function trazaPieza(m) { const t = new THREE.Mesh(rasgo(m.geometry), matTrazo(m.material.userData.u)); t.userData.trazo = 1; m.add(t); return t; }
+
 // ---- Personaje animado ----
 const CLIPS = new Map();
 function clipsDe(m) {
@@ -92,22 +123,23 @@ function clipsDe(m) {
       if (Array.isArray(off)) val = off; else if (t === 1) { const a = new Int16Array(m.buf, off, n * 4); val = Float32Array.from(a, x => x / 32767); } else val = new Float32Array(m.buf, off, n * 3);
       T.push(new (t === 1 ? THREE.QuaternionKeyframeTrack : THREE.VectorKeyframeTrack)(name.replace(/[.[\]:/\s]/g, '_') + ['.position', '.quaternion', '.scale'][t], times, val, undefined));
     }
-    o[k] = new THREE.AnimationClip(k, d, T);
+    if (!m.W) { o[k] = new THREE.AnimationClip(k, d, T); continue; } let c = null; Object.defineProperty(o, k, { enumerable: true, get: () => c ||= HECHURA.pasa(m, new THREE.AnimationClip(k, d, T)) }); // las de otro talle, cuando haga falta cada una
   }
   CLIPS.set(m.id, o); return o;
 }
-const ESCALA = 1.14; // tamaño de los personajes respecto a la casilla
+const ESCALA = 1.24; // tamaño de los personajes respecto a la casilla
 class Actor { // look: {m modelo, p piezas, t tinta, k códigos, h alto, y vuelo, alt equivalencias de animación}
   constructor(look) {
-    this.look = look; this.g = new THREE.Group(); this.c = new THREE.Group(); this.g.add(this.c); const m = this.m = MODELOS.get(look.m); if (!m) throw Error('Falta el modelo ' + look.m);
+    this.look = look; this.g = new THREE.Group(); this.c = new THREE.Group(); this.g.add(this.c); const m = this.m = HECHURA.de(MODELOS.get(look.m), look.talle); if (!m) throw Error('Falta el modelo ' + look.m);
     this.B = {}; const B = m.b.map(([n, p, ...v]) => { const b = new THREE.Bone(); b.name = n.replace(/[.[\]:/\s]/g, '_'); b.position.set(v[0], v[1], v[2]); b.quaternion.set(v[3], v[4], v[5], v[6]); b.scale.set(v[7], v[8], v[9]); this.B[n] = b; return b; });
     m.b.forEach(([, p], i) => (p < 0 ? this.c : B[p]).add(B[i])); const ib = m.ibm ||= new Float32Array(m.buf.slice(m.ib, m.ib + m.j.length * 64));
     const sk = new THREE.Skeleton(m.j.map(i => B[i]), m.j.map((_, i) => new THREE.Matrix4().fromArray(ib, i * 16)));
-    this.mat = material({ rim: look.rim ?? .55, std: look.std }); if (look.luz) this.mat.userData.u.uLuz.value = look.luz; this.u = this.mat.userData.u;
-    this.mesh = new THREE.SkinnedMesh(look.cose ? vestida(m, look) : geoDe(m, look.p || Object.keys(m.g || {}), look.t, codDe(look), look.key || JSON.stringify([look.m, look.p, look.t, look.k])), this.mat); this.mesh.bind(sk, new THREE.Matrix4()); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = !look.std; this.c.add(this.mesh);
-    const b0 = look.b0 ?? m.h[0], h0 = look.h0 || m.h[1] - b0; this.s = (look.h || 1.5) * ESCALA / h0; this.alto = (look.h || 1.5) * ESCALA + (look.y || 0); this.c.scale.setScalar(this.s); this.y0 = (look.y || 0) - b0 * this.s; this.c.position.y = this.y0;
+    this.mat = material({ rim: look.rim ?? .55, std: look.std, viva: 1.22 }); if (look.luz) this.mat.userData.u.uLuz.value = look.luz; this.u = this.mat.userData.u;
+    this.mesh = new THREE.SkinnedMesh(cuerpoDe(m, look), this.mat); this.mesh.bind(sk, new THREE.Matrix4()); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = !look.std; this.c.add(this.mesh);
+    if (TRAZO.g.value && !look.std) { this.traz = new THREE.SkinnedMesh(rasgo(this.mesh.geometry), matTrazo(this.u)); this.traz.bind(sk, new THREE.Matrix4()); this.traz.frustumCulled = false; this.c.add(this.traz); }
+    const b0 = look.b0 ?? m.h[0], h0 = m.alto || look.h0 || m.h[1] - b0; this.s = (look.h || 1.5) * ESCALA / h0; this.alto = (look.h || 1.5) * ESCALA + (look.y || 0); this.c.scale.setScalar(this.s); this.y0 = (look.y || 0) - b0 * this.s; this.c.position.y = this.y0;
     this.hs = Object.entries(look.hs || {}).filter(([n]) => this.B[n]).map(([n, v]) => [this.B[n], ...(Array.isArray(v) ? v : [v, v, v])]);
-    this.mx = new THREE.AnimationMixer(this.c); this.cl = clipsDe(m); this.act = null; this.t = Math.random() * 9; this.rot = 0; this.ang = 0; this.recto = []; this.fijos = []; if (look.extra) look.extra(this); this.base('idle', 0); this.asienta();
+    this.mx = new THREE.AnimationMixer(this.c); this.cl = clipsDe(m); this.act = null; this.t = Math.random() * 9; this.rot = 0; this.ang = 0; this.recto = []; this.fijos = []; if (look.extra) look.extra(this); if (this.traz) { const L = []; this.g.traverse(o => o.userData.suya && o.castShadow && !o.material.transparent && L.push(o)); L.forEach(trazaPieza); } this.base('idle', 0); this.asienta();
   }
   asienta() { // tras cambiar proporciones: pies en el suelo y objetos de la mano derechos
     const v = new THREE.Vector3(), bajo = () => { this.c.updateMatrixWorld(true); return Math.min(...Object.values(this.B).map(b => b.getWorldPosition(v).y)); }; this.mx.update(0);
@@ -133,5 +165,5 @@ class Actor { // look: {m modelo, p piezas, t tinta, k códigos, h alto, y vuelo
     if (this.tick) this.tick(dt, this.reloj);
   }
   libera() { // suelta también lo que se le hizo a medida (auras, adornos, chispas): si se queda en la gráfica, al cabo de muchos mapas el móvil la corta
-    this.g.removeFromParent(); this.g.traverse(m => { if (m === this.mesh || !m.geometry) return; if (!m.geometry.userData.comun) m.geometry.dispose(); if (m.userData.suya) m.material.dispose(); }); this.mat.dispose(); this.mesh.skeleton.dispose(); this.mx.stopAllAction(); if (this.alLiberar) this.alLiberar(); }
+    this.g.removeFromParent(); this.g.traverse(m => { if (m === this.mesh || m === this.traz || !m.geometry) return; if (m.userData.trazo) return m.material.dispose(); if (!m.geometry.userData.comun) m.geometry.dispose(); if (m.userData.suya) m.material.dispose(); }); this.mat.dispose(); if (this.traz) this.traz.material.dispose(); this.mesh.skeleton.dispose(); this.mx.stopAllAction(); if (this.alLiberar) this.alLiberar(); }
 }

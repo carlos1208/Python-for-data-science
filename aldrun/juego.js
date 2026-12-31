@@ -34,13 +34,21 @@ function mideBarra() { // lo que la interfaz ocupa por abajo: la barra (en el m�
 function sigueLucha(dt) {
   if (CAM.libre || M3.cine.k > .01) return; const C = M3.C;
   if (!miTurno() || CAM.u !== F.cur) { // el encuadre no cambia mientras se piensa la jugada
-    CAM.u = miTurno() ? F.cur : null; const pts = [], mete = (v, ...k) => pts.push([(v.x - v.y) * Math.SQRT1_2, (v.x + v.y - 14) * Math.SQRT1_2, ...k]), m = margenes(), [l, ar, ab, tope] = estrecho() ? [4, 18, 8, 2] : bajo() ? [16, 6, 2, 2.2] : [235, 30, 14, 1.5];
-    for (const u of F.units) if (!u.dead && u.v && u.v.act && !oculto(u)) mete(u.v, ...u === (F.cur || LU.u) ? [2.6, 3.2, 1.7] : [1.2, 2.5, .9]); for (const c of modo === 'previa' ? F.starts[bando()] : CAM.u ? F.reach(CAM.u).values() : []) mete(c, .9, .9, .8); if (!pts.length) return;
+    CAM.u = miTurno() ? F.cur : null; const pts = [], mete = (v, ...k) => pts.push([(v.x - v.y) * Math.SQRT1_2, (v.x + v.y - 14) * Math.SQRT1_2, ...k]), m = margenes(), [l, ar, ab, tope] = estrecho() ? [4, 14, 6, 2.3] : bajo() ? [16, 6, 2, 2.2] : [235, 30, 14, 1.5];
+    const quien = F.cur || LU.u, cerca = quien && modo === 'lucha' && !bajo() && innerWidth < 860 ? CAM.u ? [7, 4] : [6, 3] : null; // en el móvil, quien actúa, los rivales que tiene a tiro y los suyos más próximos; lo demás se ve arrastrando
+    const riv = cerca ? F.units.filter(u => !u.dead && u.v && ene(u) !== ene(quien) && !oculto(u)).sort((a, b) => dist(a, quien) - dist(b, quien)).slice(0, 2) : []; // siempre se ve a alguien a quien pegar
+    for (const u of F.units) if (!u.dead && u.v && u.v.act && !oculto(u) && (!cerca || riv.includes(u) || dist(u, quien) <= cerca[ene(u) === ene(quien) ? 1 : 0])) mete(u.v, ...u === quien ? [1.7, 3.3, 1.3] : [1.1, 2.8, .8]); for (const c of modo === 'previa' ? F.starts[bando()] : CAM.u ? F.reach(CAM.u).values() : []) mete(c, .9, .9, .8); if (!pts.length) return;
     Object.assign(CAM, M3.encaja(pts, [l, m[0] + ar, innerWidth - l, innerHeight - Math.max(m[1], estrecho() || bajo() || CAM.consejo ? CAM.barra : 0) - ab], tope));
   }
   const k = 1 - Math.exp(-dt * 2.4); C.zoom += (CAM.z - C.zoom) * k; C.pa += (CAM.a - C.pa) * k; C.pb += (CAM.b - (C.fb || 0) / C.zoom - C.pb) * k;
 }
-const mueveCamara = () => { if (F && modo !== 'mundo' && !CAM.libre) { CAM.libre = 1; const b = $('bcam'); if (b) b.hidden = false; } };
+// En el mapa la cámara va cerca del grupo y lo sigue. Si alguien la mueve a mano se queda donde la ponga hasta que el grupo eche a andar, y el acercamiento que elija se respeta
+const cercania = () => G && G.opt.lejos ? 1 : estrecho() ? 1.95 : bajo() ? 1.75 : 1.3;
+function sigueMundo(dt) {
+  const C = M3.C, L = MUN.lider && MUN.lider.v; if (!L) return; const z = CAM.zm || cercania(); if (MUN.camino.length) CAM.quieta = 0; if (CAM.quieta) return;
+  const a = (L.x - L.y) * Math.SQRT1_2, b = (L.x + L.y - 14) * Math.SQRT1_2 - .5, k = CAM.salta ? 1 : 1 - Math.exp(-dt * 3.2); CAM.salta = 0; C.zoom += (z - C.zoom) * k; C.pa += (a - C.pa) * k; C.pb += (b - (C.fb || 0) / C.zoom - C.pb) * k; if (k === 1) M3.aplica();
+}
+const mueveCamara = () => { if (modo === 'mundo') { CAM.quieta = 1; CAM.zm = M3.C.zoom; return; } if (F && modo !== 'mundo' && !CAM.libre) { CAM.libre = 1; const b = $('bcam'); if (b) b.hidden = false; } };
 AC.camara = () => { CAM.libre = 0; CAM.u = null; $('bcam').hidden = true; suena('clic'); };
 const margenes = () => modo === 'titulo' || modo === 'carga' ? [0, 0] : modo === 'crear' ? [0, estrecho() ? innerHeight * .6 : bajo() ? 130 : 0] : estrecho() ? [92, 196] : bajo() ? [36, 88] : [56, 126];
 function talla() { M3.tamano(innerWidth, innerHeight, margenes()); OV.tamano(innerWidth, innerHeight); }
@@ -86,7 +94,7 @@ function avanza(dt, v) { // adelanta el juego un paso corto, sin dibujar
 }
 function cuadro(dt, pinta = 1) { // pinta = 0 avanza sin dibujar (lo usan las pruebas). Cada parte va por su cuenta: si una falla, las demás siguen
   const v = /previa|lucha|fin/.test(modo) ? ritmo() : 1, vivos = []; EF.vel = v; for (let q = dt; q > 0; q -= .05) protege('el paso del juego', () => avanza(Math.min(.05, q), v)); // un cuadro largo se reparte: en un aparato lento se ve a saltos, pero no a cámara lenta
-  protege('las marcas', () => { if (modo === 'mundo' && MUN) marcasMundo(dt); else if (F && LU && /previa|lucha|fin/.test(modo)) { sigueLucha(dt); marcasLucha(); } }); protege('las figuras', () => coloca(vivos, dt * v));
+  protege('las marcas', () => { M3.C.sigue = modo === 'mundo' ? 1 : 0; if (modo === 'mundo' && MUN) { sigueMundo(dt); marcasMundo(dt); } else if (F && LU && /previa|lucha|fin/.test(modo)) { sigueLucha(dt); marcasLucha(); } }); protege('las figuras', () => coloca(vivos, dt * v));
   if (pinta) protege('los retratos', () => RETRATO.cuadro(dt)); protege('el dibujo', () => M3.cuadro(dt, vivos, v, pinta));
   protege('los rótulos', () => { OV.limpia(); if ($('velo').hidden && !CH) { if (modo === 'mundo' && MUN) rotulosMundo(); else if (F && LU && /previa|lucha/.test(modo)) rotulosLucha(); } OV.numeros(dt * v); });
 }
