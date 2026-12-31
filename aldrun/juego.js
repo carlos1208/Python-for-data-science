@@ -45,7 +45,7 @@ function sigueLucha(dt) {
 // En el mapa la cámara va cerca del grupo y lo sigue. Si alguien la mueve a mano se queda donde la ponga hasta que el grupo eche a andar, y el acercamiento que elija se respeta
 const cercania = () => G && G.opt.lejos ? 1 : estrecho() ? 1.8 : bajo() ? 1.65 : 1.3;
 function sigueMundo(dt) {
-  const C = M3.C, L = MUN.lider && MUN.lider.v; if (!L) return; const z = CAM.zm || cercania(); if (MUN.camino.length) CAM.quieta = 0; if (CAM.quieta) return;
+  const C = M3.C, L = MUN.lider && MUN.lider.v; if (!L) return; C.baja = G.opt.lejos ? 0 : .13; const z = CAM.zm || cercania(); if (MUN.camino.length) CAM.quieta = 0; if (CAM.quieta) return;
   const a = (L.x - L.y) * Math.SQRT1_2, b = (L.x + L.y - 14) * Math.SQRT1_2 - .5, k = CAM.salta ? 1 : 1 - Math.exp(-dt * 3.2); CAM.salta = 0; C.zoom += (z - C.zoom) * k; C.pa += (a - C.pa) * k; C.pb += (b - (C.fb || 0) / C.zoom - C.pb) * k; if (k === 1) M3.aplica();
 }
 const mueveCamara = () => { if (modo === 'mundo') { CAM.quieta = 1; CAM.zm = M3.C.zoom; return; } if (F && modo !== 'mundo' && !CAM.libre) { CAM.libre = 1; const b = $('bcam'); if (b) b.hidden = false; } };
@@ -94,7 +94,7 @@ function avanza(dt, v) { // adelanta el juego un paso corto, sin dibujar
 }
 function cuadro(dt, pinta = 1) { // pinta = 0 avanza sin dibujar (lo usan las pruebas). Cada parte va por su cuenta: si una falla, las demás siguen
   const v = /previa|lucha|fin/.test(modo) ? ritmo() : 1, vivos = []; EF.vel = v; for (let q = dt; q > 0; q -= .05) protege('el paso del juego', () => avanza(Math.min(.05, q), v)); // un cuadro largo se reparte: en un aparato lento se ve a saltos, pero no a cámara lenta
-  protege('las marcas', () => { M3.C.sigue = modo === 'mundo' ? 1 : 0; if (modo === 'mundo' && MUN) { sigueMundo(dt); marcasMundo(dt); } else if (F && LU && /previa|lucha|fin/.test(modo)) { sigueLucha(dt); marcasLucha(); } }); protege('las figuras', () => coloca(vivos, dt * v));
+  protege('las marcas', () => { M3.C.sigue = modo === 'mundo' ? 1 : 0; if (modo !== 'mundo') M3.C.baja = 0; if (modo === 'mundo' && MUN) { sigueMundo(dt); marcasMundo(dt); } else if (F && LU && /previa|lucha|fin/.test(modo)) { sigueLucha(dt); marcasLucha(); } }); protege('las figuras', () => coloca(vivos, dt * v));
   if (pinta) protege('los retratos', () => RETRATO.cuadro(dt)); protege('el dibujo', () => M3.cuadro(dt, vivos, v, pinta));
   protege('los rótulos', () => { OV.limpia(); if ($('velo').hidden && !CH) { if (modo === 'mundo' && MUN) rotulosMundo(); else if (F && LU && /previa|lucha/.test(modo)) rotulosLucha(); } OV.numeros(dt * v); });
 }
