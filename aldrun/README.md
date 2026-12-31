@@ -79,6 +79,14 @@ El aspecto viaja en diez letras, once con estela (`aspectoDe`, en `partida.js`) 
 - **Los sombreadores no se tiran** (`sueltaMat`, en `modelos.js`): al soltar una figura se guarda su sombreador ya compilado. Antes se volvía a compilar con cada retrato, y era lo más lento de abrir un mapa.
 - **El grupo en el mapa** (`viaje.js`): al pararse, los compañeros se abren a los lados de quien guía, la mascota se queda a su derecha y los monstruos que hayan quedado encima se apartan.
 
+## Luz, texturas y movimiento
+
+- **Luz volumétrica** (`haces.js`): en cada mapa caen entre tres y seis rayos en la dirección del sol, dejan su mancha en el suelo y encienden a quien los cruza. Cuántos, de qué ancho, fuerza y color, por región, en `TIPO`. En combate bajan a la mitad para que se distinga a cada uno. En calidad media y alta, además, se recorre el aire a un cuarto de resolución con el mapa de sombras y la profundidad: así los árboles recortan la luz.
+- **Texturas** (`grano.js`): una sola imagen de 256 × 256, hecha por código, con cuatro dibujos (tela, cuero, veta y piedra). Cada vértice dice de qué está hecho, junto al código de superficie de su color, y el dibujo también muerde el borde de las sombras. El del suelo de cada región está en `GRANO.SUELO`.
+- **Esqueleto y malla** (`miembros.js`, `telas.js`): cada pierna es una malla de una pieza que dobla por la rodilla y el tobillo. La capa lleva cuatro huesos y el pelo tres, movidos por muelles: ondean al correr y se posan al parar. Las faldas siguen a la cadera y a los muslos.
+- **Cambios de animación** (`modelos.js`): un solo `AnimationMixer` por figura. `cruza` pasa de reposo a andar, correr o atacar con `crossFadeTo(siguiente, duración, true)`, y todos los pesos cambian a la vez para que nunca asome la postura de brazos en cruz. Al andar se arranca y se frena poco a poco.
+- **Pisadas** (`marcha.js`, `pisadas.js`): el pie apoyado se queda clavado en su sitio hasta que despega. Justo cuando toca el suelo suena según lo que pisa, levanta polvo y deja huella (nieve, arena y barro, las más hondas). Lo que hace cada suelo está en `SUELO`.
+
 ## Efectos de los poderes
 
 Cada hechizo se cuenta en tres pasos: el oficio lo prepara a su manera, con su sello en el suelo; el elemento decide qué vuela y cómo estalla; y la estela del conjunto añade su dibujo. Los hechizos de nivel 150, 190 y 200 son remates: la escena se oscurece, sale el rótulo con el retrato y el golpe termina con la figura gigante del oficio.
@@ -260,6 +268,9 @@ Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 
 | `testigo.js` | La marca que se deja antes de lo más pesado, para saber al abrir si la vez anterior el móvil cerró el juego |
 | `modelos.js`, `aspecto.js`, `modelos/` | Personajes y monstruos animados, trazo de tinta y luz de dibujo |
 | `talles.js`, `rostro.js` | Proporciones del cuerpo, y cara y peinado de cada clase |
+| `miembros.js`, `telas.js` | Piernas de una pieza, y huesos con muelle de la capa, el pelo y las faldas |
+| `marcha.js`, `pisadas.js` | Pies que no patinan, y sonido, polvo y huella de cada paso |
+| `grano.js`, `haces.js` | Texturas de tela, cuero, madera, piedra y suelo, y rayos de luz en el aire |
 | `gente.js` | Las figuras de la gente de la historia y de lo que se recoge en el mapa |
 | `arnes.js` | La armadura propia de cada clase, de la tela a la leyenda: casco, hombros, pecho, cadera, brazos, piernas, espalda y capa |
 | `ropero.js` | Colores, emblema, aura y traje de cada conjunto, y las formas con las que se cosen las piezas |
