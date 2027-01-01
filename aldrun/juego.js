@@ -9,13 +9,14 @@ async function subeNube() {
   if (!nube.lista || nube.ocupada || !nube.sucia || !G) return; nube.ocupada = 1; nube.sucia = 0;
   try { await nube.doc.set({ json: JSON.stringify(partidaReal()), ts: G.ts, parte: parte() }); nube.no = 0; } catch (e) { if (negado(e) && ++nube.no > 2) nube.lista = 0; } setTimeout(() => { nube.ocupada = 0; subeNube(); }, 4000);
 }
+const avance = g => g.heroes.reduce((s, h) => s + h.lvl, 0), sueltaOtra = () => { if (!nube.otra) return; nube.otra = null; nube.lista = nube.doc ? 1 : 0; nube.sucia = 1; }; // sueltaOtra: quien juega ha elegido la partida de este aparato
 async function iniciaNube() {
   if (!window.claude || !claude.use) return;
   try {
     const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); if (!db || !user) return; const id = await user.id(); if (!id) return; protege('la arena', () => iniciaArena(db, user, id));
     nube.doc = db.doc('data/users/' + id + '/save'); let s = await nube.doc.get(); const viejo = () => s.metadata && s.metadata.fromCache; if (viejo()) { await pausa(2500); s = await nube.doc.get(); if (viejo()) return; }
     const d = s.exists ? validaPartida(JSON.parse(s.data().json)) : null, loc = leeLocal();
-    if (d && (!loc || d.ts > loc.ts)) { nube.otra = d; if (modo === 'titulo') pintaPortada(); else if (modo !== 'crear') { aviso('En tu cuenta hay una partida más reciente: la verás en la portada'); return; } }
+    if (d && (!loc || d.ts > loc.ts || avance(d) > avance(loc))) { nube.otra = d; if (modo === 'titulo') pintaPortada(); else aviso('En tu cuenta hay otra partida más avanzada: la verás en la portada'); return; } // mientras no se elija una de las dos, la de la cuenta no se toca
     nube.lista = 1; if (G) { nube.sucia = 1; subeNube(); }
   } catch { } finally { if (!MR.db) { MR.est = 'sin'; repintaFeria(); } }
 }

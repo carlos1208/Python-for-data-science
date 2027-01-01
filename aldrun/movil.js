@@ -15,7 +15,7 @@ async function comparteTexto(t) { // true si se ha abierto la hoja de compartir;
 const aparatoApp = () => `${PUENTE ? PUENTE.aparato() : APP.ios ? 'iPhone o iPad' : 'web'}, ${innerWidth}×${innerHeight}, gráficos ${['bajos', 'medios', 'altos'][M3.calidad]}`;
 AC.opina = () => { suena('clic'); return comparteTexto(`Crónicas de Aldrún, versión ${APP.v}\n\nQué me ha gustado:\n\nQué no funciona o no se entiende:\n\n(${aparatoApp()}; grupo de nivel ${Math.max(...grupo().map(h => h.lvl))}; fallos apuntados: ${FALLOS.length}${FALLOS.slice(-3).map(f => `; ${f.d}: ${String(f.m).slice(0, 140)}`).join('')})`); };
 AC.llevacod = () => { const c = aCodigo(partidaReal()); PN.cod = c; suena('clic'); return comparteTexto(c); };
-const appHtml = () => !APP.v ? '' : `<div class="ajuste"><div><b>Cuéntanos qué tal</b><small>Versión ${APP.v}. Abre un mensaje con lo justo para poder arreglar lo que falle</small></div>${boton('Opinar', 'data-a="opina"')}</div>`;
+const appHtml = () => redHtml() + (!APP.v ? '' : `<div class="ajuste"><div><b>Cuéntanos qué tal</b><small>Versión ${APP.v}. Abre un mensaje con lo justo para poder arreglar lo que falle</small></div>${boton('Opinar', 'data-a="opina"')}</div>`);
 
 // ---- Instalar: en iPhone se hace a mano desde Safari; en los demás lo ofrece el navegador ----
 addEventListener('beforeinstallprompt', e => { if (!APP.v) return; e.preventDefault(); APP.pide = e; if (modo === 'titulo') pintaPortada(); });

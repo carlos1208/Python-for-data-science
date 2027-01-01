@@ -1,6 +1,7 @@
 // Prepara el juego para el móvil a partir de los mismos archivos de siempre. Sin dependencias: Node 20 o posterior.
 //   node tools/movil.mjs web <carpeta>        la versión web instalable (iPhone, Android y ordenador), lista para subir a cualquier sitio de archivos
 //   node tools/movil.mjs apk <salida.apk>     la app de Android, con el juego entero dentro. Con --prueba, abierta a las herramientas de desarrollo
+// Con RED_URL y RED_CLAVE (la dirección del proyecto de Supabase y su clave publicable) la app lleva el juego en línea; sin ellas, se juega a solas. Ver servidor/LEEME.md
 // Para el APK hacen falta Java y, en Ubuntu: apt install aapt apksigner dalvik-exchange zipalign. Las clases de Android se bajan de Maven Central la primera vez (200 MB).
 // La firma se lee de FIRMA (almacén) y FIRMA_CLAVE. Sin ellas firma con una de usar y tirar: sirve para probar, no para actualizar una app ya instalada.
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { Readable } from 'node:stream'; import { pipeline } from 'node:stream/promises';
@@ -8,15 +9,16 @@ const RAIZ = path.join(import.meta.dirname, '..'), MOVIL = path.join(RAIZ, 'movi
 if (!['web', 'apk'].includes(que) || !destino) { console.error('Uso: node tools/movil.mjs web <carpeta> | apk <salida.apk> [--prueba]'); process.exit(2); }
 
 // ---- El juego: solo lo que se usa al jugar ----
-const anda = (d, b = '') => fs.readdirSync(path.join(d, b), { withFileTypes: true }).flatMap(e => e.isDirectory() ? anda(d, b + e.name + '/') : [b + e.name]), FUERA = /^(tests|tools|movil|dist)\/|\.md$|^\./;
+const anda = (d, b = '') => fs.readdirSync(path.join(d, b), { withFileTypes: true }).flatMap(e => e.isDirectory() ? anda(d, b + e.name + '/') : [b + e.name]), FUERA = /^(tests|tools|movil|servidor|dist)\/|\.md$|^\./;
+const RED_URL = (process.env.RED_URL || '').replace(/\/+$/, ''), RED_CLAVE = process.env.RED_CLAVE || ''; if (RED_URL || RED_CLAVE) { if (!/^https:\/\/[a-z0-9.-]+$/.test(RED_URL)) throw Error('RED_URL tiene que ser https://… y nada más'); if (!/^[\w.-]{20,600}$/.test(RED_CLAVE) || /^sb_secret_/.test(RED_CLAVE) || /"role":"(?!anon)/.test(Buffer.from(RED_CLAVE.split('.')[1] || '', 'base64').toString())) throw Error('RED_CLAVE tiene que ser la clave publicable, nunca la secreta: la app la lleva a la vista'); }
 const TITULO = 'Crónicas de Aldrún', CABEZA = (nativa, huella) => `<meta name="aldrun-version" content="${V.nombre}" data-huella="${huella}">
-<meta name="theme-color" content="#0b0e1a"><meta name="robots" content="noindex">${nativa ? '' : `
+<meta name="theme-color" content="#0b0e1a"><meta name="robots" content="noindex">${RED_URL ? `<meta name="aldrun-red" content="${RED_URL}" data-clave="${RED_CLAVE}">` : ''}${nativa ? '' : `
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="iconos/icono-32.png"><link rel="apple-touch-icon" href="iconos/iphone-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Aldrún"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="format-detection" content="telephone=no">`}
 <style>:root { --app: 1; } input, textarea { user-select: text; -webkit-user-select: text; } @supports not (selector(:has(a))) { #carga { display: none; } body::before { content: "Este móvil tiene un navegador demasiado antiguo para el juego. ${nativa ? 'Actualiza «Android System WebView» y «Chrome» en la tienda de aplicaciones' : 'Actualiza el sistema'} y vuelve a abrirlo."; position: fixed; inset: 20vh 24px auto; font: 18px/1.5 sans-serif; text-align: center; color: #f4e7c8; } }</style>`;
 function juego(d, nativa) {
   const l = anda(RAIZ).filter(f => !FUERA.test(f)); for (const f of l) { const t = path.join(d, f); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.copyFileSync(path.join(RAIZ, f), t); }
-  const H = createHash('sha256'); for (const f of l.slice().sort()) H.update(f).update(fs.readFileSync(path.join(RAIZ, f))); const huella = H.digest('hex').slice(0, 12); let h = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8'); const pon = (de, a) => { if (!de.test(h)) throw Error('index.html ha cambiado: no encuentro ' + de); h = h.replace(de, a); };
+  const H = createHash('sha256'); for (const f of l.slice().sort()) H.update(f).update(fs.readFileSync(path.join(RAIZ, f))); H.update(RED_URL + RED_CLAVE); const huella = H.digest('hex').slice(0, 12); let h = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8'); const pon = (de, a) => { if (!de.test(h)) throw Error('index.html ha cambiado: no encuentro ' + de); h = h.replace(de, a); };
   pon(/<link rel="stylesheet" href="https:\/\/fonts[^>]*>\n/, ''); pon(/<meta name="claude:search"[^>]*>\n/, ''); pon(/<link rel="stylesheet" href="style.css">\n/, m => m + CABEZA(nativa, huella) + '\n'); if (/(src|href)="https?:/.test(h)) throw Error('index.html pide algo de fuera'); fs.writeFileSync(path.join(d, 'index.html'), h); return l;
 }
 const vacia = d => { if (fs.existsSync(d) && fs.readdirSync(d).length && !fs.existsSync(path.join(d, '.aldrun'))) throw Error(d + ' tiene cosas que no he puesto yo: elige otra carpeta'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, '.aldrun'), V.nombre + '\n'); };

@@ -456,6 +456,7 @@ La introducción se ve al empezar la primera aventura y se puede repetir desde l
 | `velos.js`, `auras.js` | Cuerpos de luz con volumen, y el aura de cada mejora y de cada maldición |
 | `interfaz.js`, `tablero.js`, `lucha.js`, `viaje.js`, `paneles.js`, `portada.js`, `juego.js`, `style.css` | Pantallas, controles y bucle del juego |
 | `vivo.js`, `sala.js` | Jugar en compañía: reglas de las mesas y del combate compartido, sin pantalla (`vivo.js`), y conexión, ventanas y recompensas (`sala.js`) |
+| `red.js`, `servidor/` | Jugar en línea desde la app: entrar con código, canales en directo y datos compartidos contra un proyecto propio de Supabase, y lo que hay que poner en ese proyecto (`servidor/LEEME.md`) |
 | `arena.js`, `ruedo.js`, `coliseo.js` | La arena: puntos, ligas, rivales y comprobación de combates, sin pantalla (`arena.js`); ventanas, combate, repeticiones y datos compartidos (`ruedo.js`), y el coliseo en 3D (`coliseo.js`) |
 | `liza.js`, `armero.js` | Armaduras de duelo: piezas, estilos, grados, marcas y vales, sin pantalla; y la Armería con los pendones |
 | `favores.js`, `cumbre.js`, `gloria.js` | La cumbre: leyes de la semana y favores; torneo, cofre semanal, laureles y honores, sin pantalla; y sus ventanas |
@@ -510,6 +511,9 @@ La introducción se ve al empezar la primera aventura y se puede repetir desde l
 - `node tests/vivo.js [partidas] [semilla]`: duelos y mazmorras entre varios aparatos simulados con una red que pierde, retrasa y corta mensajes; todos tienen que acabar viendo lo mismo.
 - `node tests/juntos.js [duelo|parejas|mazmorra|corte|todo] [carpeta de capturas]`: lo mismo con el juego entero en dos, tres o cuatro navegadores a la vez: mesas, colocación, turnos, recargas, cortes y recompensas. Necesita Playwright.
 - `node tests/arena.js [semilla]`: reglas de la arena: puntos, ligas, temporadas, grabaciones y trampas. Con `fuerza <héroes> <nivel>` mide a los rivales del juego.
+- `node tests/entrada.js [codigo|otromovil|dospartidas|todo] [carpeta de capturas]`: entrar en línea desde la app con un código o con la llave, y elegir entre dos partidas. Necesita Playwright.
+- `PROPIA=1` delante de `tests/juntos.js`, `tests/ruedo.js` o `tests/feria.js`: lo mismo, pero a través de `red.js` y de un servidor de imitación (`tests/servidor.js`).
+- `node tests/red.js`: el servidor de verdad, con sus permisos y sus canales. Lo pasa `.github/workflows/red.yml` con un Supabase arrancado en GitHub.
 - `node tests/ruedo.js [reto|invitado|pestanas|todo] [carpeta de capturas]`: la arena entre varias personas, cada una en su navegador, con los datos compartidos y los permisos simulados. Necesita Playwright.
 - `node tests/liza.js`: la armadura de duelo: lo que cuesta, lo que da, los topes de cada liga, los vales, el guardado y las cartas, y que no haga nada contra monstruos. Con `fuerza [grado] [combates] [semilla]` mide cuánto pesa.
 - `node tests/armero.js [movil|pc|tumbado] [carpeta de capturas]`: la Armería tocándola de verdad, un duelo en un cruce con los pendones y lo que se cobra al acabar. Necesita Playwright.
