@@ -25,9 +25,9 @@ function apuntaTorneo(gana) { // después de cada combate. Devuelve el final si 
   const c = cumbre(), t = c.t; if (!t) return null; if (gana) { t.w++; c.g++; G.wins++; cuentaSemana('a'); } else t.q++; c.x = Math.max(c.x, t.w); if (t.w >= TORNEO.gana || t.q >= TORNEO.cae) return cierraTorneo(); if (gana) ofreceEn(t, 'g'); else if (t.v) ofreceEn(t, 'c'); return null;
 }
 function cierraTorneo(rnd = Math.random) { // recompensas: laureles siempre; el resto, en los premiados del día
-  const c = cumbre(), t = c.t; if (!t) return null; c.t = null; c.c++; if (t.w >= TORNEO.gana) c.d++; const w = t.w, hs = grupo(), l = nivelMax(), k = t.k ? 1 : 0, lau = ganaLaureles(Math.max(1, Math.round(PAGA_TORNEO[w] * (k ? 1 : .25))), c), oro = Math.round((30 + l * 8) * w * k); G.gold += oro;
+  const c = cumbre(), t = c.t; if (!t) return null; c.t = null; c.c++; if (t.w >= TORNEO.gana) c.d++; const w = t.w, hs = grupo(), l = nivelMax(), k = t.k ? 1 : 0, lau = ganaLaureles(Math.max(1, Math.round(PAGA_TORNEO[w] * (k ? 1 : .25))), c), oro = Math.round((30 + l * 8) * w * k); G.gold += oro; const mar = k ? ganaMarcas(LIZA.torneo * w) : 0, vale = k && w >= TORNEO.gana ? 1 : 0; liza().v += vale;
   const loot = []; if (k && w >= 3) loot.push(rollItem(l, rnd, w >= 6 ? 3 : 2)); if (k && w >= 6) { const p = piezaClase(l, hs, rnd, 1); if (p) loot.unshift(p); } if (k && w >= TORNEO.gana) { const p = piezaClase(l, hs, rnd, 1); if (p) loot.unshift(p); } for (const it of loot) guardaPieza(conArma(it, hs));
-  return { w, q: t.q, v: t.v, lau, oro, res: {}, loot, doce: w >= TORNEO.gana, filas: k && w ? hs.map(h => filaXp(h, xpNeed(h.lvl) * (.16 - h.lvl * .0003) * w * (1 + heroStats(h).sab / 500))) : [], entero: k };
+  return { w, q: t.q, v: t.v, lau, mar, vale, oro, res: {}, loot, doce: w >= TORNEO.gana, filas: k && w ? hs.map(h => filaXp(h, xpPremio(h.lvl) * (.16 - h.lvl * .0003) * w * (1 + heroStats(h).sab / 500))) : [], entero: k };
 }
 
 // ---- Cofre de la semana: nueve casillas en tres filas. Cada una que se llena es una cosa más entre las que elegir el lunes siguiente, pero solo se elige una ----

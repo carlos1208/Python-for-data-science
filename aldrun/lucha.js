@@ -62,7 +62,7 @@ async function huye() { if (!F || F.over || modo === 'fin') return; if (LU.vivo)
 const nombreDe = u => `<b class="${ene(u) ? 'ene' : 'ali'}">${escapa(u.name)}</b>`;
 function diario(h) { const d = $('diario'), p = document.createElement('p'); p.innerHTML = h; d.append(p); while (d.children.length > 60) d.firstChild.remove(); d.scrollTop = 1e6; d.classList.toggle('lleno', d.scrollHeight > d.clientHeight + 2); }
 const RITMO = { dmg: .07, heal: .07, shield: .06, buff: .09, est: .07, txt: .08, miss: .1, stun: .3 };
-const planta = u => { const a = encarna(u, PERFIL[u.side]); u.v.reposo = 'combat'; a.base('combat', 0); return a; }; // figura en guardia
+const planta = u => { const a = encarna(u, PERFIL[u.side]); u.v.reposo = 'combat'; a.base('combat', 0); protege('el pendón', () => ponPendon(u)); return a; }; // figura en guardia
 const traeFigura = async u => { const p = paqueteDe(u); if (p && !LENTOS.has(p) && !MODELOS.get(lookDe(u).m)) await Promise.race([traePaquete(p), pausa(5000)]); }; // lo normal es que ya esté: la carga cargaRegion()
 function asienta() { // pone cada figura como dice el motor
   for (const u of F.units) protege('una figura', () => { if (u.dead) { if (u.v && u.v.act && !u.v.fin) muere(u); return; } if (!u.v || !u.v.act || u.v.fin) { if (u.v) desencarna(u); planta(u); } Object.assign(u.v, { hp: u.hp, x: u.x, y: u.y, oy: 0, mira: u.mira }); if (conMas(u)) Object.assign(u.v.mas, { vin: u.mem.mas.v, mar: u.mem.mas.mar }); }); AURA.casa(F.units); miraZonas();

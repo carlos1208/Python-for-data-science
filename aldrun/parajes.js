@@ -56,11 +56,11 @@ function rotuloParaje(z) { const [r, x, y] = deClave(z.m), on = foco && foco.t =
 function duelistaDe(r, a = arena(), t = Date.now()) { // alguien de tu altura, el mismo todo el día: del juego o, si estás a la vista, también otras personas
   const l = clasificacion(AR.fichas, yoArena(), a).filter(q => !q.mia && q.hs.length && (q.casa || a.pub)).sort((p, q) => Math.abs(p.p - a.p) - Math.abs(q.p - a.p)).slice(0, 8); return l[(diaDe(t) * 7 + r * 3) % l.length];
 }
-const medidoHoy = (m, t) => tierras().s[m] === diaDe(t), rivalAqui = () => lugarDe(G.r, G.mx, G.my) === 'd' && !medidoHoy(claveAqui()) ? duelistaDe(G.r) : null;
+const rivalAqui = () => lugarDe(G.r, G.mx, G.my) === 'd' && !medidoHoy(claveAqui()) ? duelistaDe(G.r) : null;
 function ponDuelista(z) { if (medidoHoy(z.m)) return; const q = duelistaDe(G.r), c = cercana({ x: z.x + 1, y: z.y + 1 }, c => dist(c, z) > 0 && dist(c, z) < 4); if (!q || !c) return; const u = { k: 'duelista', ico: 'duelo', hero: q.hs[0], rival: q.id, sitio: z, x: c.x, y: c.y, name: q.n }; encarna(u, TOPE); mapa.set(K(c.x, c.y), 3); MUN.vecinos.push(u); z.u = u; }
 const saludaDuelista = z => z.u ? abre('duelista', z) : avisaLugar(...deClave(z.m));
 P.duelista = { t: 'Cruce de duelistas', chica: 1, h(st) { const q = enTabla(st.arg.u.rival), a = arena(); if (!q) return '<p class="lema">Ya se ha ido.</p>'; return `<div class="mesa gl-cab"><span class="aro">${RETRATO.cara(q.hs[0])}</span><span><b>${escapa(q.n)}</b><small>${q.casa ? q.lema : 'Grupo de otra persona'}</small></span>${ligaIco(q.p)}</div><p>Cada día espera aquí un grupo distinto. Es un combate de arena: todos con el mismo nivel. ${premioCruce()}</p>${carasDe(q, quienVa(q))}<div class="fila fin">${botonBuscar()}${boton('Otro día', 'data-a="cierra"')}${boton('Aceptar el duelo', `data-a="cruce" ${a.en ? 'disabled' : ''}`, 'oro gran')}</div>${a.en ? '<p class="mut">Antes tienes que acabar el combate de arena que dejaste a medias.</p>' : ''}`; } };
-const premioCruce = () => 'Mueve tus puntos como los demás.';
+const premioCruce = () => { const z = liza(); return `Ganarles da ${LIZA.cruce} marcas de duelo, y ganar en ${LIZA.cruces} cruces durante la misma semana, un vale de armería. ${z.c < LIZA.cruces ? `Llevas ${z.c}.` : 'El de esta semana ya lo tienes.'}`; };
 AC.cruce = () => { const z = PN && PN.arg, q = z && z.u && enTabla(z.u.rival); if (!q) return cierra(); cierra(1); return retar(q, { camino: z.m }); };
 
 // ---- El mapa de la región ----
