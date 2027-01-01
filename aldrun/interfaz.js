@@ -61,6 +61,9 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('pointermove', e => { if (dedoTip && Math.hypot(e.clientX - dedoTip.x, e.clientY - dedoTip.y) > 12) sueltaTip(); }); document.addEventListener('pointercancel', sueltaTip);
 document.addEventListener('pointerup', () => { const q = dedoTip; sueltaTip(); if (q && !q.no) { ponFicha(fichaDe(q.t), q.t); anclaTip = q.t; } });
 document.addEventListener('click', e => { if (largo) { largo = 0; e.stopPropagation(); e.preventDefault(); } }, true); document.addEventListener('contextmenu', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); });
+// Si una ventana se repinta justo entre apretar y soltar el ratón, el botón apretado ya no existe y el navegador se come la pulsación: se le da al igual que ocupa su sitio. Con el dedo no pasa
+let apreton = null; document.addEventListener('pointerdown', e => { const b = e.pointerType === 'mouse' && !e.button && e.target.closest && e.target.closest('[data-a]'); apreton = b ? { b, a: b.dataset.a } : null; }, true);
+document.addEventListener('pointerup', e => { const q = apreton, x = e.clientX, y = e.clientY; apreton = null; if (q && !q.b.isConnected) setTimeout(() => { const t = document.elementFromPoint(x, y), b = t && t.closest('[data-a]'); if (b && b.dataset.a === q.a && !b.disabled) b.click(); }); }, true);
 TIP.txt = (...t) => `<div class="ficha"><p>${t.join(':')}</p></div>`;
 
 // ---- Lo que se dibuja encima del mundo: vidas, estados, nombres y números ----

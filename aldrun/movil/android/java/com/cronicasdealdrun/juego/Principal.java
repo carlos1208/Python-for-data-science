@@ -207,10 +207,10 @@ public class Principal extends Activity {
   // ---- Atrás: primero cierra lo que haya abierto en el juego; fuera de ahí hay que pulsarlo dos veces ----
   private void atras() {
     if (web == null) { finish(); return; }
+    final long t = SystemClock.elapsedRealtime(); // cuenta cuándo se pulsa, no cuándo responde el juego: en un móvil lento se pasaría el plazo
     web.evaluateJavascript("window.atrasApp ? atrasApp() : 0", new ValueCallback<String>() {
       @Override public void onReceiveValue(String v) {
         if ("1".equals(v)) return;
-        long t = SystemClock.elapsedRealtime();
         if (t - ultimoAtras < 2500) { moveTaskToBack(true); ultimoAtras = -9999; return; }
         ultimoAtras = t;
         Toast.makeText(Principal.this, "Pulsa otra vez para salir", Toast.LENGTH_SHORT).show();
