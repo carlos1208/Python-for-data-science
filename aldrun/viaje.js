@@ -16,7 +16,7 @@ function escenario(r, mx, my, sala = 0) { // terreno y decorado de un mapa o de 
   M3.C.zoom = 1; M3.C.pa = M3.C.pb = 0; CAM.salta = 1; CAM.quieta = 0; EF.limpia(); M3.mapa(mapa, { region: r, dentro: !!sala, semilla: sala ? r * 9 + sala : lejana(mx, my) ? 120 + r * 16 + puestoAnillo(mx, my) : r * 9 + mx * 3 + my + 1, trono: sala === 3, ...esp, salidas: sala ? {} : salidasDe(mx, my) }); return esp;
 }
 const libre = (x, y) => inGrid(x, y) && !mapa.get(K(x, y)), cercana = (p, vale = () => true) => CELLS.filter(c => libre(c.x, c.y) && vale(c)).sort((a, b) => dist(a, p) - dist(b, p))[0];
-function vacia() { cierraCharla(); quitaYacimientos(); quitaParaje(); for (const a of [...M3.actores]) M3.menos(a); MUN = null; foco = null; OV.borra(); }
+function vacia() { sueltaAmigos(); cierraCharla(); quitaYacimientos(); quitaParaje(); for (const a of [...M3.actores]) M3.menos(a); MUN = null; foco = null; OV.borra(); }
 const DENTRO = { oeste: [1, -1], este: [-1, 1], norte: [1, 1], sur: [-1, -1] };
 
 async function llega(desde, o = {}) { // si un mapa no se puede montar, se vuelve al campamento
@@ -55,6 +55,7 @@ async function viaja(r) { if (ocupado) return; cierra(1); suena('portal'); const
 const sale = d => camina(EXITS[d].x, EXITS[d].y, () => cambiaMapa(d));
 
 function cuadroMundo(dt) {
+  protege('los amigos', () => cuadroAmigos(dt));
   ascuasSima(dt);
   const L = MUN.lider, v = L.v; let anduvo = 0;
   if (MUN.camino.length && !ocupado) { let q = 0, u = v; for (const c of MUN.camino) { q += Math.hypot(c.x - u.x, c.y - u.y); u = c; } let d = dt * (MUN.vel = Math.min(5, (MUN.vel || 1.2) + dt * 26, .9 + Math.sqrt(q * 40))); while (d > 0 && MUN.camino.length) { const c = MUN.camino[0], dx = c.x - v.x, dy = c.y - v.y, D = Math.hypot(dx, dy); mira_(L, c.x, c.y); if (D <= d) { v.x = c.x; v.y = c.y; L.x = c.x; L.y = c.y; MUN.camino.shift(); } else { v.x += dx / D * d; v.y += dy / D * d; } d -= D; anduvo = 1; } if (!MUN.camino.length) alPie(); if (!MUN) return; }
@@ -69,24 +70,24 @@ function cuerpoEn(px, py, l) { let m = null, my = -1; for (const u of l) { if (!
 const casillaEn = (px, py) => { const h = M3.suelo3(px, py); return h ? { x: Math.round(h.x), y: Math.round(h.z) } : null; };
 function apuntaMundo(px, py) { // la casilla de salida manda sobre el vecino que la tape con el cuerpo
   const f = (MUN.bordes || []).filter(q => Math.hypot(q.x - px, q.y - py) < q.r).sort((p, q) => Math.hypot(p.x - px, p.y - py) - Math.hypot(q.x - px, q.y - py))[0]; if (f) return { t: 'salida', d: f.d };
-  const u = cuerpoEn(px, py, [...MUN.vecinos, ...MUN.grupos.flatMap(g => g.cuerpos)]), c = casillaEn(px, py), z = cosaEn(px, py), s = u && u.k && c && Object.keys(EXITS).find(d => haySalida(d) && !dist(c, EXITS[d])); if (z) return { t: 'cosa', z }; if (s) return { t: 'salida', d: s }; if (u) return u.k ? { t: 'vecino', u } : { t: 'grupo', g: u.grupo }; const y = yacEn(px, py); if (y) return { t: 'yac', y }; if (!c) return null;
+  const u = cuerpoEn(px, py, [...MUN.vecinos, ...cuerposAmigos(), ...MUN.grupos.flatMap(g => g.cuerpos)]), c = casillaEn(px, py), z = cosaEn(px, py), s = u && u.k && c && Object.keys(EXITS).find(d => haySalida(d) && !dist(c, EXITS[d])); if (z) return { t: 'cosa', z }; if (s) return { t: 'salida', d: s }; if (u) return u.k === 'amigo' ? { t: 'amigo', u } : u.k ? { t: 'vecino', u } : { t: 'grupo', g: u.grupo }; const y = yacEn(px, py); if (y) return { t: 'yac', y }; if (!c) return null;
   for (const d in EXITS) if (haySalida(d) && dist(c, EXITS[d]) <= (inGrid(c.x, c.y) ? 1 : 4)) return { t: 'salida', d }; return inGrid(c.x, c.y) ? { t: 'suelo', ...c } : null;
 }
 function vaVecino(u) { // se acerca y lo saluda
   const c = u.k === 'trono' ? cercana(MUN.lider.x - MUN.lider.y < 0 ? { x: 6, y: 9 } : { x: 9, y: 6 }) : u.hist || u.k === 'misiones' ? ladoDe(u) : cercana({ x: u.x + .4, y: u.y + .4 }); camina(c.x, c.y, () => { if (!u.v.act) return; mira_(MUN.lider, u.x, u.y); if (u.k === 'trono') return vaAlTrono(); mira_(u, MUN.lider.v.x, MUN.lider.v.y); suena('clic'); if (u.hist || u.k === 'misiones') return conRed(() => hablaCon(u)); u.v.act.una('cheer'); if (u.k === 'duelista') return saludaDuelista(u.sitio); abre(PUESTOS[u.k][1]); });
 }
 function clicMundo(px, py) {
-  const o = apuntaMundo(px, py); if (!o) return; guia = null; if (o.t === 'vecino') vaVecino(o.u); else if (o.t === 'cosa') aCosa(o.z); else if (o.t === 'yac') aYac(o.y);
+  const o = apuntaMundo(px, py); if (!o) return; guia = null; if (o.t === 'vecino') vaVecino(o.u); else if (o.t === 'amigo') vaAmigo(o.u); else if (o.t === 'cosa') aCosa(o.z); else if (o.t === 'yac') aYac(o.y);
   else if (o.t === 'grupo') o.g.hist ? vaVecino(MUN.pelea.u) : abre('grupo', o.g); else if (o.t === 'salida') sale(o.d); else { camina(o.x, o.y); MUN.pulso = { x: o.x, y: o.y, t: 0 }; }
 }
 function marcasMundo(dt) {
-  marcasHist(); marcasYac(); const va = ladoMeta(), L = MUN.lider.v; M3.marca(2, L.x, L.y, '#ffd76a', .75, .5); for (const s of MUN.siguen) M3.marca(2, s.v.x, s.v.y, '#8fd0ff', .4, .42);
+  marcasHist(); marcasYac(); marcasAmigos(); const va = ladoMeta(), L = MUN.lider.v; M3.marca(2, L.x, L.y, '#ffd76a', .75, .5); for (const s of MUN.siguen) M3.marca(2, s.v.x, s.v.y, '#8fd0ff', .4, .42);
   for (const d in EXITS) if (haySalida(d)) { const e = EXITS[d], [a, b] = DENTRO[d], on = d === va || foco && foco.t === 'salida' && foco.d === d; M3.marca(3, e.x - a * .3, e.y - b * .3, on ? '#fff3b0' : '#ffc94a', on ? 1 : .75, on ? .95 : .78, Math.atan2(-b, -a)); }
   for (const g of MUN.grupos) { const on = foco && foco.t === 'grupo' && foco.g === g, q = g.cuerpos[0].v; M3.marca(2, q.x + .15, q.y + .35, g.hist || cazaAqui(g) ? '#ffd23f' : on ? '#ff8a5c' : '#ff4f5e', on ? .95 : .38, 1.25, 0, on ? 1 : 0); }
   if (foco && foco.t === 'suelo' && libre(foco.x, foco.y)) M3.marca(0, foco.x, foco.y, '#ffffff', .45); if (MUN.camino.length) for (const c of MUN.camino.slice(0, -1)) M3.marca(4, c.x, c.y, '#fff0b8', .6, .3); if (MUN.camino.length) { const m = MUN.camino[MUN.camino.length - 1]; M3.marca(2, m.x, m.y, '#fff0b8', .9, .4, 0, 1); }
 }
 let estorbos = [], estorboT = 0; // lo que la interfaz tapa del mapa. Se mide de vez en cuando
-function loQueTapa() { const t = performance.now(); if (t - estorboT < 300) return estorbos; estorboT = t; return estorbos = [...['lugar', 'meta', 'mapita', 'tropa', 'corro'].map($), document.querySelector('.consejo')].filter(e => e && !e.hidden && e.offsetHeight).map(e => e.getBoundingClientRect()); }
+function loQueTapa() { const t = performance.now(); if (t - estorboT < 300) return estorbos; estorboT = t; return estorbos = [...['lugar', 'meta', 'mapita', 'tropa', 'corro', 'convite'].map($), document.querySelector('.consejo')].filter(e => e && !e.hidden && e.offsetHeight).map(e => e.getBoundingClientRect()); }
 function flechasBorde() { // cada salida lleva siempre su botón: encima de ella si se ve, y si no, en el borde por el que cae. Nunca debajo de la interfaz
   const m = margenes(), va = ladoMeta(), cx = innerWidth / 2, l = 26, t = m[0] + (estrecho() ? 40 : 20), d = innerHeight - Math.max(m[1], $('muelle').offsetHeight) - 42, cy = (t + d) / 2; MUN.bordes = [];
   for (const k in EXITS) {
@@ -97,7 +98,7 @@ function flechasBorde() { // cada salida lleva siempre su botón: encima de ella
 }
 function rotulosMundo() { // nombres de vecinos y nivel de los grupos
   flechasBorde();
-  rotulosYac();
+  rotulosYac(); rotulosAmigos();
   for (const u of MUN.vecinos) { if (u.k === 'trono') { rotuloTrono(u, foco && foco.u === u); continue; } const [x, y] = OV.copa(u), on = foco && foco.u === u, av = quiereAlgo(u) || u.k === 'misiones' && misiones().some(q => q.done && !q.got); if (!u.hist) OV.ico('comun', INTERFAZ[u.ico || u.k].join('|'), x - 13, y - 44, 26, on ? '#ffd76a' : '#0b0e1a'); OV.texto(u.k === 'misiones' ? 'Olmo' : u.name, x, y - 3, on ? 17 : 15, on ? '#fff3c0' : u.hist ? '#fff3d0' : '#ffe2a0'); if (av) bota(x + (u.hist ? 0 : 24), y - (u.hist ? 21 : 20)); }
   for (const g of MUN.grupos) { const [x, y] = OV.copa(g.cuerpos[0]), on = foco && foco.g === g; OV.texto(g.hist || g.nom || 'Nivel ' + g.nv, x, y, on || g.hist || g.nom ? 17 : 14, g.hist || cazaAqui(g) ? '#ffd23f' : g.nom ? '#ff9a7a' : on ? '#ffd0b0' : '#ffb09a'); } rotulosHist();
   if (foco && foco.t === 'salida') { const [a, b] = LADOS[foco.d], z = nivelZona(G.r, G.mx + a, G.my + b), e = EXITS[foco.d], [x, y] = M3.pantalla(e.x, .9, e.y), cx = Math.max(90, Math.min(OV.W - 90, x)); OV.texto(z ? `Al ${foco.d}: nivel ${z[0]}–${z[1]}` : 'Campamento', cx, Math.max(76, y), 16, '#fff3c0'); }

@@ -63,7 +63,7 @@ class Cable {
 
 // ---- La sala: todos en la plaza, con lo justo (quién es, dónde anda y qué mesa ofrece). Lo de una mesa y lo de un mapa van por canales aparte, y solo los oye quien está en ellos ----
 // Se manda siempre el estado entero de cada parte. Quien entra pregunta (q) y los demás le contestan; quien se calla demasiado, deja de estar
-const EN_PLAZA = ['v', 'a', 'am', 'inv'], EN_MAPA = ['po'];
+const EN_PLAZA = ['v', 'a', 'am', 'inv'], EN_MAPA = ['po', 'ro'];
 class SalaRed {
   constructor(by) { Object.assign(this, { by, peer: azarRed(12), mia: {}, env: {}, vista: new Map(), oyen: new Set(), foto: Object.freeze([]), n: 0, t: 0, t0: 0, va: 0, sucia: 0, avisos: [] }); this.pinta(); this.reloj = setInterval(() => protege('la red', () => this.late()), 1000); }
   peers() { return this.foto; }
@@ -152,7 +152,7 @@ AC.entrared = async () => {
   try {
     let id = s.slice(0, 10), pase = s.slice(10); if (s.length !== 30) { const o = await llamaRed('/functions/v1/entra', { m: 'POST', libre: 1, d: { codigo: s } }); id = o && o.id; pase = o && o.pase; if (!/^[a-z0-9]{10}$/.test(id || '') || !/^[a-z0-9]{20}$/.test(pase || '')) throw fallaRed('unavailable'); } const nueva = s.length !== 30; if (RED.cable) RED.cable.cierra(); if (RED.sala) clearInterval(RED.sala.reloj); Object.assign(RED, { mal: 0, tok: '', vence: 0, cable: null, sala: null, datos: null, cod: '' });
     ponCuenta({ id, pase, uid: '' }); try { await permisoRed(); } catch (e) { if (RED.mal) { RED.mal = 0; ponCuenta(null); RED.error = 'Esa llave no es correcta. Cópiala entera desde Ajustes en tu otro móvil'; RED.va = 0; return repintaRed(); } if (!nueva) { ponCuenta(null); throw e; } }
-    RED.va = 0; EV.api = null; EV.pide = null; EV.est = 'nada'; if (!MR.db) MR.est = 'busca'; enciendeRed(); iniciaSala(); iniciaNube(); suena('confirma'); aviso(nueva ? '¡Ya estás dentro! En Ajustes tienes tu llave, por si cambias de móvil' : '¡Hola otra vez! Ya estás en tu cuenta', 'bien'); repintaRed();
+    RED.va = 0; EV.api = null; EV.pide = null; EV.est = 'nada'; if (!MR.db) MR.est = 'busca'; enciendeRed(); iniciaSala(); iniciaNube(); if (modo !== 'titulo' && modo !== 'crear') entraEnLinea(); suena('confirma'); aviso(nueva ? '¡Ya estás dentro! En Ajustes tienes tu llave, por si cambias de móvil' : '¡Hola otra vez! Ya estás en tu cuenta', 'bien'); repintaRed();
   } catch (e) { RED.va = 0; const d = e.dato && e.dato.error; RED.error = { mal: 'Ese código no existe. Repasa las letras', llena: 'Ese código ya se ha usado todas las veces. Pide otro', espera: 'Demasiados intentos seguidos. Espera diez minutos y vuelve a probar' }[d] || 'No se ha podido hablar con el servidor. Mira si tienes internet y prueba otra vez'; suena('no'); repintaRed(); }
 };
 const redHtml = () => !RED.url ? '' : sinEntrar() ? `<div class="ajuste"><div><b>Jugar con tus amigos</b><small>Entra con el código de invitación que te hayan pasado</small></div>${boton('Entrar', 'data-a="abre:red"', 'oro')}</div>` : `<div class="ajuste"><div><b>Tu cuenta en línea</b><small>Guarda tu llave en un sitio seguro: sirve para entrar desde otro móvil. Quien la tenga puede usar tu cuenta</small></div></div><div class="fila">${boton('Copiar mi llave', 'data-a="copiallave"')}${boton('Salir', 'data-a="salred"')}</div>`;

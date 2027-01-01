@@ -91,7 +91,7 @@ function vuelveGrafica() {
 
 // ---- Bucle ----
 let antes = 0;
-const presentes = () => modo === 'titulo' || modo === 'crear' ? ESC || [] : F && modo !== 'mundo' ? F.units : MUN && MUN.lider ? [MUN.lider, ...MUN.siguen, ...MUN.vecinos, ...MUN.grupos.flatMap(g => g.cuerpos)] : [];
+const presentes = () => modo === 'titulo' || modo === 'crear' ? ESC || [] : F && modo !== 'mundo' ? F.units : MUN && MUN.lider ? [MUN.lider, ...MUN.siguen, ...MUN.vecinos, ...cuerposAmigos(), ...MUN.grupos.flatMap(g => g.cuerpos)] : [];
 function avanza(dt, v) { // adelanta el juego un paso corto, sin dibujar
   for (const f of [...tareas]) { let fin = 1; try { fin = f(dt * v); } catch (e) { anota(e, 'una animación'); } if (fin) tareas.delete(f); }
   if (modo === 'mundo' && MUN) cuadroMundo(dt); vigila(dt);
@@ -154,7 +154,7 @@ function ponEntrada() {
 
 // ---- Arranque ----
 async function empieza() { // entra en el mundo con la partida G
-  ocupado = true; await telon(1); trasCierre(); $('portada').hidden = $('crear').hidden = true; vacia(); ESC = null; M3.cine.k = 0; nPlano++; modo = 'mundo'; quien = G.party[0]; talla(); ponGraficos(); ajustaSonido(); await llega(null, { sinTelon: 1 }); await telon(0); pideSenda(); vuelveMesa(); vuelveArena();
+  ocupado = true; await telon(1); trasCierre(); $('portada').hidden = $('crear').hidden = true; vacia(); ESC = null; M3.cine.k = 0; nPlano++; modo = 'mundo'; quien = G.party[0]; talla(); ponGraficos(); ajustaSonido(); await llega(null, { sinTelon: 1 }); await telon(0); pideSenda(); entraEnLinea(); vuelveMesa(); vuelveArena();
 }
 async function arranca(d) {
   const L = leeLocal(), barra = $('carga').querySelector('i'), di = (k, t) => { barra.style.width = k * 100 + '%'; if (t) $('carga').querySelector('p').textContent = t; }; if (d && d.s) nube.otra = validaPartida(d.s); if (nube.otra && L && L.ts >= nube.otra.ts) nube.otra = null;
