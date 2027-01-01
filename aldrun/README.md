@@ -6,7 +6,7 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 
 - **10 clases con 3 sendas cada una** (30 maneras de jugar): la misma clase puede ser tanque, sanador, apoyo o atacante según la senda y la característica que subas. Cada senda tiene 10 hechizos propios además de los 14 de su clase (uno nuevo cada 10 niveles, hasta el 200), 18 talentos a elegir en 6 filas y una cumbre a nivel 200.
 - **Remate básico**: el recurso de cada clase sirve para algo desde el nivel 1. Mientras la senda no enseñe un hechizo propio que lo gaste (al nivel 10, al 30 o al 90, según la senda), cada clase tiene uno prestado: pega, y al tanque además le da escudo; al sanador le sirve para curar. Cuando llega el de la senda, que es mejor, el prestado se retira solo.
-- **Niveles 1 a 200**, 10 regiones de 9 mapas, 40 monstruos y 10 mazmorras de 3 salas con jefe, en tres dificultades. Cada jefe tiene su propia mecánica.
+- **Niveles 1 a 200**, 10 regiones de 25 mapas, 40 monstruos y 10 mazmorras de 3 salas con jefe, en tres dificultades. Cada jefe tiene su propia mecánica.
 - **Combate en cuadrícula**: PA y PM, línea de visión, empujes, trampas, glifos, invocaciones, escudos, venenos y estados que se combinan entre clases.
 - **Ventajas entre elementos**: agua vence a fuego, fuego a tierra, tierra a aire y aire a agua. Un golpe al elemento que vences hace un 25 % más de daño, y al que te vence, un 20 % menos. Cuenta el elemento del monstruo o el de la senda del héroe. Quien lucha en solitario sufre solo la mitad de cada desventaja.
 - **Historia en diez capítulos**, uno por región: personajes con los que hablar, respuestas que se recuerdan, pistas que buscar, combates con objetivo y un final que depende de lo que se elija. Cada jefe tiene su porqué.
@@ -19,8 +19,11 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **40 piezas ancestrales**, cuatro por jefe, que solo salen de las mazmorras: tan fuertes como las de los talleres, y con lo que ellas no dan.
 - **Ritmo y reacciones**: encadenar poderes distintos en el turno pega cada vez más, y juntar dos elementos sobre el mismo enemigo provoca una reacción.
 - **Mercado entre jugadores**: cada persona tiene su puesto y vende materiales, equipo y comida a las demás, siempre con el oro del juego. También compran y venden mercaderes de paso, y con `index.html` suelto son los únicos.
+- **Tierras lejanas**: los 16 mapas de fuera de cada región tienen su sitio propio: ruinas que leer, santuarios, cofres escondidos, bestias con nombre, valles fértiles y cruces de duelistas.
+- **La Crónica del mes**, para el nivel 200: una historia que dura un mes y se renueva sola. Recorre mazmorras y tierras lejanas, y hay que leer para saber qué hacer. Da las mejores piezas del juego.
+- **Armaduras de duelo**: equipo solo para jugar contra otras personas. Se consigue en la arena o venciendo en los cruces de duelistas.
 - **La estatua de la plaza**: en cada campamento está la figura de quien va primero en la arena, y desde ella se le reta. Si vas tú, es la tuya.
-- **77 logros** con 213 grados, puntos, cofres y títulos.
+- **88 logros** con 246 grados, puntos, cofres y títulos.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
 - **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos con 1, 2 o 3 héroes por bando. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
 - **Arena**: combates contra los grupos de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
@@ -133,6 +136,30 @@ En pantalla, el recuadro del objetivo dice qué toca. Al tocarlo, el grupo va so
 - `guion.js` es solo texto y datos: gente, capítulos, pasos y diálogos. Una línea es `[quién, texto]`; una pregunta, `{ q, op, c }`, y lo respondido se guarda con la clave `c`. Un paso es `habla`, `busca`, `caza`, `vence` o `jefe`.
 - `historia.js` son las reglas, sin pantalla: en qué paso va cada capítulo, qué cuenta para cumplirlo, los combates con objetivo y el premio.
 - `trama.js` la pone en el mapa y en la ventana de misiones, y `dialogo.js` lleva las conversaciones.
+
+## Las tierras lejanas
+
+Cada región es un cuadro de cinco por cinco mapas. Los nueve del centro son los de siempre, con la aldea y la mazmorra; los dieciséis de alrededor tienen cada uno un sitio, y el mapa de la región dice cuál:
+
+- **Ruinas**: una piedra con parte de la historia de la región. Leer las cuatro da un premio.
+- **Santuarios**: una bendición al día, a elegir entre más daño, más aguante o más oro y experiencia. Dura ocho victorias contra monstruos.
+- **Cofres escondidos**: oro, chatarra, materiales y una pieza épica. Se llenan otra vez cada lunes.
+- **Bestias con nombre**: tres por región, cada una con un rasgo al que hay que responder. Vuelven tras doce victorias.
+- **Valles fértiles**: dos yacimientos más que en cualquier otro mapa.
+- **Cruce de duelistas**: un grupo distinto cada día. Cuenta como un combate de arena y da marcas de duelo.
+
+Cuando todo el grupo llega al nivel 200, las tierras lejanas de las diez regiones suben a ese nivel. Así el mundo entero vuelve a servir. Las reglas están en `tierras.js`, y las figuras, el mapa y las ventanas, en `parajes.js`.
+
+## La Crónica del mes
+
+La gran misión del nivel 200. Se lee en el atril de la aldea y dura un mes: hay seis historias que van rotando, la misma para todo el mundo. Cada una tiene cuatro actos, que se abren los días 1, 8, 15 y 22.
+
+- **Hay que leer**: la página no dice adónde ir ni a quién buscar, lo cuenta. Unas veces hay que dar con un sitio, otras con un monstruo, otras responder o poner algo en orden, y al final de cada acto elegir qué se le lleva al jefe. Algunas respuestas están en las piedras de las ruinas.
+- **Sellos**: cada acto empieza con tres. Una pista o una respuesta equivocada gastan uno. Nunca se pierde la historia; los sellos que queden deciden con cuánta fuerza sale la pieza.
+- **Guaridas**: mazmorras de siempre con la guardia y el jefe mucho más fuertes. Si se le lleva lo que no es, el jefe gana un rasgo más.
+- **Premio**: una pieza por acto, las mejores del juego. Las cuatro forman un conjunto que cambia la manera de jugar. Cada semana se puede **releer** un acto acabado para sacar otra copia y **tinta**, que sube las piezas hasta nueve grados.
+
+Las reglas están en `cronicas.js`, los textos en `almanaque.js` y las ventanas en `escribania.js`.
 
 ## Mascotas
 
@@ -304,7 +331,7 @@ Están en **Misiones → Logros**, en nueve ramas. Cada grado da puntos y oro; l
 
 ## Arena
 
-Cada persona decide en **Arena → Defensa** si quiere que la reten, con qué héroes se defiende y cómo se llama su grupo. Quien ataca juega su bando y el juego mueve a los que defienden. Todos luchan con el mismo nivel y un equipo parecido.
+Cada persona decide en **Arena → Defensa** si quiere que la reten, con qué héroes se defiende y cómo se llama su grupo. Quien ataca juega su bando y el juego mueve a los que defienden. Todos luchan con el mismo nivel y un equipo parecido. Lo único que cada cual trae de casa es su armadura de duelo.
 
 Lo que se comparte está en `arena/<persona>`: la ficha del grupo y, debajo, las grabaciones de sus últimos ataques. Cada cual escribe solo en lo suyo. Una grabación es la semilla del combate y las órdenes: el aparato de quien defiende lo vuelve a jugar entero y solo cuenta el resultado si le sale igual. Si cambian las reglas del combate, las grabaciones viejas dejan de valer (`reglasArena`).
 
@@ -312,12 +339,23 @@ Quien está invitado solo para ver el juego puede leer, pero no guardar. Su pág
 
 Permisos que necesita el artefacto, con los del mercado: `db: { rules: [{ path: 'arena', read: 'view', write: 'owner' }, { path: 'arena/{self}', write: 'interact' }, { path: 'mercado', read: 'view', write: 'owner' }, { path: 'mercado/{self}', write: 'interact' }] }`, `user` y `room`.
 
+## Armaduras de duelo
+
+Están en **Arena → Armería**, desde el nivel 20. Cada héroe tiene su percha con ocho piezas, aparte de lo que lleva puesto: se las pone solo en la arena, en el torneo y en los duelos en directo, y contra los monstruos no hacen nada.
+
+- **Estilos**: cada pieza va en uno de tres. **Acometida** hace más daño, **Guardia** aguanta más y **Maña** da mejores curas y escudos. Con cuatro del mismo despierta un poder. El estilo se cambia gratis cuantas veces se quiera, así que se puede preparar cada duelo según el rival.
+- **Dos maneras de conseguirla**: con **marcas de duelo**, que dan la arena, el torneo y los duelos en directo; o con **vales**, que dan ganar en cinco cruces de duelistas en la misma semana, un torneo entero o acabar la temporada en la liga de Plata o en otra mejor.
+- **Grados**: de 0 a 9, con más marcas cada vez. Los más altos piden haber llegado a una liga, y una vez abiertos no se cierran.
+- **El pendón**: quien lleva cuatro piezas del mismo estilo entra en el duelo con un pendón a la espalda. El color dice a qué viene y los galones, cuánto la ha mejorado.
+
+Con la IA en los dos bandos y grupos iguales, llevarla entera y al máximo gana entre 64 y 82 de cada cien combates contra quien no lleva nada, según el estilo (`node tests/liza.js fuerza`). Las reglas están en `liza.js`, y la ventana y el pendón, en `armero.js`.
+
 ## La cumbre
 
 Lo que queda por hacer al llegar arriba. Las reglas están en `favores.js` y `cumbre.js`, y las ventanas en `gloria.js`.
 
 - **Ley de la semana**: once leyes que cambian el combate para los dos bandos en toda la arena. Cambia cada lunes y no se repite hasta pasadas once semanas, así que cada semana conviene otro grupo. Va escrita en la grabación del combate.
-- **Torneo** (Arena → Torneo, desde el nivel 20): hasta doce victorias o tres caídas. Todos llevan el mismo equipo. Tras cada victoria se elige uno de tres **favores del público**, veinte en total, que se suman y suben de grado; tras una caída se puede cambiar uno. Los rivales son cada vez más fuertes y también traen favores, y uno de cada tres es el grupo de otra persona, si lo hay. No mueve los puntos de la liga. Si se cierra el juego a medias, se sigue donde estaba.
+- **Torneo** (Arena → Torneo, desde el nivel 20): hasta doce victorias o tres caídas. Todos llevan el mismo equipo, más su armadura de duelo. Tras cada victoria se elige uno de tres **favores del público**, veinte en total, que se suman y suben de grado; tras una caída se puede cambiar uno. Los rivales son cada vez más fuertes y también traen favores, y uno de cada tres es el grupo de otra persona, si lo hay. No mueve los puntos de la liga. Si se cierra el juego a medias, se sigue donde estaba.
 - **Recompensas**: laureles, oro y experiencia por cada victoria; una pieza de equipo con tres, una de clase con seis y otra con doce. Dos torneos al día dan la recompensa entera.
 - **Cofre de la semana** (Misiones → Cofre, desde el nivel 100): nueve casillas que se llenan ganando en la arena, venciendo a jefes y cazando. El lunes se elige una sola cosa entre las que den las casillas llenas. Si no se abre, espera.
 - **Laureles y honores**: los laureles salen de la arena, de los duelos, del Infierno y del cofre, y se gastan en nueve halos y cinco huellas que ven también los demás. No dan ninguna ventaja. Algunos piden además una hazaña.
@@ -365,6 +403,8 @@ Con la IA jugando sola y tres intentos por bajada, un grupo de nivel 200 recién
 | `partida.js` | Guardado, botín, misiones y armado de los héroes |
 | `guion.js`, `historia.js` | La historia: textos y diálogos, y reglas de los capítulos y de los combates con objetivo |
 | `trama.js`, `dialogo.js` | La historia en el mapa, la ventana de misiones y logros, y las conversaciones |
+| `tierras.js`, `parajes.js` | Las tierras lejanas: reglas de cada sitio, y sus figuras, el mapa de la región y las ventanas |
+| `cronicas.js`, `almanaque.js`, `escribania.js` | La Crónica del mes: reglas y piezas, los textos de las seis historias, y las ventanas |
 | `logros.js` | Logros, puntos, cofres y títulos |
 | `mascotas.js`, `crias.js`, `nido.js`, `manada.js` | Mascotas: reglas, figuras, ventana y combate |
 | `combos.js`, `chispazos.js` | Ritmo y reacciones entre elementos: reglas, y cómo se ven |
@@ -393,6 +433,7 @@ Con la IA jugando sola y tres intentos por bajada, un grupo de nivel 200 recién
 | `interfaz.js`, `tablero.js`, `lucha.js`, `viaje.js`, `paneles.js`, `portada.js`, `juego.js`, `style.css` | Pantallas, controles y bucle del juego |
 | `vivo.js`, `sala.js` | Jugar en compañía: reglas de las mesas y del combate compartido, sin pantalla (`vivo.js`), y conexión, ventanas y recompensas (`sala.js`) |
 | `arena.js`, `ruedo.js`, `coliseo.js` | La arena: puntos, ligas, rivales y comprobación de combates, sin pantalla (`arena.js`); ventanas, combate, repeticiones y datos compartidos (`ruedo.js`), y el coliseo en 3D (`coliseo.js`) |
+| `liza.js`, `armero.js` | Armaduras de duelo: piezas, estilos, grados, marcas y vales, sin pantalla; y la Armería con los pendones |
 | `favores.js`, `cumbre.js`, `gloria.js` | La cumbre: leyes de la semana y favores; torneo, cofre semanal, laureles y honores, sin pantalla; y sus ventanas |
 | `infierno.js`, `abismo.js` | El Infierno: pisos, castigos, pactos, premios y clasificación, sin pantalla; y el pozo de la aldea, los pisos de lava y sus ventanas |
 | `trono.js`, `estatua.js` | La estatua de la plaza: quién es el rival, premio, cansancio y tributo, sin pantalla; y la figura en 3D con su ventana |
@@ -414,6 +455,10 @@ Con la IA jugando sola y tres intentos por bajada, un grupo de nivel 200 recién
 - `node tests/sim.js`: combates simulados por toda la progresión.
 - `node tests/campana.js [clase:senda,…] [héroes] [semilla] [detalle|resumen] [sin|solos|oficios]`: la campaña entera del nivel 1 al 200, solo con el equipo y el oro que da el juego. Dice cuántos combates y jefes se pierden en cada tramo y cuándo se cierra cada capítulo. Para comparar, `sin` se salta la historia, los logros y las mascotas, y `solos`, únicamente las mascotas; `oficios` añade recoger, fabricar, cocinar y vender todo lo posible.
 - `node tests/historia.js`: el guion no tiene cabos sueltos, los diez capítulos se cierran por cualquier camino y los combates con objetivo se pueden ganar.
+- `node tests/tierras.js`: el reparto de sitios en las diez regiones, bendiciones, cofres, bestias, el despertar del nivel 200 y las partidas de antes.
+- `node tests/parajes.js`: las tierras lejanas en pantalla: cada sitio, el mapa de la región y cómo se llega. Necesita Playwright.
+- `node tests/cronicas.js`: las seis historias se pueden acabar, cada pregunta tiene respuesta y cada sitio existe; sellos, pistas, releer, tinta, el cambio de mes, las piezas y el guardado.
+- `node tests/escribania.js [movil|pc|tumbado] [carpeta de capturas]`: un mes de la Crónica tocándolo de verdad. Con un `1` o un `2` detrás del tamaño hace solo esa mitad. Necesita Playwright.
 - `node tests/logros.js`: contadores, grados, premios y cofres; los de los jefes se consiguen, pero no solos.
 - `node tests/mascotas.js`: huevos, crecimiento, comida, guardado, los quince trucos y los quince grandes trucos, el ataque a una, el vínculo y cuándo se cruza.
 - `node tests/manada.js [pc|movil|tumbado|duelo|todo] [carpeta de capturas]`: la mascota en un combate de verdad: su ficha, el gran truco con el botón y con el teclado, el automático y el resumen final. Necesita Playwright.
@@ -439,6 +484,8 @@ Con la IA jugando sola y tres intentos por bajada, un grupo de nivel 200 recién
 - `node tests/juntos.js [duelo|mazmorra|corte|todo] [carpeta de capturas]`: lo mismo con el juego entero en dos o tres navegadores a la vez: mesas, colocación, turnos, recargas, cortes y recompensas. Necesita Playwright.
 - `node tests/arena.js [semilla]`: reglas de la arena: puntos, ligas, temporadas, grabaciones y trampas. Con `fuerza <héroes> <nivel>` mide a los rivales del juego.
 - `node tests/ruedo.js [reto|invitado|pestanas|todo] [carpeta de capturas]`: la arena entre varias personas, cada una en su navegador, con los datos compartidos y los permisos simulados. Necesita Playwright.
+- `node tests/liza.js`: la armadura de duelo: lo que cuesta, lo que da, los topes de cada liga, los vales, el guardado y las cartas, y que no haga nada contra monstruos. Con `fuerza [grado] [combates] [semilla]` mide cuánto pesa.
+- `node tests/armero.js [movil|pc|tumbado] [carpeta de capturas]`: la Armería tocándola de verdad, un duelo en un cruce con los pendones y lo que se cobra al acabar. Necesita Playwright.
 - `node tests/cumbre.js [semilla]`: que cada ley y cada favor hagan lo que dicen, el torneo, el cofre, los honores y el guardado. Con `torneos <nivel>` dice cuántas victorias saca la IA, y con `favores <nivel>`, cuánto pesa cada favor.
 - `node tests/gloria.js [movil|pc|tumbado] [carpeta de capturas]`: un torneo entero tocándolo de verdad, cerrando el juego a medias, y también el cofre, los honores y sus halos en el mapa y en combate. Necesita Playwright.
 - `node tests/trono.js [semilla]`: el rival de la semana, el cansancio, el premio, el tributo, la ficha que ven los demás y el guardado. Con `fuerza <nivel>` dice cuántas veces se vence al primero del juego tras cada derrota.
