@@ -147,6 +147,7 @@ const VECINOS = {
   tienda: VECINO([...CUERPO('Rogue'), 'Rogue_Head'], pon(pon(pon({}, TELA, '#c98a2e'), TELA2, '#7a4a24'), PELO, '#c9782e'), { alt: { idle: 'idle', attack: 'cheer' } }),
   forja: VECINO([...CUERPO('Barbarian'), 'Barbarian_Head', '1H_Axe'], pon(pon({}, TELA, '#5a4a44'), [42], '#8a6a4a')),
   portal: VECINO([...CUERPO('Mage'), 'Mage_Head', 'Mage_Hat', 'Mage_Cape'], pon(pon(pon({ 86: '#8fe8ff' }, TELA, '#4a5fc0'), ADORNO, '#c9a8ff'), PELO, '#e9e6ea'), { key: 'v-portal', extra: a => empuna(a, suelta(a, '2H_Staff'), giro(.1, 0, .2)) }),
+  infierno: ESQ('Skeleton_Mage', { 146: '#7a1c14', 137: '#e8d8c0', 149: '#3a1210', 145: '#3a1210', 159: '#ffb02a', 135: '#c8401a' }, ['Skeleton_Mage_Hat'], { rim: 1.6 }),
   mazmorra: ESQ('Skeleton_Rogue', { 146: '#5a3f7a', 159: '#c8ff6a' }, ['Skeleton_Rogue_Hood', 'Skeleton_Rogue_Cape'], { alt: { idle: 'idle' } }),
 };
 // Aspecto de cualquier unidad: vecino, invocación (un aliado, un monstruo o la copia de quien la llama), monstruo o héroe

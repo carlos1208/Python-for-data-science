@@ -1,6 +1,6 @@
 # Cómo se escribe una clase de Aldrún
 
-RPG táctico por turnos en cuadrícula (estilo Dofus) con **sendas** al estilo de las especializaciones de WoW: la misma clase puede ser tanque, sanador o atacante según la senda que elija y las características con las que se arme. Cada clase es **un solo archivo** de esta carpeta que llama a `CLASE({...})`. El modelo a seguir es `baluarte.js`; las piezas están en `comun.js` y las reglas, en `../engine.js`.
+RPG táctico por turnos en cuadrícula con **sendas**, que son especializaciones: la misma clase puede ser tanque, sanador o atacante según la senda que elija y las características con las que se arme. Cada clase es **un solo archivo** de esta carpeta que llama a `CLASE({...})`. El modelo a seguir es `baluarte.js`; las piezas están en `comun.js` y las reglas, en `../engine.js`.
 
 ## Qué hace buena a una clase
 

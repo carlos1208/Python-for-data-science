@@ -31,7 +31,7 @@ function cierraTorneo(rnd = Math.random) { // recompensas: laureles siempre; el 
 }
 
 // ---- Cofre de la semana: nueve casillas en tres filas. Cada una que se llena es una cosa más entre las que elegir el lunes siguiente, pero solo se elige una ----
-const COFRE_DESDE = 100, CASILLAS = { a: { n: 'Arena', d: 'Combates ganados en la arena: retos, torneo y duelos', ico: 'arena', de: [3, 8, 16] }, m: { n: 'Guaridas', d: 'Jefes de mazmorra vencidos', ico: 'mazmorra', de: [1, 3, 6] }, z: { n: 'Caza', d: 'Grupos de monstruos vencidos', ico: 'duelo', de: [12, 30, 60] } };
+const COFRE_DESDE = 100, CASILLAS = { a: { n: 'Arena', d: 'Combates ganados en la arena: retos, torneo y duelos', ico: 'arena', de: [3, 8, 16] }, m: { n: 'Guaridas', d: 'Jefes de mazmorra y guardianes del Infierno vencidos', ico: 'mazmorra', de: [1, 3, 6] }, z: { n: 'Caza', d: 'Grupos de monstruos vencidos, también en el Infierno', ico: 'duelo', de: [12, 30, 60] } };
 const gradosDe = (k, n) => CASILLAS[k].de.filter(v => n >= v).length, llenas = s => Object.keys(CASILLAS).reduce((a, k) => a + gradosDe(k, s[k]), 0), hayCofre = () => nivelMax() >= COFRE_DESDE;
 function cuentaSemana(k, n = 1) { if (!hayCofre()) return; const s = cumbre().sem; s[k] = Math.min(9999, s[k] + n); }
 function pasaCumbre(c, t = Date.now()) { // cambio de día y de semana. Si nadie abre un cofre, espera; pero no se juntan dos: queda el mejor
@@ -54,14 +54,14 @@ function abreCofre(i) { // cobra una de las opciones y las demás se pierden
 const HONORES = {
   ha: ['halo', 'Halo de ascuas', 60, 'Brasas que dan vueltas a tus pies.', '#ff7a2e'], hb: ['halo', 'Halo de escarcha', 60, 'Un copo de luz que nunca se derrite.', '#a6e8ff'], hc: ['halo', 'Halo de hojas', 60, 'Hojas que te siguen aunque no haya viento.', '#8ee05a'],
   hd: ['halo', 'Halo de tormenta', 110, 'Chispas a ras de suelo.', '#8fb4ff'], he: ['halo', 'Halo de penumbra', 110, 'La luz se aparta un poco a tu paso.', '#a86bff'], hf: ['halo', 'Halo de estrellas', 160, 'Un trozo de cielo para llevar puesto.', '#fff0b0'],
-  hg: ['halo', 'Halo de laureles', 220, 'Solo para quien ha llegado lejos en un torneo.', '#ffcf5c', ['Llega a 9 victorias en un torneo', () => cumbre().x >= 9]], hh: ['halo', 'Halo del campeón', 320, 'Doce de doce. No hace falta decir nada más.', '#ff86d0', ['Gana un torneo entero, con 12 victorias', () => cumbre().d > 0]],
+  hg: ['halo', 'Halo de laureles', 220, 'Solo para quien ha llegado lejos en un torneo.', '#ffcf5c', ['Llega a 9 victorias en un torneo', () => cumbre().x >= 9]], hh: ['halo', 'Halo del campeón', 320, 'Doce de doce. No hace falta decir nada más.', '#ff86d0', ['Gana un torneo entero, con 12 victorias', () => cumbre().d > 0]], hi: ['halo', 'Halo del abismo', 260, 'Lo que sube del fondo cuando alguien vuelve.', '#ff4a24', ['Llega al piso 25 del Infierno', () => (G.inf || {}).x >= 25]],
   pa: ['hue', 'Huellas de fuego', 40, 'Por donde pisas queda el suelo encendido.', '#ff7a2e'], pb: ['hue', 'Huellas de hielo', 40, 'Pisadas que se quedan blancas.', '#c4f0ff'], pc: ['hue', 'Huellas de musgo', 40, 'Allá donde pisas, brota algo.', '#7ee05a'],
   pd: ['hue', 'Huellas de sombra', 80, 'Alguien camina a tu lado.', '#8a4ae0'], pe: ['hue', 'Huellas de oro', 140, 'Para que sepan por dónde ha pasado quien gana.', '#ffd23f', ['Gana 50 combates de torneo', () => cumbre().g >= 50]],
 };
 const honoresDe = k => Object.keys(HONORES).filter(i => HONORES[i][0] === k), tieneHonor = i => cumbre().h.includes(i), puedeHonor = i => { const H = HONORES[i], c = cumbre(); return !!H && !c.h.includes(i) && c.l >= H[2] && (!H[5] || H[5][1]()); };
 function compraHonor(i) { if (!puedeHonor(i)) return false; const c = cumbre(); c.l -= HONORES[i][2]; c.h.push(i); return true; }
 function poneHonor(h, i) { const H = HONORES[i]; if (!H || !tieneHonor(i)) return false; h.ves = h.ves || {}; if (h.ves[H[0]] === i[1]) delete h.ves[H[0]]; else h.ves[H[0]] = i[1]; return true; } // tocarlo otra vez lo quita
-const ES_LETRA_HONOR = { halo: /^[a-h]$/, hue: /^[a-e]$/ };
+const ES_LETRA_HONOR = { halo: /^[a-i]$/, hue: /^[a-e]$/ };
 
 // ---- Guardado ----
 function validaCum(o, t = Date.now()) {

@@ -62,6 +62,7 @@ AC.glcompra = i => { if (!compraHonor(i)) return; poneHonor(heroeP(), i); aviso(
 let semVista = null; function avisaCumbre() { // se mira cada vez que se guarda la partida
   if (!G || !hayCofre()) return; const c = cumbre(), n = llenas(c.sem), k = c.sem.w + '/' + n, nuevo = (i, a, b) => PORDECIR.push([`${i}<span><small>${a}</small>${b}</span>`, 1]);
   if (!G.visto.cum) { G.visto.cum = 1; nuevo(icoLey('locked-chest', 't'), 'Nivel 100: se abre el cofre de la semana', 'Míralo en Misiones'); } if (nivelMax() >= MAXLV && !G.visto.cum2) { G.visto.cum2 = 1; nuevo(icoLey('trophy', 'luz'), 'Nivel 200: habéis llegado a la cumbre', 'Os esperan el torneo de la arena y sus honores'); }
+  if (nivelMax() >= INFIERNO.nivel && !G.visto.inf) { G.visto.inf = 1; nuevo(icoUi('infierno'), 'Se ha abierto una grieta en la aldea', 'El Infierno os espera'); }
   if (semVista && semVista !== k && +semVista.split('/')[1] < n && semVista.startsWith(c.sem.w + '/')) nuevo(icoLey('locked-chest', 't'), 'Cofre de la semana', `Casilla nueva: ya ${n > 1 ? `son ${n}` : 'hay una'} de 9`); semVista = k;
 }
 const cofreEspera = () => !!(G.cum && cumbre().ant);

@@ -1,4 +1,4 @@
-// Paragón, como en Diablo Immortal: niveles de leyenda que siguen creciendo cuando los otros se acaban. Cuatro árboles, y solo uno despierto a la vez. No toca la pantalla: se prueba en Node (tests/rangos.js).
+// Paragón: niveles de leyenda que siguen creciendo cuando los otros se acaban. Cuatro árboles, y solo uno despierto a la vez. No toca la pantalla: se prueba en Node (tests/rangos.js).
 // Desde el nivel 100, cada dos niveles dan un punto; al llegar al 200 la experiencia sigue contando y cada nivel de Paragón da otro. Se guarda en h.pg: { n: niveles ganados tras el 200, x: experiencia, a: árbol despierto, p: ['aa3010', …] }
 const PARAGON_DESDE = 100, TOPE_NODO = 10, CUESTA_MAE = 5, PIDE_MAE = [15, 30], PUNTOS_ARBOL = 50, MAX_PARAGON = 200; // un árbol lleno son 50 puntos: los que se reúnen al llegar al nivel 200
 const coma = v => v.toLocaleString('es', { maximumFractionDigits: 2 });

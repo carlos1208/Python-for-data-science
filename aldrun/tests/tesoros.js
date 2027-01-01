@@ -20,7 +20,7 @@ prueba('el temple sube con trofeos de su jefe, y solo hasta el tope de su dificu
 });
 prueba('se guardan, viajan en las cartas y lo imposible se descarta', () => {
   const g = nueva(200), eq = Object.fromEntries(S.map(s => { const t = [20, 18, 16, 14, 12, 10, 8, 6, 4, 2].find(t => X.hayAncestral(t, s)); return [s, pieza(t, s, t % 10)]; })); g.heroes[0].eq = eq; g.jef = { f: { 3: 2, 4: 9, 99: 1 }, c: { 3: 5, 4: 77, 5: -1 } }; g.inv = [pieza(2, 'casco', 3), pieza(3, 'casco'), pieza(2, 'arma'), { ...pieza(2, 'casco'), k: 40 }, { t: 2, s: 'casco', e: 'f', q: 5 }];
-  const v = X.validaPartida(JSON.parse(JSON.stringify(g))); assert.deepStrictEqual(v.heroes[0].eq, eq); assert.deepStrictEqual(v.inv.map(i => i.k), [3, 9, 0]); assert.deepStrictEqual(v.jef, { f: { 3: 2, 4: 2 }, c: { 3: 5, 4: 13 } }); assert(!X.validaPartida(JSON.parse(JSON.stringify({ ...g, jef: 'x' }))).jef);
+  const v = X.validaPartida(JSON.parse(JSON.stringify(g))); assert.deepStrictEqual(v.heroes[0].eq, eq); assert.deepStrictEqual(v.inv.map(i => i.k), [3, 14, 0]); assert.deepStrictEqual(v.jef, { f: { 3: 2, 4: 2 }, c: { 3: 5, 4: 13 } }); assert(!X.validaPartida(JSON.parse(JSON.stringify({ ...g, jef: 'x' }))).jef);
   const c = X.aCarta(g.heroes[0]), h = X.deCarta(c); assert(c.length <= 300); assert.deepStrictEqual(h.eq, eq); const a = X.heroUnit(h), b = X.heroUnit(g.heroes[0]); assert.strictEqual(a.mhp, b.mhp); assert.deepStrictEqual(a.spells.map(s => s.niv), b.spells.map(s => s.niv)); assert.strictEqual(X.aCarta(h), c);
 });
 prueba('la maestría sube los poderes, también por encima del tope, sin gastar puntos', () => {

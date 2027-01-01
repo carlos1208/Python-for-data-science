@@ -1,4 +1,4 @@
-// Rangos de equipo, como en Diablo Immortal: cada sitio del cuerpo sube de rango con la chatarra que se saca de deshacer lo que sobra, y en los rangos 6, 11 y 16 despierta un atributo. No toca la pantalla: se prueba en Node (tests/rangos.js).
+// Rangos de equipo: cada sitio del cuerpo sube de rango con la chatarra que se saca de deshacer lo que sobra, y en los rangos 6, 11 y 16 despierta un atributo. No toca la pantalla: se prueba en Node (tests/rangos.js).
 // El rango es de quien lleva la pieza, no de la pieza: al cambiarla por otra no se pierde nada, y así nadie se queda con una vieja por no volver a pagar. Se guarda en h.rg: { arma: { r: 12, a: 'ab' } }
 const MAX_RANGO = 20, RANGO_CADA = 10, POR_RANGO = .015, ABRE_ATR = [6, 11, 16], REFORJA = 30, NO_SUBE = new Set(['crit', 'res', 'pa', 'pm', 'ran', 'ini']); // RANGO_CADA: niveles del héroe que abren un rango más. NO_SUBE: lo que no se multiplica con el rango
 const FAMILIAS = { // cuatro familias de tres atributos. Con los tres de una familia en la misma pieza despierta además su unión

@@ -1,7 +1,7 @@
 // Piezas ancestrales: lo que solo suelta un jefe de mazmorra. Cada jefe guarda cuatro, siempre las mismas, con su nombre y su poder; juntas forman su legado.
 // Son la otra mitad de los objetos únicos (obras.js). Lo del taller se elige y sale seguro; esto hay que ganárselo, y da lo que ningún taller sabe hacer: niveles para tus poderes y el legado del jefe.
-// Una pieza es { t conjunto, s sitio, e elemento, q: 5, k: temple de 0 a 9 }. El temple manda en sus números: lo pone la dificultad en la que sale y sube con trofeos del jefe, pero sin pasar del tope de esa dificultad
-const ANCESTRAL = 5, TEMPLE = [[0, 3], [4, 6], [7, 9]]; // temple con el que sale una pieza en normal, heroica y mítica, y hasta dónde puede llegar
+// Una pieza es { t conjunto, s sitio, e elemento, q: 5, k: temple de 0 a 14 }. El temple manda en sus números: lo pone la dificultad en la que sale y sube con trofeos del jefe, pero sin pasar del tope de esa dificultad
+const ANCESTRAL = 5, TEMPLE = [[0, 3], [4, 6], [7, 9], [10, 14]], MAX_TEMPLE = 14; // temple con el que sale una pieza en normal, heroica y mítica, y hasta dónde puede llegar. El último tramo solo lo dan los círculos hondos del Infierno (infierno.js)
 QUAL[ANCESTRAL] = { n: 'Ancestral', c: '#ff6a5e', m: 1.5 };
 const esAncestral = it => it.q === ANCESTRAL, dePorJefe = r => (r + 1) * 2, jefeDePieza = t => t / 2 - 1, fuerzaTemple = k => 1.5 + k * .03, topeTemple = k => TEMPLE.find(b => k <= b[1])[1], sendaTemple = k => TEMPLE.findIndex(b => k <= b[1]);
 const mas = (de, n) => ({ n: de === 'c' ? 'Maestría de clase' : 'Maestría de senda', ico: de === 'c' ? 'upgrade' : 'star-formation', d: `+${n} ${n > 1 ? 'niveles' : 'nivel'} a todos los poderes ${de === 'c' ? 'de su clase' : 'de su senda'}.`, sube: { [de]: n } });

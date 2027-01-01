@@ -12,6 +12,7 @@ const HALOS = (() => {
     f: { aros: [[A.circulo, 1.6, .12, 1, .75]], orb: [A.estrella5, 5, .11, .2, .12], em: [5, A.destello, .1, .5] },
     g: { aros: [[A.aro, 1.6, 0, 1, .75], [A.circulo, 1.2, -.12, 1, .45]], orb: [A.hoja, 12, .17, .06, .05, 1], em: [2, A.destello, .1, .7] },
     h: { aros: [[A.diana, 1.75, .3, 1, .8], [A.estrella, 1.4, -.3, 1, .6]], orb: [A.estrella5, 6, .14, .18, .22], em: [6, A.destello, .11, 1.1], late: 1 },
+    i: { aros: [[A.quemado, 1.7, .1, .1, .7], [A.remolino, 1.8, .5, 1, .8]], orb: [A.llama, 7, .19, .1, .16], em: [8, A.destello, .08, 1.5], late: 1 },
   };
   const quita = l => { for (const q of l) if (q) { q.fijo = 0; q.t = q.d; } }, deja = a => { const v = LLEVAN.get(a); if (v) { quita(v.a); quita(v.o); LLEVAN.delete(a); } };
   function pon(a, k) { const T = TIPOS[k], C = AURA.pal(HONORES['h' + k][4]), f = (ti, m, ad) => EF.p({ ti, m, c: m ? C[1] : C[0], c2: C[1], cb: C[2], ad: ad * .6, fijo: 1, a: 0, d: 1, y: .05 }), v = { k, C, T, em: 0, f: Math.random() * PI2, a: T.aros.map(q => f(q[0], 1, q[3])), o: Array.from({ length: T.orb[1] }, () => f(T.orb[0], T.orb[5] ? 1 : 0, .8)) }; LLEVAN.set(a, v); return v; }

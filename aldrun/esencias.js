@@ -1,4 +1,4 @@
-// Piezas de clase: legendarias que potencian los poderes de una sola clase, al estilo de Diablo Immortal. No toca la pantalla: se prueba en Node (tests/esencias.js).
+// Piezas de clase: legendarias que potencian los poderes de una sola clase. No toca la pantalla: se prueba en Node (tests/esencias.js).
 // Lo que las hace especiales es su esencia: it.z, dos letras (la cifra es la clase; la letra, cuál de las suyas). Hay de dos tipos, según el sitio:
 //   arma, casco, capa y reliquia: cada esencia cambia un poder concreto. Las ocho primeras valen para toda la clase; las otras doce, para una senda
 //   amuleto, anillo, cinto y botas: piezas de conjunto, uno por senda, que premian llevar dos y llevar las cuatro

@@ -1,6 +1,6 @@
 # Crónicas de Aldrún
 
-RPG táctico por turnos en 3D para el navegador, con el estilo de combate de Dofus y sendas al estilo de WoW. El mundo, las clases, los hechizos y la historia son propios.
+RPG táctico por turnos en 3D para el navegador, con combate en cuadrícula y sendas que cambian el papel de cada clase. El mundo, las clases, los hechizos y la historia son propios.
 
 Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y funciona sin conexión.
 
@@ -20,10 +20,11 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Ritmo y reacciones**: encadenar poderes distintos en el turno pega cada vez más, y juntar dos elementos sobre el mismo enemigo provoca una reacción.
 - **Mercado entre jugadores**: cada persona tiene su puesto y vende materiales, equipo y comida a las demás, siempre con el oro del juego. También compran y venden mercaderes de paso, y con `index.html` suelto son los únicos.
 - **La estatua de la plaza**: en cada campamento está la figura de quien va primero en la arena, y desde ella se le reta. Si vas tú, es la tuya.
-- **75 logros** con 206 grados, puntos, cofres y títulos.
+- **77 logros** con 213 grados, puntos, cofres y títulos.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
 - **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos con 1, 2 o 3 héroes por bando. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
 - **Arena**: combates contra los grupos de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
+- **El Infierno**, desde el nivel 100: pisos sin final bajo la aldea, cada uno más duro que el anterior, con guardianes, castigos que cambian cada semana, pactos que se eligen y los mejores premios en lo más hondo.
 - **La cumbre**, para cuando ya no se sube de nivel: torneo de doce victorias o tres caídas con favores que se eligen, una ley que cambia cada semana, un cofre semanal y honores que solo se lucen.
 
 ## Controles
@@ -218,7 +219,7 @@ En la arena y en los duelos igualados todos llevan el mismo equipo, sin gemas. E
 
 ## Piezas de clase
 
-Legendarias que potencian los poderes de una sola clase, al estilo de Diablo Immortal. La Vara de Yesquero, por ejemplo, hace que la Chispa del Piromante pegue más fuerte y deje además a su objetivo quemado; a los demás no les hace nada. Se ven en **Personaje**, en **Piezas de clase**.
+Legendarias que potencian los poderes de una sola clase. La Vara de Yesquero, por ejemplo, hace que la Chispa del Piromante pegue más fuerte y deje además a su objetivo quemado; a los demás no les hace nada. Se ven en **Personaje**, en **Piezas de clase**.
 
 - **Arma, casco, capa y reliquia**: cada una potencia un poder concreto. Le dan más fuerza, más área, más alcance, menos recarga, un rebote, un escudo, un estado, o adelantan otro poder. Hay veinte por clase: ocho para toda la clase y cuatro para cada senda.
 - **Amuleto, anillo, cinturón y botas**: un conjunto por senda. Con dos piezas suben tres de sus poderes; con las cuatro, una regla nueva.
@@ -234,7 +235,7 @@ En la arena y en los duelos igualados todos llevan el mismo equipo, sin esencias
 
 ## Rangos de equipo
 
-Cada parte del equipo sube de rango con chatarra, del 0 al 20, también al estilo de Diablo Immortal. Está en **Personaje**, en **Rangos**.
+Cada parte del equipo sube de rango con chatarra, del 0 al 20. Está en **Personaje**, en **Rangos**.
 
 - **Lo que da**: un 1,5 % más por rango de todo lo que ya da la pieza, hasta un 30 %. No sube lo que se cuenta de uno en uno, como los PA o el alcance.
 - **El rango es del héroe, no de la pieza**: al cambiarla por otra mejor no se pierde nada. Se abre un rango cada diez niveles.
@@ -276,7 +277,7 @@ Cada jefe guarda cuatro **piezas ancestrales**, siempre las mismas, con nombre y
 - **Maestría**: en cada jefe hay una pieza que sube un nivel a todos los poderes de la clase y otra a los de la senda, también por encima de su tope.
 - **Legado**: con dos piezas del mismo jefe hay una mejora, y con las cuatro, un poder nuevo.
 
-No se venden ni se fabrican. Lo del taller se elige y sale seguro; esto hay que ganarlo. La idea junta dos juegos: de Diablo 2, los tesoros propios de cada jefe y los niveles para los poderes; de World of Warcraft, que la dificultad marque hasta dónde se puede mejorar una pieza y que la mala suerte tenga un límite.
+No se venden ni se fabrican. Lo del taller se elige y sale seguro; esto hay que ganarlo. Cada jefe tiene sus propios tesoros, la dificultad marca hasta dónde se puede mejorar una pieza y la mala suerte tiene un límite.
 
 `tesoros.js` son las reglas y `guarida.js`, la ventana.
 
@@ -319,7 +320,7 @@ Lo que queda por hacer al llegar arriba. Las reglas están en `favores.js` y `cu
 - **Torneo** (Arena → Torneo, desde el nivel 20): hasta doce victorias o tres caídas. Todos llevan el mismo equipo. Tras cada victoria se elige uno de tres **favores del público**, veinte en total, que se suman y suben de grado; tras una caída se puede cambiar uno. Los rivales son cada vez más fuertes y también traen favores, y uno de cada tres es el grupo de otra persona, si lo hay. No mueve los puntos de la liga. Si se cierra el juego a medias, se sigue donde estaba.
 - **Recompensas**: laureles, oro y experiencia por cada victoria; una pieza de equipo con tres, una de clase con seis y otra con doce. Dos torneos al día dan la recompensa entera.
 - **Cofre de la semana** (Misiones → Cofre, desde el nivel 100): nueve casillas que se llenan ganando en la arena, venciendo a jefes y cazando. El lunes se elige una sola cosa entre las que den las casillas llenas. Si no se abre, espera.
-- **Laureles y honores**: los laureles salen de la arena, de los duelos y del cofre, y se gastan en ocho halos y cinco huellas que ven también los demás. No dan ninguna ventaja. Algunos piden además una hazaña.
+- **Laureles y honores**: los laureles salen de la arena, de los duelos, del Infierno y del cofre, y se gastan en nueve halos y cinco huellas que ven también los demás. No dan ninguna ventaja. Algunos piden además una hazaña.
 
 La IA jugando por los dos bandos saca entre cinco y seis victorias de media en un torneo (`node tests/cumbre.js torneos`).
 
@@ -333,6 +334,19 @@ En medio de cada campamento está la figura de quien va primero en la clasificac
 - **De qué está hecha**: bronce, plata, oro, jade, cristal o mármol, según la liga. Se vacía a partir de la figura vestida del héroe en una sola malla, sin huesos que mover, y se guardan las cuatro últimas.
 
 Con la IA en los dos bandos, al primero del juego no se le vence cuando está entero, y sí más o menos la mitad de las veces tras cuatro derrotas (`node tests/trono.js fuerza`).
+
+## El Infierno
+
+Un pozo de lava en cada campamento, a la derecha de la estatua. Se abre al nivel 100, y también se llega desde el mapa del mundo. Las reglas están en `infierno.js`, y las ventanas y los pisos, en `abismo.js`.
+
+- **Pisos sin límite**: van de cinco en cinco, y cada cinco son un círculo con el terreno quemado de una región y su jefe de guardián. Cada piso es un 4,5 % más duro que el anterior. Los enemigos salen del nivel y el equipo del grupo, así que lo que baja a cada cual es cómo juega y cómo va armado, no el nivel que tenga.
+- **Castigos**: tres reglas contra el grupo, de ocho posibles, que cambian cada lunes. Entran en los pisos 6, 16 y 26, y cada una dice cómo se le responde.
+- **Pactos**: al vencer a un guardián se elige uno de tres, de catorce posibles. Dura toda la bajada, da algo y cobra algo, y algunos se refuerzan al repetirlos.
+- **Caer** acaba la bajada, pero lo cobrado se queda. Se puede volver a empezar en el círculo siguiente al último guardián vencido, con los pactos que tocaban por elegir. Si se cierra el juego a mitad de un piso se puede repetir, dos veces por bajada.
+- **Premios**: coronas, experiencia, materiales y chatarra en cada piso, y un cofre por guardián y semana con laureles, gemas y una pieza: ancestral en los círculos impares y de clase en los pares. Cuanto más hondo, mejor **temple**, que aquí llega a +14 (en las mazmorras, a +9).
+- **Clasificación de la semana**: los pisos, los guardianes y los castigos son iguales para todos. Salen los grupos del juego y los de las personas que están a la vista en la arena.
+
+Con la IA jugando sola y tres intentos por bajada, un grupo de nivel 200 recién equipado llega de media al piso 19, uno bien equipado al 28 y uno con todo al máximo al 34 (`node tests/infierno.js fuerza`).
 
 ## En el móvil
 
@@ -380,6 +394,7 @@ Con la IA en los dos bandos, al primero del juego no se le vence cuando está en
 | `vivo.js`, `sala.js` | Jugar en compañía: reglas de las mesas y del combate compartido, sin pantalla (`vivo.js`), y conexión, ventanas y recompensas (`sala.js`) |
 | `arena.js`, `ruedo.js`, `coliseo.js` | La arena: puntos, ligas, rivales y comprobación de combates, sin pantalla (`arena.js`); ventanas, combate, repeticiones y datos compartidos (`ruedo.js`), y el coliseo en 3D (`coliseo.js`) |
 | `favores.js`, `cumbre.js`, `gloria.js` | La cumbre: leyes de la semana y favores; torneo, cofre semanal, laureles y honores, sin pantalla; y sus ventanas |
+| `infierno.js`, `abismo.js` | El Infierno: pisos, castigos, pactos, premios y clasificación, sin pantalla; y el pozo de la aldea, los pisos de lava y sus ventanas |
 | `trono.js`, `estatua.js` | La estatua de la plaza: quién es el rival, premio, cansancio y tributo, sin pantalla; y la figura en 3D con su ventana |
 | `iconos.js`, `retratos.js`, `sonido.js`, `textos.js` | Iconos, retratos, música y efectos de sonido, textos |
 | `tools/` | Programas que generaron `modelos/`, `img/`, `audio/muestras.js` y `lib/three.js`; el juego no los necesita |
@@ -427,6 +442,8 @@ Con la IA en los dos bandos, al primero del juego no se le vence cuando está en
 - `node tests/cumbre.js [semilla]`: que cada ley y cada favor hagan lo que dicen, el torneo, el cofre, los honores y el guardado. Con `torneos <nivel>` dice cuántas victorias saca la IA, y con `favores <nivel>`, cuánto pesa cada favor.
 - `node tests/gloria.js [movil|pc|tumbado] [carpeta de capturas]`: un torneo entero tocándolo de verdad, cerrando el juego a medias, y también el cofre, los honores y sus halos en el mapa y en combate. Necesita Playwright.
 - `node tests/trono.js [semilla]`: el rival de la semana, el cansancio, el premio, el tributo, la ficha que ven los demás y el guardado. Con `fuerza <nivel>` dice cuántas veces se vence al primero del juego tras cada derrota.
+- `node tests/infierno.js [semilla]`: cada castigo y cada pacto hacen lo que dicen, los pisos son iguales para todos, los premios, las caídas, los combates a medias, la clasificación y el guardado. Con `fuerza <nivel> <nuevo|hecho|tope> [bajadas] [semilla]` dice hasta qué piso llega la IA, y con `guardianes <nivel>`, cuántas veces vence a cada uno.
+- `node tests/abismo.js [movil|pc|tumbado] [carpeta de capturas]`: la bajada entera en pantalla, de la sima de la aldea al final de cada piso, con los diez guardianes. Con un `1` o un `2` detrás del tamaño hace solo esa mitad. Necesita Playwright.
 - `node tests/estatua.js [movil|pc|tumbado] [carpeta de capturas]`: tocar la estatua, retar, perder, vencer, cobrar el tributo, elegir postura y ver llegar a otra persona; y que esté en los diez campamentos sin dejar restos. Necesita Playwright.
 - `tests/motores.html`: ábrela en varios navegadores o aparatos; si el código que enseña coincide, todos calculan los combates igual.
 - `node tests/duelos.js <héroes por bando> <nivel> [vueltas]`: equilibrio de los duelos: qué sendas ganan, cuánto duran y si empezar decide.

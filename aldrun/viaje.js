@@ -1,6 +1,6 @@
 // Viaje: explorar el mundo. Monta cada mapa, mueve al grupo, a los vecinos y a los monstruos, y pasa de un mapa a otro.
 let mapa = new Map(), MUN = null, foco = null; // MUN = lo que hay en el mapa; foco = lo que hay bajo el puntero
-const PUESTOS = { portal: ['Portal', 'map'], tienda: ['Mercado', 'tienda'], forja: ['Forja', 'forja'], misiones: ['Misiones', 'quests'], mazmorra: ['Mazmorra', 'dun'], trono: ['Estatua', 'trono'] };
+const PUESTOS = { portal: ['Portal', 'map'], tienda: ['Mercado', 'tienda'], forja: ['Forja', 'forja'], misiones: ['Misiones', 'quests'], mazmorra: ['Mazmorra', 'dun'], trono: ['Estatua', 'trono'], infierno: ['Infierno', 'infierno'] };
 const ABRE = [[1.5, -.3], [1.5, .35], [1.2, -.9], [1.9, 0], [.9, -1.3]]; // dónde se ponen los compañeros al pararse, a los lados de quien guía: el primer sitio libre
 const HUECO = [[0, 0], [1.25, .1], [.1, 1.25], [-1.05, .75]]; // sitio de cada monstruo dentro de su grupo
 
@@ -55,6 +55,7 @@ async function viaja(r) { if (ocupado) return; cierra(1); suena('portal'); const
 const sale = d => camina(EXITS[d].x, EXITS[d].y, () => cambiaMapa(d));
 
 function cuadroMundo(dt) {
+  ascuasSima(dt);
   const L = MUN.lider, v = L.v; let anduvo = 0;
   if (MUN.camino.length && !ocupado) { let q = 0, u = v; for (const c of MUN.camino) { q += Math.hypot(c.x - u.x, c.y - u.y); u = c; } let d = dt * (MUN.vel = Math.min(5, (MUN.vel || 1.2) + dt * 26, .9 + Math.sqrt(q * 40))); while (d > 0 && MUN.camino.length) { const c = MUN.camino[0], dx = c.x - v.x, dy = c.y - v.y, D = Math.hypot(dx, dy); mira_(L, c.x, c.y); if (D <= d) { v.x = c.x; v.y = c.y; L.x = c.x; L.y = c.y; MUN.camino.shift(); } else { v.x += dx / D * d; v.y += dy / D * d; } d -= D; anduvo = 1; } if (!MUN.camino.length) alPie(); if (!MUN) return; }
   if (!anduvo) MUN.vel = 0; v.act.base(anduvo ? 'run' : 'idle'); const R = MUN.rastro, u = R[R.length - 1]; if (!u || Math.hypot(u[0] - v.x, u[1] - v.y) > .05) { R.push([v.x, v.y]); if (R.length > 260) R.shift(); }

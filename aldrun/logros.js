@@ -80,6 +80,8 @@ const LOGROS = Object.entries({
   a_sem: ['otros', 'Fiel a la cita', 'Abre {g} {cofre|cofres} de la semana', [1, 8, 26], () => (G.cum || {}).co || 0, 'Fiel a la cita'],
   a_cam: ['otros', 'Quítate, que me pongo', 'Vence al rival del trono en {g} {semana|semanas distintas}', [1, 8, 26], () => (G.tr || {}).v || 0, 'Terror de estatuas'],
   a_tro: ['otros', 'De piedra me quedo', 'Recoge {g} {tributo|tributos} con tu estatua en la plaza', [1, 7, 30], () => (G.tr || {}).r || 0, 'Quien manda en la plaza'],
+  j_inf: ['jefes', 'Cuesta abajo', 'Limpia el piso {g} del Infierno', [5, 15, 25, 40], () => (G.inf || {}).x || 0, 'Quien volvió del fondo'],
+  j_gua: ['jefes', 'Portería cerrada', 'Vence a {g} {guardián|guardianes} del Infierno', [1, 10, 50], () => (G.inf || {}).g || 0],
   a_lig: ['otros', 'Escalafón', 'Llega a la liga {g}', [1, 2, 3, 5], () => Math.max(cta('lig'), G.ar ? ligaDe(G.ar.b) : 0), 'Leyenda de la arena'],
 }).map(([id, [c, n, d, g, v, t, p]]) => ({ id, c, n, d, g, v, t, p: p || (g.length < 2 ? [15] : PUNTOS) })), LOGRO = Object.fromEntries(LOGROS.map(l => [l.id, l]));
 const textoLogro = (l, i) => l.d.replace('{g}', l.id === 'a_lig' ? LIGAS[l.g[i]].n : l.g[i].toLocaleString('es')).replace(/\{([^|{}]*)\|([^}]*)\}/g, l.g[i] === 1 ? '$1' : '$2');
