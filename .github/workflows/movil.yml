@@ -35,13 +35,15 @@ jobs:
       - name: Arrancar Android ${{ matrix.api }}
         run: |
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"; ls -l /dev/kvm
           yes | "$SDK/sdkmanager" --licenses > /dev/null || true
           "$SDK/sdkmanager" emulator platform-tools "$IMG" > /dev/null
           echo no | "$SDK/avdmanager" create avd -n movil -k "$IMG" -d pixel_6 --force
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           nohup "$ANDROID_HOME/emulator/emulator" -avd movil -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > "$RUNNER_TEMP/emulador.txt" 2>&1 &
-          "$ANDROID_HOME/platform-tools/adb" wait-for-device
-          timeout 600 "$ANDROID_HOME/platform-tools/adb" shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done; sleep 15'
+          trap 'echo "--- emulador"; tail -40 "$RUNNER_TEMP/emulador.txt"' ERR
+          timeout 180 "$ANDROID_HOME/platform-tools/adb" wait-for-device
+          timeout 420 "$ANDROID_HOME/platform-tools/adb" shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done; sleep 15'
       - name: Probar la app
         timeout-minutes: 20
         run: mkdir -p salida && node aldrun/tests/android.mjs "$RUNNER_TEMP/prueba.apk" salida
