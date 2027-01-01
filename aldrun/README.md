@@ -389,13 +389,13 @@ Con la IA jugando sola y tres intentos por bajada, un grupo de nivel 200 recién
 
 ## El campo de entrenamiento
 
-Un muñeco en cada campamento. También se llega desde el mapa del mundo y desde la ventana de Personaje («Probarlo en el campo»). Las reglas están en `entreno.js`; el recinto, en `campo.js`, y el informe, en `informe.js`.
+Un muñeco en cada campamento. También se llega desde el mapa del mundo y desde la ventana de Personaje («Probarlo en el campo»). Las reglas están en `entreno.js`; el recinto, en `campo.js`; el informe, en `informe.js`, y sus gráficas, en `grafica.js`.
 
 - **Pruebas**: daño a uno, daño a varios, aguante, curación y combate completo, con uno, dos o tres héroes. Se elige el elemento del muñeco, cuántas rondas dura y cuánto pega. En aguante y curación el muñeco ataca según el nivel del grupo y va subiendo hasta que cae alguien.
 - **Cambiar sin salir**: senda, puntos, talentos, poderes y sus niveles, barra, automático, equipo y mascota se cambian con sus ventanas de siempre. Cada cambio pone el marcador a cero. Dentro no se gasta ni se vende nada: lo que toca la bolsa o el dinero está cerrado.
 - **La partida de verdad no se entera** hasta salir. Entonces se pregunta si quedarse con los cambios o volver a lo de antes. Si algo falla a mitad, se vuelve con lo de antes.
 - **Medir**: repite la prueba en automático, entre 8 y 30 veces, hasta que el margen sea pequeño, y la compara con lo corriente a ese nivel (equipo común y reparto recomendado) y con la mejor versión del mismo héroe. Lo que se juega a mano sale aparte, porque es una sola muestra.
-- **Informe**: un veredicto con su margen (buena, justa o floja), las conclusiones por orden de importancia con un botón para arreglar cada una, qué poder hace qué, la ronda a ronda, dónde acaban los golpes y cuánto duran los efectos. Cada gráfica tiene su tabla.
+- **Informe**, hecho para entenderse sin saber de números. En **Resumen**, una nota de cinco estrellas con una frase, una barra frente a un héroe normal, los poderes que más hacen y los consejos, cada uno con el icono del poder del que habla y un botón para arreglarlo. En **Poderes**, cuánto daño o cuánta cura hace cada poder, lo mismo ronda a ronda en columnas (al tocar una se lee) y los **estados que pone en cada ronda**, diciendo de dónde sale cada uno: poder, talento, pasiva, pieza, invocación, reacción o mascota. Lo demás (evolución, tiempo activo y tablas) queda plegado al final.
 - **Mejorar**: prueba por su cuenta las otras sendas, lo recomendado y lo mejor de la bolsa, y dice cuánto sube o baja cada cosa. Si la diferencia cabe dentro del azar, lo dice.
 - **Guardadas**: se quedan las doce últimas mediciones, cada una con su configuración, más las que se fijen. Se ponen nombre, se comparan de dos en dos y se puede volver a cualquiera.
 
@@ -460,7 +460,7 @@ La introducción se ve al empezar la primera aventura y se puede repetir desde l
 | `liza.js`, `armero.js` | Armaduras de duelo: piezas, estilos, grados, marcas y vales, sin pantalla; y la Armería con los pendones |
 | `favores.js`, `cumbre.js`, `gloria.js` | La cumbre: leyes de la semana y favores; torneo, cofre semanal, laureles y honores, sin pantalla; y sus ventanas |
 | `infierno.js`, `abismo.js` | El Infierno: pisos, castigos, pactos, premios y clasificación, sin pantalla; y el pozo de la aldea, los pisos de lava y sus ventanas |
-| `entreno.js`, `campo.js`, `informe.js` | El campo de entrenamiento: muñecos, medición, estadística y sesiones, sin pantalla; el recinto y la visita; y el informe con sus gráficas |
+| `entreno.js`, `campo.js`, `grafica.js`, `informe.js` | El campo de entrenamiento: muñecos, medición, estadística y sesiones, sin pantalla; el recinto y la visita; las gráficas con sus iconos; y el informe |
 | `trono.js`, `estatua.js` | La estatua de la plaza: quién es el rival, premio, cansancio y tributo, sin pantalla; y la figura en 3D con su ventana |
 | `cine.js`, `video/` | Las cinemáticas: fichas, encuadre, voz escrita y vídeos |
 | `movil.js`, `movil/` | Lo que cambia como aplicación; versión, iconos, trabajador sin conexión y app de Android |
