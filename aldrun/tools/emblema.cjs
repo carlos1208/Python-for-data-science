@@ -1,0 +1,22 @@
+// Pinta los iconos de la app con una figura del propio juego. Uso: NODE_PATH=$(npm root -g) node tools/emblema.cjs   (necesita Playwright)
+// Salen en movil/iconos (web) y en movil/android/res (Android). En los de Android y en el «maskable», lo importante va en el centro: cada móvil recorta a su manera.
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), RAIZ = path.join(__dirname, '..');
+(async () => {
+  const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 1100, height: 1100 } })).newPage(); p.on('pageerror', e => { console.error(e.message); process.exitCode = 1; });
+  await p.goto('file://' + path.join(RAIZ, 'index.html')); await p.waitForFunction(() => window.__aldrun && __aldrun.s.modo === 'titulo' && !__aldrun.s.ocupado, null, { timeout: 60000 });
+  const r = await p.evaluate(() => {
+    __aldrun.quieto = 1; const W = 1024, lienzo = w => { const l = document.createElement('canvas'); l.width = l.height = w; return l; }, esc = new T3.Scene(), cam = new T3.PerspectiveCamera(20, 1, .1, 60), ren = M3.ren, T = (c, k, ...p) => { const l = new T3.DirectionalLight(c, k); l.position.set(...p); esc.add(l); };
+    T('#fff0da', 3, -2.4, 3.2, 4); T('#ff9a4a', 4.5, 3, 1.4, -3); T('#8fb8ff', 2.6, -3, 2.4, -3); esc.add(new T3.HemisphereLight('#dfe6ff', '#6a5078', 1.45)); esc.environment = M3.mundo.environment; esc.environmentIntensity = .35;
+    const h = newHero('x', 'piromante', '#d8433a'); h.lvl = 90; for (const s of Object.keys(SLOTS)) if (s !== 'arma' && s !== 'capa') h.eq[s] = { s, t: 9, q: 3, e: 'f', id: 'i' + s }; const a = new Actor(lookDe(h)); esc.add(a.g); a.rot = a.ang = .42; a.update(.4);
+    ren.setPixelRatio(1); ren.setSize(W, W, false); const [c, k] = a.m.busto, y = a.alto * (c + .3 * k), v = a.alto * 1.32 * 1.4 * k, d = v / (2 * Math.tan(10 * Math.PI / 180)); cam.position.set(0, y + d * .05, d); cam.lookAt(0, y, 0); TRAZO.x.value.set(1.8 / W, 1.8 / W); ren.setRenderTarget(null); ren.setClearColor(0, 0); ren.clear(); ren.render(esc, cam); const fig = lienzo(W); fig.getContext('2d').drawImage(ren.domElement, 0, 0); a.libera();
+    const fondo = (x, w) => { // noche azul, resplandor de brasas y un aro de oro con doce marcas
+      let g = x.createRadialGradient(w / 2, w * .56, w * .04, w / 2, w / 2, w * .72); for (const [q, c] of [[0, '#ffb45c'], [.22, '#e0603a'], [.46, '#6b2a5e'], [.72, '#27265e'], [1, '#12132c']]) g.addColorStop(q, c); x.fillStyle = g; x.fillRect(0, 0, w, w);
+      x.save(); x.translate(w / 2, w / 2); for (const [R, l, c] of [[.335, .016, '#ffd777'], [.303, .004, '#ffe9b0']]) { x.beginPath(); x.arc(0, 0, w * R, 0, 7); x.lineWidth = w * l; x.strokeStyle = c; x.globalAlpha = .9; x.stroke(); } x.fillStyle = '#ffe9b0'; for (let i = 0; i < 12; i++) { x.save(); x.rotate(i * Math.PI / 6); x.translate(0, -w * .319); x.rotate(Math.PI / 4); const s = w * (i % 3 ? .009 : .017); x.fillRect(-s, -s, 2 * s, 2 * s); x.restore(); } x.restore();
+    };
+    const figura = (x, w, e, dy) => { e *= 1.4; x.save(); x.shadowColor = '#12061ecc'; x.shadowBlur = w * .035; x.shadowOffsetY = w * .012; x.imageSmoothingQuality = 'high'; x.drawImage(fig, w * (1 - e) / 2, w * ((1 - e) / 2 + dy), w * e, w * e); x.restore(); };
+    const hace = (w, f) => { const g = lienzo(W), x = g.getContext('2d'); f(x, W); const l = lienzo(w), y = l.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(g, 0, 0, w, w); return l.toDataURL('image/png').split(',')[1]; };
+    const entero = (z, e, dy) => (x, w) => { x.save(); x.translate(w / 2, w / 2); x.scale(z, z); x.translate(-w / 2, -w / 2); fondo(x, w); x.restore(); figura(x, w, e, dy); }, redondo = (x, w) => { x.beginPath(); x.roundRect(w * .03, w * .03, w * .94, w * .94, w * .2); x.clip(); entero(1.34, .96, .03)(x, w); };
+    return { 'iconos/icono-512.png': hace(512, redondo), 'iconos/icono-192.png': hace(192, redondo), 'iconos/icono-32.png': hace(32, redondo), 'iconos/maskable-512.png': hace(512, entero(1.14, .8, .02)), 'iconos/iphone-180.png': hace(180, entero(1.36, .98, .035)), 'android/res/mipmap-xxxhdpi/icono_fondo.png': hace(432, fondo), 'android/res/mipmap-xxxhdpi/icono_figura.png': hace(432, (x, w) => figura(x, w, .72, .02)), 'android/res/mipmap-xxxhdpi/icono.png': hace(192, redondo) };
+  });
+  for (const [f, d] of Object.entries(r)) { const t = path.join(RAIZ, 'movil', f); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, Buffer.from(d, 'base64')); console.log(f, Math.round(d.length * .75 / 1024) + ' KB'); } await b.close();
+})();

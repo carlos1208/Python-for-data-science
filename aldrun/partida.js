@@ -51,7 +51,8 @@ function validaPartida(o) {
   g.opt = { snd: op.snd === 0 ? 0 : 1, mus: op.mus === 0 ? 0 : 1, spd: entre(aNum(op.spd, 1) | 0, 1, 3), gfx: entre(aNum(op.gfx) | 0, 0, 3), log: op.log === 0 ? 0 : 1, ...(op.lejos ? { lejos: 1 } : {}), ...(entre(aNum(op.cam) | 0, 0, 2) ? { cam: entre(aNum(op.cam) | 0, 0, 2) } : {}) };
   ponArmas(g); ponNiveles(g); if (!g.visto.b12) { g.visto.b12 = 1; g.heroes.forEach(ensanchaBarra); } return g;
 }
-const leeLocal = () => { try { return validaPartida(JSON.parse(localStorage.getItem(CLAVE))); } catch { return null; } };
+// La app de Android guarda además una copia fuera del navegador: se abre la más reciente de las dos
+const leeLocal = () => { let m = null; for (const f of [() => localStorage.getItem(CLAVE), () => window.Aldrun && Aldrun.lee()]) try { const g = validaPartida(JSON.parse(f())); if (g && (!m || g.ts > m.ts)) m = g; } catch { } return m; };
 const aCodigo = g => btoa(unescape(encodeURIComponent(JSON.stringify(g)))), deCodigo = s => { try { return validaPartida(JSON.parse(decodeURIComponent(escape(atob(s.trim()))))); } catch { return null; } };
 
 // ---- Grupo ----
