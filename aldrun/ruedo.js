@@ -149,9 +149,9 @@ async function ponAlDiaArena() { // une lo que guardé desde otro aparato, cuent
   } catch (e) { anota(e, 'los retos de la arena'); } AR.va = 0; mandaFicha();
 }
 const enPortada = () => !G || !G.ar || /titulo|crear|carga/.test(modo), dejaPuerta = () => { clearTimeout(AR.reloj); AR.reloj = 0; };
-function mandaFicha(ms = 1500) { if (AR.reloj || AR.est !== 'lista' || enPortada()) return; AR.reloj = setTimeout(() => { AR.reloj = 0; subeFicha().catch(e => anota(e, 'la ficha de la arena')); }, ms); } // se juntan los cambios seguidos en una sola escritura
+function mandaFicha(ms = 1500) { if (EN || AR.reloj || AR.est !== 'lista' || enPortada()) return; AR.reloj = setTimeout(() => { AR.reloj = 0; subeFicha().catch(e => anota(e, 'la ficha de la arena')); }, ms); } // se juntan los cambios seguidos en una sola escritura
 async function subeFicha() { // deja lo guardado como tiene que estar. ult es lo último que compartió esta página: si no ha cambiado no se vuelve a escribir, y así dos pestañas de la misma persona no se pisan sin fin
-  if (AR.sube || AR.est !== 'lista' || enPortada()) return; const a = arena(); if (!a.pub) return AR.cruda ? retiraFicha() : ofrece(null); const f0 = a.f.join(), o = fichaArena(a), j = mismaFicha(o), faltan = () => grabadas().filter(q => q.f === 1 && q.u >= 0); if (a.f.join() !== f0) guarda();
+  if (EN || AR.sube || AR.est !== 'lista' || enPortada()) return; const a = arena(); if (!a.pub) return AR.cruda ? retiraFicha() : ofrece(null); const f0 = a.f.join(), o = fichaArena(a), j = mismaFicha(o), faltan = () => grabadas().filter(q => q.f === 1 && q.u >= 0); if (a.f.join() !== f0) guarda();
   if (j === mismaFicha(AR.cruda)) { AR.ult = j; if (AR.paq) { for (const k of AR.paq.ks) guardaEntregada(k); ofrece(null); repintaArena(); } return; } if (j === AR.ult) return; if (AR.puede === false) { if (AR.paq && AR.paq.j === j) return; const l = faltan(); return ofrece({ f: o, l: l.map(q => [q.u, q.o]) }, j, l.map(q => q.k)); }
   AR.sube = 1; try { // primero las grabaciones y después la ficha que las nombra: así nadie encuentra un combate sin su prueba
     for (const q of faltan()) { await AR.db.doc(`arena/${AR.yo}/luchas/${q.u}`).set(q.o); guardaEntregada(q.k); } await AR.db.doc('arena/' + AR.yo).set(o); AR.puede = true; AR.malos = 0; AR.ult = j; AR.cruda = o; AR.mia = leeFicha(AR.yo, o);

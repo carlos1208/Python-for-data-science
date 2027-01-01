@@ -43,7 +43,7 @@ const PORDECIR = []; // avisos que esperan a que no haya ventana ni conversació
 const avisaObjetivo = r => { const o = objetivo(r); if (o) PORDECIR.push([`${icoUi('quests')}<span><small>Nuevo objetivo</small>${o.o}</span>`]); };
 function sueltaAvisos() { if (!PORDECIR.length || ocupado) return; const l = PORDECIR.splice(0); if (l.some(q => q[1])) suena('logro', .8); for (const [h] of l.slice(-4)) aviso(h, 'logro'); }
 async function cogeCosa(z) {
-  if (z.atril) return abre('cronica'); if (z.sitio) return usaParaje(z);
+  if (z.atril) return abre('cronica'); if (z.poste) return entraCampo(); if (z.sitio) return usaParaje(z);
   const r = G.r, q = recogeHist(r, z.i); if (!q) return; MUN.cosas = MUN.cosas.filter(c => c !== z); MUN.lider.v.act.una('use'); suena('equipa'); protege('un efecto', () => { EF.suben(z.x, z.y, 'luz', 18, 1, .7); EF.onda(z.x, z.y, 'luz', 1.2, .6); }); if (!q.fin) guarda(); refresca();
   if (await conversa(q.d, { u: MUN.lider }) && q.fin) { avanzaHist(r); pasoHecho(r); } else if (q.fin) hist().n[r] &= ~(1 << z.i); // si se corta en la última, se puede volver a coger
 }
@@ -87,7 +87,7 @@ const cosaEn = (px, py) => { let m = null, D = 40; for (const z of MUN.cosas || 
 const bota = (x, y, t = 30) => OV.texto('!', x, y + Math.sin(performance.now() / 180) * 3, t, '#ffd23f'); // la llamada de atención que da saltitos
 function rotulosHist() {
   sueltaAvisos();
-  for (const z of MUN.cosas || []) { if (z.sitio) { rotuloParaje(z); continue; } if (z.atril) { rotuloAtril(z); continue; } const [x, y] = M3.pantalla(z.x, z.cosa === 'tronco' || z.cosa === 'estela' ? 2.3 : 1.35, z.y); bota(x, y, 24); }
+  for (const z of MUN.cosas || []) { if (z.sitio) { rotuloParaje(z); continue; } if (z.atril) { rotuloAtril(z); continue; } if (z.poste) { rotuloPoste(z); continue; } const [x, y] = M3.pantalla(z.x, z.cosa === 'tronco' || z.cosa === 'estela' ? 2.3 : 1.35, z.y); bota(x, y, 24); }
   const d = ladoMeta(); if (d && !(foco && foco.t === 'salida' && foco.d === d)) { const e = EXITS[d], [x, y] = M3.pantalla(e.x, .8, e.y); bota(Math.max(22, Math.min(OV.W - 22, x)), Math.max(estrecho() ? 192 : 150, Math.min(OV.H - bajoHud - 12, y)), 32); }
   const t = titulo(); if (t && !foco) { const [x, y] = OV.copa(MUN.lider); OV.texto(t, x, y - 4, 13, '#ffd76a'); }
 }

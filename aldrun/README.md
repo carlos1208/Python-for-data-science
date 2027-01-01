@@ -29,6 +29,7 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Arena**: combates contra los grupos de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
 - **El Infierno**, desde el nivel 100: pisos sin final bajo la aldea, cada uno más duro que el anterior, con guardianes, castigos que cambian cada semana, pactos que se eligen y los mejores premios en lo más hondo.
 - **La cumbre**, para cuando ya no se sube de nivel: torneo de doce victorias o tres caídas con favores que se eligen, una ley que cambia cada semana, un cofre semanal y honores que solo se lucen.
+- **Campo de entrenamiento**: muñecos para probar el daño, el aguante, las curas y los efectos de uno, dos o tres héroes, con un informe que dice si la configuración sirve y por qué.
 
 ## Controles
 
@@ -386,6 +387,18 @@ Un pozo de lava en cada campamento, a la derecha de la estatua. Se abre al nivel
 
 Con la IA jugando sola y tres intentos por bajada, un grupo de nivel 200 recién equipado llega de media al piso 19, uno bien equipado al 28 y uno con todo al máximo al 34 (`node tests/infierno.js fuerza`).
 
+## El campo de entrenamiento
+
+Un muñeco en cada campamento. También se llega desde el mapa del mundo y desde la ventana de Personaje («Probarlo en el campo»). Las reglas están en `entreno.js`; el recinto, en `campo.js`, y el informe, en `informe.js`.
+
+- **Pruebas**: daño a uno, daño a varios, aguante, curación y combate completo, con uno, dos o tres héroes. Se elige el elemento del muñeco, cuántas rondas dura y cuánto pega. En aguante y curación el muñeco ataca según el nivel del grupo y va subiendo hasta que cae alguien.
+- **Cambiar sin salir**: senda, puntos, talentos, poderes y sus niveles, barra, automático, equipo y mascota se cambian con sus ventanas de siempre. Cada cambio pone el marcador a cero. Dentro no se gasta ni se vende nada: lo que toca la bolsa o el dinero está cerrado.
+- **La partida de verdad no se entera** hasta salir. Entonces se pregunta si quedarse con los cambios o volver a lo de antes. Si algo falla a mitad, se vuelve con lo de antes.
+- **Medir**: repite la prueba en automático, entre 8 y 30 veces, hasta que el margen sea pequeño, y la compara con lo corriente a ese nivel (equipo común y reparto recomendado) y con la mejor versión del mismo héroe. Lo que se juega a mano sale aparte, porque es una sola muestra.
+- **Informe**: un veredicto con su margen (buena, justa o floja), las conclusiones por orden de importancia con un botón para arreglar cada una, qué poder hace qué, la ronda a ronda, dónde acaban los golpes y cuánto duran los efectos. Cada gráfica tiene su tabla.
+- **Mejorar**: prueba por su cuenta las otras sendas, lo recomendado y lo mejor de la bolsa, y dice cuánto sube o baja cada cosa. Si la diferencia cabe dentro del azar, lo dice.
+- **Guardadas**: se quedan las doce últimas mediciones, cada una con su configuración, más las que se fijen. Se ponen nombre, se comparan de dos en dos y se puede volver a cualquiera.
+
 ## En el móvil
 
 - **Gráficos**: bajos, medios o altos, en Ajustes. Los mismos nombres piden menos en un móvil que en un ordenador: menos puntos, sombras más pequeñas y menos hierba.
@@ -436,6 +449,7 @@ Con la IA jugando sola y tres intentos por bajada, un grupo de nivel 200 recién
 | `liza.js`, `armero.js` | Armaduras de duelo: piezas, estilos, grados, marcas y vales, sin pantalla; y la Armería con los pendones |
 | `favores.js`, `cumbre.js`, `gloria.js` | La cumbre: leyes de la semana y favores; torneo, cofre semanal, laureles y honores, sin pantalla; y sus ventanas |
 | `infierno.js`, `abismo.js` | El Infierno: pisos, castigos, pactos, premios y clasificación, sin pantalla; y el pozo de la aldea, los pisos de lava y sus ventanas |
+| `entreno.js`, `campo.js`, `informe.js` | El campo de entrenamiento: muñecos, medición, estadística y sesiones, sin pantalla; el recinto y la visita; y el informe con sus gráficas |
 | `trono.js`, `estatua.js` | La estatua de la plaza: quién es el rival, premio, cansancio y tributo, sin pantalla; y la figura en 3D con su ventana |
 | `iconos.js`, `retratos.js`, `sonido.js`, `textos.js` | Iconos, retratos, música y efectos de sonido, textos |
 | `tools/` | Programas que generaron `modelos/`, `img/`, `audio/muestras.js` y `lib/three.js`; el juego no los necesita |
@@ -490,6 +504,8 @@ Con la IA jugando sola y tres intentos por bajada, un grupo de nivel 200 recién
 - `node tests/gloria.js [movil|pc|tumbado] [carpeta de capturas]`: un torneo entero tocándolo de verdad, cerrando el juego a medias, y también el cofre, los honores y sus halos en el mapa y en combate. Necesita Playwright.
 - `node tests/trono.js [semilla]`: el rival de la semana, el cansancio, el premio, el tributo, la ficha que ven los demás y el guardado. Con `fuerza <nivel>` dice cuántas veces se vence al primero del juego tras cada derrota.
 - `node tests/infierno.js [semilla]`: cada castigo y cada pacto hacen lo que dicen, los pisos son iguales para todos, los premios, las caídas, los combates a medias, la clasificación y el guardado. Con `fuerza <nivel> <nuevo|hecho|tope> [bajadas] [semilla]` dice hasta qué piso llega la IA, y con `guardianes <nivel>`, cuántas veces vence a cada uno.
+- `node tests/entreno.js [0|1|2|3]`: los muñecos, la medición, las conclusiones y el guardado de las sesiones, repartido en cuatro partes.
+- `node tests/campo.js [movil|pc|tumbado] [carpeta de capturas]`: la visita entera: entrar, cambiar cosas, jugar, medir, leer, comparar, volver a una configuración y salir de las dos maneras sin que la partida de verdad se entere. Necesita Playwright.
 - `node tests/abismo.js [movil|pc|tumbado] [carpeta de capturas]`: la bajada entera en pantalla, de la sima de la aldea al final de cada piso, con los diez guardianes. Con un `1` o un `2` detrás del tamaño hace solo esa mitad. Necesita Playwright.
 - `node tests/estatua.js [movil|pc|tumbado] [carpeta de capturas]`: tocar la estatua, retar, perder, vencer, cobrar el tributo, elegir postura y ver llegar a otra persona; y que esté en los diez campamentos sin dejar restos. Necesita Playwright.
 - `tests/motores.html`: ábrela en varios navegadores o aparatos; si el código que enseña coincide, todos calculan los combates igual.
