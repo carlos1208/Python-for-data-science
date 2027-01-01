@@ -12,7 +12,7 @@ const GEMAS = { // st: lo que sube; da: cuánto, a nivel l; don: lo que despiert
   P: { n: 'Perla', ico: 'oyster-pearl', c: '#ffe3cf', st: ['cur', 'esc'], da: l => .5 + .1 * l, fino: 1, va: [.1, .3, 1.3], don: ['Nácar', k => `Cura un ${k * 2} % más a quien tenga menos de media vida.`, k => ({ cura: (f, u, c) => c.w && c.w.hp < c.w.mhp / 2 ? k * 2 : 0 })] },
   N: { n: 'Ónice', ico: 'stone-sphere', c: '#8c93b8', st: ['res'], da: l => .1 + .1 * l, fino: 1, va: [.8, 1.1, .8], don: ['Muro negro', k => `Recibe un ${k} % menos de daño.`, k => ({ recibe: () => k })] },
 };
-const FULGOR = [12, 24, 48], GRADO = [0, 1, 2, 4], MAX_GEMA = 10, HUECOS = [0, 1, 1, 2, 2, 2]; // fulgor: lo que suman los niveles de todas las gemas de una clase. El doble de fulgor da el doble de don: da igual ir a una sola clase que repartir. HUECOS: engarces de cada calidad
+const FULGOR = [12, 24, 48], GRADO = [0, 1, 2, 4], MAX_GEMA = 10, HUECOS = [0, 1, 1, 2, 2, 2, 2, 2]; // fulgor: lo que suman los niveles de todas las gemas de una clase. El doble de fulgor da el doble de don: da igual ir a una sola clase que repartir. HUECOS: engarces de cada calidad
 const esGema = k => /^\d_[A-Z]$/.test(k) && !!GEMAS[k[2]], nivelGema = k => +k[0] + 1, gemaDe = (i, l) => l - 1 + '_' + i, nombreGema = k => `${GEMAS[k[2]].n} de nivel ${nivelGema(k)}`;
 const daGema = k => { const g = GEMAS[k[2]], v = g.da(nivelGema(k)); return g.fino ? Math.round(v * 10) / 10 : Math.round(v); }, textoGema = k => k[2] === 'P' ? `+${daGema(k).toLocaleString('es')} % curas y escudos` : `+${daGema(k).toLocaleString('es')} ${SN[GEMAS[k[2]].st[0]]}`;
 const huecosDe = it => HUECOS[it.q] || 0, topeGema = it => Math.max(1, Math.ceil(it.t / 2)); // una pieza admite gemas hasta el nivel de su región

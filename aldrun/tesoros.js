@@ -42,7 +42,7 @@ const TESOROS = [
 const tesoroDe = t => t > 1 && t % 2 === 0 ? TESOROS[jefeDePieza(t)] : null, sitiosJefe = r => PIEZAS_ORDEN.filter(s => TESOROS[r].p[s]), hayAncestral = (t, s) => { const T = tesoroDe(t); return !!(T && T.p[s]); };
 const nombreTesoro = (t, s) => TESOROS[jefeDePieza(t)].p[s][0], poderTesoro = (t, s) => TESOROS[jefeDePieza(t)].p[s][1];
 function legadosDe(h) { const n = {}; for (const it of Object.values(h.eq || {})) if (it && esAncestral(it) && hayAncestral(it.t, it.s)) n[it.t] = (n[it.t] || 0) + 1; return Object.entries(n).map(([t, k]) => ({ t: +t, k, T: tesoroDe(+t) })); }
-const poderesJefe = h => [...Object.values(h.eq || {}).filter(it => it && esAncestral(it) && hayAncestral(it.t, it.s)).map(it => poderTesoro(it.t, it.s)), ...legadosDe(h).flatMap(({ k, T }) => [k > 1 && T.dos, k > 3 && T.cuatro].filter(Boolean))];
+const poderesJefe = h => [...Object.values(h.eq || {}).filter(it => it && esAncestral(it) && hayAncestral(it.t, it.s)).map(it => poderTesoro(it.t, it.s)), ...legadosDe(h).flatMap(({ k, T }) => [k > 1 && T.dos, k > 3 && T.cuatro].filter(Boolean)), ...poderesRaros(h)];
 const claseHz = c => c < 'e' || c > 'n' ? 'c' : 'e', nivelesExtra = h => { const o = { c: 0, e: 0 }; for (const p of poderesJefe(h)) if (p.sube) for (const k in p.sube) o[k] += p.sube[k]; return o; };
 // ---- Cuándo sale una ----
 const SUERTE_JEFE = [.35, .6, 1], RACHA_JEFE = 3; // lo probable que es en normal, heroica y mítica; y a la tercera victoria seguida sin ninguna de ese jefe, sale seguro
@@ -54,5 +54,5 @@ function sueltaJefe(r, dif, els, rnd = Math.random) { // lo que suelta un jefe a
   const J = jefG(), n = (J.f[r] || 0) + 1; if (n < RACHA_JEFE && rnd() >= SUERTE_JEFE[dif]) { J.f[r] = n; return null; } delete J.f[r]; const it = piezaJefe(r, dif, els, rnd); J.c[r] = (J.c[r] || 0) | 1 << sitiosJefe(r).indexOf(it.s); return it;
 }
 function validaJef(o) { const r = { f: {}, c: {} }; if (!o || typeof o !== 'object') return null; for (let i = 0; i < 10; i++) { const f = o.f && o.f[i], c = o.c && o.c[i]; if (Number.isInteger(f) && f > 0) r.f[i] = Math.min(f, RACHA_JEFE - 1); if (Number.isInteger(c) && c > 0) r.c[i] = c & 15; } return Object.keys(r.f).length + Object.keys(r.c).length ? r : null; }
-const valeLegado = (eq, w) => { const n = {}; let v = 0; for (const s in eq) if (eq[s] && esAncestral(eq[s])) n[eq[s].t] = (n[eq[s].t] || 0) + 1; for (const t in n) if (n[t] > 1) v += valorObjeto({ t: +t, s: 'anillo', e: 'x', q: 3 }, w) * (n[t] > 3 ? 1.6 : .6); return v; }; // para comparar equipos: el legado también cuenta
+const valeLegado = (eq, w) => { const n = {}; let v = 0; for (const s in eq) if (eq[s] && esAncestral(eq[s])) n[eq[s].t] = (n[eq[s].t] || 0) + 1; for (const t in n) if (n[t] > 1) v += valorObjeto({ t: +t, s: 'anillo', e: 'x', q: 3 }, w) * (n[t] > 3 ? 1.6 : .6); return v + valeRaros(eq, w); }; // para comparar equipos: el legado también cuenta
 const REGLAS_JEFE = () => [TESOROS, itemStats, fuerzaTemple, mas];

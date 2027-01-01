@@ -1,10 +1,10 @@
-// Poderes a medida, sin pantalla: qué ocho lleva cada héroe a la pelea y en qué orden, cuánto ha subido cada uno y qué hace en automático.
+// Poderes a medida, sin pantalla: qué doce lleva cada héroe a la pelea y en qué orden, cuánto ha subido cada uno y qué hace en automático.
 // Cada poder tiene un código de una letra: 0 a d, los de la clase; e a n, los de la senda; o, el remate básico; p, el golpe de arma. Lo elegido se guarda por senda en h.hz = { [senda]: { b, n, r } }
 //   b: los códigos de la barra, en orden. Vacío, la recomendada, que cambia sola al aprender poderes
 //   n: niveles, en parejas de código y nivel; «-», ninguno subido. Vacío, los recomendados, que se reparten solos
 //   r: la secuencia del automático: una cifra con el modo y parejas de código y condición. Vacío, el automático de base
-const BARRA = 8, PASOS_RUTINA = 10, PUNTO_CADA = 4, SUBE_HZ = .07;
-const ES_HZ = { b: /^[0-9a-p]{1,8}$/, n: /^(-|([0-9a-p][2-5]){1,26})$/, r: /^[0-7]([0-9a-p][a-j]){1,10}$/ }, ES_HZ_CARTA = /^[0-9a-p]{0,8}\.(-|([0-9a-p][2-5]){0,26})\.([0-3]([0-9a-p][a-j]){1,10})?$/;
+const BARRA = 12, PASOS_RUTINA = 14, PUNTO_CADA = 4, SUBE_HZ = .07;
+const ES_HZ = { b: /^[0-9a-p]{1,12}$/, n: /^(-|([0-9a-p][2-5]){1,26})$/, r: /^[0-7]([0-9a-p][a-j]){1,14}$/ }, ES_HZ_CARTA = /^[0-9a-p]{0,12}\.(-|([0-9a-p][2-5]){0,26})\.([0-3]([0-9a-p][a-j]){1,14})?$/;
 const hzDe = h => h.hz && h.hz[h.esp | 0] || {}, sinRepes = s => new Set(s).size === s.length, valeHz = { b: sinRepes, n: s => s === '-' || sinRepes(s.match(/../g).map(q => q[0])), r: () => true };
 function okHz(o) { const r = {}; if (o && typeof o === 'object') for (const i of [0, 1, 2]) { const q = o[i], l = {}; if (!q || typeof q !== 'object') continue; for (const k in ES_HZ) if (typeof q[k] === 'string' && ES_HZ[k].test(q[k]) && valeHz[k](q[k])) l[k] = q[k]; if (Object.keys(l).length) r[i] = l; } return Object.keys(r).length ? r : null; }
 function ponHz(h, k, v) { const t = { ...h.hz }, q = { ...t[h.esp | 0] }; if (v) q[k] = v; else delete q[k]; if (Object.keys(q).length) t[h.esp | 0] = q; else delete t[h.esp | 0]; if (Object.keys(t).length) h.hz = t; else delete h.hz; }
@@ -94,6 +94,9 @@ const puntosLibres = h => puntosPoder(h.lvl) - gastadoHz(h, nivelesDe(h));
 function subeHz(h, cod) { const n = nivelesDe(h), u = subeA(h, cod)[(n[cod] || 1) - 1]; if (!u || u.c > puntosLibres(h) || !heroSpells(h).some(s => s.cod === cod)) return false; n[cod] = (n[cod] || 1) + 1; ponHz(h, 'n', escribeNiveles(n)); return true; }
 function bajaHz(h, cod) { const n = nivelesDe(h); if (!(n[cod] > 1)) return false; n[cod]--; ponHz(h, 'n', escribeNiveles(n)); return true; }
 const eligeBarra = (h, cods) => { const l = heroSpells(h), q = [...new Set(cods)].filter(c => l.some(s => s.cod === c)).slice(0, BARRA); if (!q.length) return false; ponHz(h, 'b', q.join('')); return true; };
+function ensanchaBarra(h) { // las barras de antes tenían ocho huecos: los cuatro nuevos se llenan con lo recomendado, sin mover lo que ya había
+  const e0 = h.esp; for (const i of [0, 1, 2]) { if (!h.hz || !h.hz[i] || (h.hz[i].b || '').length !== 8) continue; h.esp = i; const l = heroSpells(h), b = [...h.hz[i].b], v = rindeDe(h); for (const s of [...l].sort((a, b) => v(a) - v(b))) if (b.length < BARRA && !b.includes(s.cod)) b.push(s.cod); ponHz(h, 'b', b.join('')); } h.esp = e0; return h;
+}
 function ajustaHz(h, l0) { // al jugar con otro nivel (duelos y mazmorras en compañía): lo elegido se conserva y lo que falte se rellena con lo recomendado
   const q = hzDe(h), l = heroSpells(h); if (q.b) { const s = barraDe(h, l).map(s => s.cod), v = rindeDe(h), hasta = h.lvl > l0 ? BARRA : q.b.length; for (const x of [...l].sort((a, b) => v(a) - v(b))) if (s.length < hasta && !s.includes(x.cod)) s.push(x.cod); ponHz(h, 'b', s.join('')); }
   if (q.n) { const n = nivelesDe(h, l); ponHz(h, 'n', escribeNiveles(recomiendaNiveles(h, barraDe(h, l), n))); } return h;

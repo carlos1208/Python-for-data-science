@@ -308,7 +308,7 @@ function esencia(z) { // { z, cls, esp: senda o −1, n, poder, d, hech, ganchos
   else { const [n, poder, t] = ESENCIAS[c.id].split('\n')[i].split('|'), ms = leeMarcas(t); q = { z, cls: c.id, esp, n, poder, ms, d: `${poder}: ${listaY(ms.map(m => cuentaMarca(m, c)))}.`, hech: { [poder]: s => cambiaPoder(s, ms) }, ...ganchosEse(poder, ms, 'z_' + z) }; }
   FICHAS_ESE.set(z, q); return q;
 }
-const okEsencia = (z, it) => typeof z === 'string' && z.length === 2 && !!claseEse(z) && letraEse(z) >= 0 && it.q >= CON_ESENCIA && it.t > 0 && sitiosEse(z).includes(it.s) ? z : '';
+const okEsencia = (z, it) => typeof z === 'string' && z.length === 2 && !!claseEse(z) && letraEse(z) >= 0 && it.q >= CON_ESENCIA && !(especial(it) && especial(it).sinEse) && it.t > 0 && sitiosEse(z).includes(it.s) ? z : '';
 const poderEse = z => { const q = esencia(z), c = CLS[q.cls]; return q.conj ? null : (q.esp < 0 ? c.sp : c.esp[q.esp].sp).find(s => s.n === q.poder); }, nivelEse = z => esConjunto(z) ? LV_SENDA : poderEse(z).lv;
 const leVale = (z, h) => { const e = sendaEse(z); return claseEse(z).id === h.cls && h.lvl >= nivelEse(z) && (e < 0 || h.lvl >= LV_SENDA && (h.esp | 0) === e); }; // le sirve de verdad: es de su clase y de su senda, y ya sabe el poder
 function conjuntoClase(h) { const n = {}; for (const s of SITIO_CONJ) { const it = h.eq && h.eq[s]; if (it && it.z && leVale(it.z, h)) n[it.z] = (n[it.z] || 0) + 1; } return Object.entries(n).map(([z, k]) => ({ z, k, q: esencia(z) }))[0] || null; }

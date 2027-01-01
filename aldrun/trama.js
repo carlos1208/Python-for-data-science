@@ -1,5 +1,5 @@
 // La historia en el mapa: quién aparece y dónde, qué se puede coger, adónde hay que ir, y la ventana con los capítulos y los logros.
-let guia = null; // región a cuyo objetivo se va andando solo, de mapa en mapa
+let guia = null; // región a cuyo objetivo se va andando solo, de mapa en mapa, o { en: [x, y] }, el mapa de esta al que se va
 const LIMPIO = c => c.x + c.y > 4 && c.x + c.y < 24 && Math.abs(c.x - c.y) < 7 && Object.values(EXITS).every(e => dist(e, c) > 2);
 const capActual = () => capAbierto(G.r) && !capHecho(G.r) ? G.r : CAPITULOS.findIndex((_, r) => capAbierto(r) && !capHecho(r)); // el de la región en la que se está o, si ya está cerrado, el primero que quede
 function aquiVa() { const o = capAbierto(G.r) && objetivo(G.r); return o && o.en && o.en[0] === G.mx && o.en[1] === G.my ? o : null; } // lo que la historia pide en este mapa
@@ -43,6 +43,7 @@ const PORDECIR = []; // avisos que esperan a que no haya ventana ni conversació
 const avisaObjetivo = r => { const o = objetivo(r); if (o) PORDECIR.push([`${icoUi('quests')}<span><small>Nuevo objetivo</small>${o.o}</span>`]); };
 function sueltaAvisos() { if (!PORDECIR.length || ocupado) return; const l = PORDECIR.splice(0); if (l.some(q => q[1])) suena('logro', .8); for (const [h] of l.slice(-4)) aviso(h, 'logro'); }
 async function cogeCosa(z) {
+  if (z.sitio) return usaParaje(z);
   const r = G.r, q = recogeHist(r, z.i); if (!q) return; MUN.cosas = MUN.cosas.filter(c => c !== z); MUN.lider.v.act.una('use'); suena('equipa'); protege('un efecto', () => { EF.suben(z.x, z.y, 'luz', 18, 1, .7); EF.onda(z.x, z.y, 'luz', 1.2, .6); }); if (!q.fin) guarda(); refresca();
   if (await conversa(q.d, { u: MUN.lider }) && q.fin) { avanzaHist(r); pasoHecho(r); } else if (q.fin) hist().n[r] &= ~(1 << z.i); // si se corta en la última, se puede volver a coger
 }
@@ -70,10 +71,10 @@ function metaHtml() {
 function siguienteCap() { const r = CAPITULOS.findIndex((_, r) => !capHecho(r) && !regionAbierta(r)); return r < 0 ? 'Cierra los nueve primeros capítulos para leer el último' : `«${CAPITULOS[r].n}» se abre al nivel ${needLv(r)}, en ${REGIONS[r].n}`; }
 const ladoHacia = ([x, y]) => x > G.mx ? 'este' : x < G.mx ? 'oeste' : y > G.my ? 'sur' : y < G.my ? 'norte' : null;
 const ladoMeta = () => { const o = capAbierto(G.r) && objetivo(G.r); return o && o.en ? ladoHacia(o.en) : null; };
-AC.meta = () => { if (modo !== 'mundo' || ocupado) return; const r = capActual(); suena('clic'); if (r < 0 && hayCofre()) return AC.quests(4); if (r < 0) return abre('quests'); if (r !== G.r) return abre('map'); guia = r; sigueGuia(); };
+AC.meta = () => { if (modo !== 'mundo' || ocupado) return; const r = capActual(); suena('clic'); if (r < 0 && hayCofre()) return AC.quests(4); if (r < 0) return abre('quests'); if (r !== G.r) return abre('map', 'mundo'); guia = r; sigueGuia(); };
 function sigueGuia() { // anda hasta el objetivo; si está en otro mapa, sale por donde toca y sigue al llegar
-  if (PN) guia = null; if (guia === null || modo !== 'mundo' || ocupado || !MUN) return; if (guia !== G.r || capHecho(G.r)) { guia = null; return; } const o = objetivo(G.r), q = o.p;
-  if (q.t === 'caza') { const g = MUN.grupos.filter(cazaAqui).sort((a, b) => dist(a, MUN.lider) - dist(b, MUN.lider))[0]; if (g) { guia = null; return abre('grupo', g); } const l = Object.keys(LADOS).filter(d => haySalida(d) && !(G.mx + LADOS[d][0] === 2 && G.my + LADOS[d][1] === 0) && !(G.mx + LADOS[d][0] === 1 && G.my + LADOS[d][1] === 1)); return void sale(l[Math.random() * l.length | 0]); }
+  if (PN) guia = null; if (guia === null || modo !== 'mundo' || ocupado || !MUN) return; if (guia && guia.en) { const d = ladoHacia(guia.en); if (d) return void sale(d); guia = null; return; } if (guia !== G.r || capHecho(G.r)) { guia = null; return; } const o = objetivo(G.r), q = o.p;
+  if (q.t === 'caza') { const g = MUN.grupos.filter(cazaAqui).sort((a, b) => dist(a, MUN.lider) - dist(b, MUN.lider))[0]; if (g) { guia = null; return abre('grupo', g); } const l = Object.keys(LADOS).filter(d => { const x = G.mx + LADOS[d][0], y = G.my + LADOS[d][1]; return !lejana(x, y) && !(x === 2 && y === 0) && !(x === 1 && y === 1); }); return void sale(l[Math.random() * l.length | 0] || ladoHacia([entre(G.mx, 0, 2), entre(G.my, 0, 2)])); }
   const d = ladoHacia(o.en); if (d) return void sale(d); guia = null; if (q.t === 'busca') { const z = [...MUN.cosas].sort((a, b) => dist(a, MUN.lider) - dist(b, MUN.lider))[0]; return z && void aCosa(z); } const u = MUN.vecinos.find(quiereAlgo); if (u) vaVecino(u);
 }
 const aCosa = z => { const c = cercana(z); camina(c.x, c.y, () => { mira_(MUN.lider, z.x, z.y); conRed(() => cogeCosa(z)); }); };
@@ -86,7 +87,7 @@ const cosaEn = (px, py) => { let m = null, D = 40; for (const z of MUN.cosas || 
 const bota = (x, y, t = 30) => OV.texto('!', x, y + Math.sin(performance.now() / 180) * 3, t, '#ffd23f'); // la llamada de atención que da saltitos
 function rotulosHist() {
   sueltaAvisos();
-  for (const z of MUN.cosas || []) { const [x, y] = M3.pantalla(z.x, z.cosa === 'tronco' || z.cosa === 'estela' ? 2.3 : 1.35, z.y); bota(x, y, 24); }
+  for (const z of MUN.cosas || []) { if (z.sitio) { rotuloParaje(z); continue; } const [x, y] = M3.pantalla(z.x, z.cosa === 'tronco' || z.cosa === 'estela' ? 2.3 : 1.35, z.y); bota(x, y, 24); }
   const d = ladoMeta(); if (d && !(foco && foco.t === 'salida' && foco.d === d)) { const e = EXITS[d], [x, y] = M3.pantalla(e.x, .8, e.y); bota(Math.max(22, Math.min(OV.W - 22, x)), Math.max(estrecho() ? 192 : 150, Math.min(OV.H - bajoHud - 12, y)), 32); }
   const t = titulo(); if (t && !foco) { const [x, y] = OV.copa(MUN.lider); OV.texto(t, x, y - 4, 13, '#ffd76a'); }
 }

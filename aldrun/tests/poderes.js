@@ -1,4 +1,4 @@
-// Poderes a medida: la barra de ocho, los niveles con puntos y la secuencia del automático. Uso: node tests/poderes.js [reglas|secuencia|todo]
+// Poderes a medida: la barra de doce, los niveles con puntos y la secuencia del automático. Uso: node tests/poderes.js [reglas|secuencia|todo]
 const carga = require('./carga'), X = carga(), O = require('./banco')(X), que = process.argv[2] || 'todo', mal = [], ok = (v, s) => { if (!v) mal.push(s); return v; }, CLASES = X.CLASSES.filter(c => X.IDS.includes(c.id));
 const SENDAS = CLASES.flatMap(c => c.esp.map((e, i) => ({ c: c.id, i, n: e.n }))), heroe = (q, l) => carga.heroe(X, q.c, l, { esp: q.i }), igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 let n = 0;

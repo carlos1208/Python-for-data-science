@@ -37,7 +37,7 @@ function reforja(h, s, i, f, rnd = Math.random) { // cambia un atributo por otro
 }
 
 // ---- Chatarra ----
-const chatarraDe = it => Math.round((2 + it.t) * [1, 2, 4, 9, 14, 12][it.q]), desguazables = q => sobrantes(q); // lo mismo que se puede vender de golpe sin perder nada útil
+const chatarraDe = it => Math.round((2 + it.t) * [1, 2, 4, 9, 14, 12, 16, 3][it.q]), desguazables = q => sobrantes(q); // lo mismo que se puede vender de golpe sin perder nada útil
 function desguaza(it) { const i = G.inv.indexOf(it); if (i < 0) return 0; G.inv.splice(i, 1); const v = Math.round(chatarraDe(it) * (1 + ventaja('chatarra'))); G.ch = (G.ch | 0) + v; return v; }
 const chatarraCaida = (foes, k = 1) => Math.round(foes.reduce((a, m) => a + (2 + m.lvl / 20) * (m.boss ? 8 : 1), 0) * k); // lo que sueltan los enemigos por sí solos
 

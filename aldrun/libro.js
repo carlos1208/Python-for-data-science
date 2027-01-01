@@ -1,4 +1,4 @@
-// Libro de hechizos, con pantalla: la barra de ocho que se lleva a la pelea, los niveles de cada poder y la secuencia del automático. Las reglas están en poderes.js.
+// Libro de hechizos, con pantalla: la barra de doce que se lleva a la pelea, los niveles de cada poder y la secuencia del automático. Las reglas están en poderes.js.
 const textoSube = q => [q.k && `+${Math.round(SUBE_HZ * 100)} % de fuerza`, q.x && EXTRAS_HZ[q.x].d].filter(Boolean).join(' y ');
 const puntitos = (n, t, x = 0) => `<span class="puntitos" aria-hidden="true">${Array.from({ length: t }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}${'<i class="de-mas"></i>'.repeat(x)}</span>`;
 // ¿Hay algo por decidir en el libro? Solo si lo lleva a mano: con lo recomendado se hace solo

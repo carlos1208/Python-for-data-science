@@ -41,9 +41,9 @@ function practica(k, n) { const a = nivelOfi(k), x = ofi().x, q = quienHace(k); 
 const xpYac = r => (10 + r * 4) * YAC.da, listoYac = y => { const v = G.ofi && G.ofi.y[y.id]; return v === undefined || G.wins - v >= YAC.brota; }, faltaYac = y => listoYac(y) ? 0 : YAC.brota - (G.wins - G.ofi.y[y.id]);
 // Los yacimientos de un mapa son siempre los mismos: uno de cada clase, otro de lo que más abunde allí y una excavación. En la entrada de la mazmorra, dos y la excavación
 function yacimientos(r, mx, my, map) {
-  if (mx === 1 && my === 1) return []; const R = rng32(semillaDe(r, mx, my) * 7 + 3), hay = (x, y) => inGrid(x, y) && !map.get(K(x, y)), salidas = Object.values(EXITS), l = [], esp = 'mlh'[(mx + my * 3 + r) % 3], clases = mx === 2 && my === 0 ? [esp, 'mlh'[(mx + my * 3 + r + 1) % 3], 'z'] : ['m', 'l', 'h', esp, 'z'];
+  if (mx === 1 && my === 1) return []; const R = rng32(semillaDe(r, mx, my) * 7 + 3), hay = (x, y) => inGrid(x, y) && !map.get(K(x, y)), salidas = Object.values(EXITS), l = [], esp = 'mlh'[(mx + my * 3 + r + 6) % 3], clases = mx === 2 && my === 0 ? [esp, 'mlh'[(mx + my * 3 + r + 1) % 3], 'z'] : ['m', 'l', 'h', esp, 'z', ...(lugarDe(r, mx, my) === 'a' ? ['z', 'mlh'[(mx + my * 3 + r + 7) % 3]].slice(0, TIERRAS.prodigio) : [])], cifra = v => v < 0 ? 9 : v;
   const ancho = c => { let n = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) n += hay(c.x + i, c.y + j); return n; }, base = CELLS.filter(c => hay(c.x, c.y) && c.x + c.y > 4 && c.x + c.y < 24 && Math.abs(c.x - c.y) < 7 && salidas.every(e => dist(e, c) > 2));
-  clases.forEach((k, i) => { for (const lejos of [5, 4, 3, 2]) { const m = base.filter(c => ancho(c) > 8 && l.every(q => dist(q, c) > lejos)); if (!m.length) continue; const c = m[R() * m.length | 0]; l.push({ id: `${r}${mx}${my}${i}`, r, k, x: c.x, y: c.y }); return; } }); // con todo libre alrededor, para no cerrar el paso
+  clases.forEach((k, i) => { for (const lejos of [5, 4, 3, 2]) { const m = base.filter(c => ancho(c) > 8 && l.every(q => dist(q, c) > lejos)); if (!m.length) continue; const c = m[R() * m.length | 0]; l.push({ id: `${r}${cifra(mx)}${cifra(my)}${i}`, r, k, x: c.x, y: c.y }); return; } }); // con todo libre alrededor, para no cerrar el paso
   return l;
 }
 function recolecta(y, rnd = Math.random) { // vacía un yacimiento: { k material, n, g hallazgo o '', sube niveles }. De todo se saca a puñados: YAC.da veces la cuenta
@@ -113,7 +113,7 @@ function entrega(i) { const p = pedidos()[i]; if (!p || !puedeEntregar(p)) retur
 function validaOfi(o) {
   if (!o || typeof o !== 'object') return null; const a = { v: 2, x: {}, y: {}, p: null, e: null, b: null, u: [] }, n = (v, b) => entre(Math.floor(aNum(v)), 0, b), ob = v => v && typeof v === 'object' ? v : {};
   for (const k in OFICIOS) { const v = n(ob(o.x)[k], TOPE_OFI); if (v) a.x[k] = v; } if (o.v !== 2 && a.x.art) a.x.joy = a.x.sas = a.x.art; // antes un solo oficio hacía las ocho piezas: quien lo aprendió sabe ya los tres
-  for (const k in ob(o.y)) if (/^\d[0-2][0-2][0-4]$/.test(k)) a.y[k] = n(o.y[k], 1e9);
+  for (const k in ob(o.y)) if (/^\d[0-39][0-39][0-6]$/.test(k)) a.y[k] = n(o.y[k], 1e9);
   const e = ob(o.e); if (typeof e.k === 'string' && Object.hasOwn(PLATOS, e.k) && n(e.n, PLATOS[e.k].dura)) a.e = { k: e.k, r: n(e.r, 9), n: n(e.n, PLATOS[e.k].dura) };
   const b = ob(o.b); if (typeof b.k === 'string' && Object.hasOwn(ELIXIRES, b.k) && n(b.n, Math.round(ELIXIRES[b.k].dura * MAS_DURA))) a.b = { k: b.k, r: n(b.r, 9), n: n(b.n, Math.round(ELIXIRES[b.k].dura * MAS_DURA)) }; if (Array.isArray(o.u)) a.u = o.u.slice(0, TIERS.length).map((v, i) => i ? n(v, 255) : 0);
   const p = ob(o.p); if (Array.isArray(p.l) && p.l.length === PEDIDO.n && p.l.every(q => q && typeof q.k === 'string' && /^\d_[0-3mlhzdceknrptsv]$/.test(q.k))) a.p = { k: n(p.k, 1e9), l: p.l.map((q, i) => { const c = partesMat(q.k)[1]; return { q: n(q.q, PIDEN[tipoPedido(c)].length - 1), k: q.k, n: entre(aNum(q.n) | 0, 1, 12), h: q.h ? 1 : 0, x: i === 2 ? 1 : 0 }; }) }; return a;

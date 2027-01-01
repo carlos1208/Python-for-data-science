@@ -23,10 +23,10 @@ async function salidaArena() { // la entrada: de las gradas al tablero. Quien si
   cartel(`<small>${PISTAS[V.x.s % PISTAS.length].n}. Ley: ${LEYES[V.m.ley].n.toLowerCase()}</small>${l.rep ? 'Repetición' : escapa(l.rival.n)}`, 'jefe', (corta ? 1500 : 2500) / ritmo()); await enfoca({ a: 0, b: -1.5, z: 1.24 * k, y: .5, el: .42, az: -.16 }, corta ? 1 : 2.1); document.body.classList.remove('cine'); await enfoca(null, corta ? .6 : .9); if (LU !== l) return; l.cine = 0; ocupado = false; if (l.rep) return arrancaVivo(V.pista.comp); colocaVivo(); aConsejo('coloca');
 }
 const seLlevan = n => /^(Los|Las) /.test(n) ? 'se llevan' : 'se lleva', rivalDe = (id, n, p) => ({ id, n, p, casa: esCasa(id) ? 1 : 0 }), guardaPista = (z, rival, L) => arcon.pon(CLAVE_PISTA, { p: rival.p, l: grabaLucha({ ...L, m: z.m, x: z.x, g: z.comp.guion }) });
-async function retar(r) {
+async function retar(r, mas = {}) { // mas.camino: el cruce de las tierras lejanas en el que esperaba
   r = comoLlega(r); const a = arena(), listo = () => modo === 'mundo' && !ocupado; if (!r || r.mia || !listo()) return; suena('clic'); if (a.en) return aviso('Antes tienes que acabar el combate que dejaste a medias', 'mal'); if (vencidoHoy(a, r.id)) return aviso('Hoy ya le has ganado. Mañana podrás volver a retarle', 'mal');
   if (!r.casa && !a.pub) { if (!await pregunta('Ponte a la vista', `Para retar a otras personas, ellas también tienen que poder retarte a ti. ${QUE_SE_VE}`, 'De acuerdo', 'Ahora no') || !listo() || G.ar !== a) return; a.pub = 1; guarda(); mandaFicha(); }
-  const rival = { ...rivalDe(r.id, r.n, r.p), plaza: PN && PN.id === 'trono' }, L = { s: a.s + 1, y: yoArena(), r: r.id, t: a.t, n: [nombreGrupo(a), r.n], w: 0, ts: 0 }, { m, x } = retoArena(grupo(), r, { yo: L.y, s: L.s, t: a.t }); return lanzaPista(new Pista({ m, x, guarda: z => guardaPista(z, rival, L) }), rival, { L });
+  const rival = { ...rivalDe(r.id, r.n, r.p), plaza: PN && PN.id === 'trono', ...mas }, L = { s: a.s + 1, y: yoArena(), r: r.id, t: a.t, n: [nombreGrupo(a), r.n], w: 0, ts: 0 }, { m, x } = retoArena(grupo(), r, { yo: L.y, s: L.s, t: a.t }); return lanzaPista(new Pista({ m, x, guarda: z => guardaPista(z, rival, L) }), rival, { L });
 }
 function saleArena() { // hasta aquí se podía dar la vuelta sin más; desde ahora el combate cuenta, aunque se cierre el juego
   const V = LU.vivo, a = arena(), s = V.L.s; a.s = Math.max(a.s, s); a.en = s; V.pista.coloca(F.units.filter(mio).map(u => aCasilla(u.x, u.y)).join(''), 1); guarda(); arrancaVivo(V.pista.comp);
@@ -48,7 +48,7 @@ async function huyeArena() {
 }
 async function dejaArena() { const l = LU, v = l.rep ? 3 : l.vivo.m.fav ? 4 : 0; l.vivo.fuera = l.ido = 1; l.hilo++; ocupado = true; quitaConsejo(); quitaFicha(); $('cartel').className = ''; await llega(); trasReto(l, v); }
 async function trasArena() { const l = LU, v = l.rep ? 3 : l.vivo.m.fav ? 4 : 0; l.vivo.fuera = 1; cierra(1); await llega(); trasReto(l, v); }
-const enPuntos = d => Math.abs(d) === 1 ? 'punto' : 'puntos', trasReto = (l, v) => { if (modo === 'mundo' && !PN) l.rival && l.rival.plaza ? abre('trono') : abre('arena', v); }; // quien retó desde la estatua vuelve a la estatua
+const enPuntos = d => Math.abs(d) === 1 ? 'punto' : 'puntos', trasReto = (l, v) => { if (modo === 'mundo' && !PN && !(l.rival && l.rival.camino)) l.rival && l.rival.plaza ? abre('trono') : abre('arena', v); }; // quien retó desde la estatua vuelve a la estatua
 const OVACION = { die: 1, revive: .8, cansa: .6, fin: 1 }; function publico(e) { // las gradas responden a lo que pasa en el tablero
   const k = e.t === 'dmg' ? e.crit ? .6 : 0 : e.t === 'die' && !e.u.hero ? .3 : OVACION[e.t] || 0, t = performance.now(); if (!k) return; OLA.value = Math.max(OLA.value, k); if (t - AR.ova > 1300 || k === 1 && t - AR.ova > 500) { AR.ova = t; suena('ovacion', k * .8); }
 }

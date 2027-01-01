@@ -14,7 +14,7 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **9 oficios**: cuatro recogen materiales por el mapa (minería, tala, herboristería y arqueología), tres fabrican equipo (herrería, joyería y sastrería) y dos preparan lo que se come y se bebe (cocina y alquimia). Cada héroe elige dos, según su clase y la sinergia entre ellos. Los vecinos hacen pedidos.
 - **15 tipos de arma**: cada clase lleva los suyos, dos o tres, con su figura, su golpe y su don. Un Piromante usa bastón o varita; un Baluarte, espada y escudo, dos espadas o un mandoble.
 - **Gemas**: nueve clases que se tallan, se engarzan en el equipo y se suben hasta el nivel 10 con los oficios. Juntar varias de la misma clase despierta un don.
-- **Poderes a medida**: de todos los que sabe un héroe se eligen los ocho que lleva a la pelea y su orden, se suben de nivel con puntos y se programa qué hace en automático.
+- **Poderes a medida**: de todos los que sabe un héroe se eligen los doce que lleva a la pelea y su orden, se suben de nivel con puntos y se programa qué hace en automático.
 - **160 objetos únicos**, con nombre y poder propios, que solo salen de los talleres.
 - **40 piezas ancestrales**, cuatro por jefe, que solo salen de las mazmorras: tan fuertes como las de los talleres, y con lo que ellas no dan.
 - **Ritmo y reacciones**: encadenar poderes distintos en el turno pega cada vez más, y juntar dos elementos sobre el mismo enemigo provoca una reacción.
@@ -34,8 +34,8 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Cámara**: en el mapa va cerca del grupo y lo sigue; en combate encuadra a quien juega y a los rivales más próximos. Rueda o dos dedos para acercar, y arrastrar para moverla. En **Ajustes → Mapa entero a la vista** se ve todo el mapa de una vez, y en **Altura de la cámara** se elige entre alta (la de base), media y baja.
 - **Salidas**: cada una tiene su botón redondo, con el nivel de los monstruos del mapa al que lleva. Siempre está a la vista y nunca debajo de la interfaz ni del grupo.
 - **Fichas**: pasa el ratón por encima de cualquier cosa. En pantalla táctil, tócala o mantenla pulsada.
-- **Barra de poderes**: los ocho que lleva cada héroe, en el orden que se quiera. Se cambia en **Hechizos** (tecla `H` o el menú).
-- **Teclado en combate**: cada poder lleva su tecla escrita, del `1` al `8`; `Espacio` pasa el turno, `Esc` suelta el poder y `A` activa el combate automático.
+- **Barra de poderes**: los doce que lleva cada héroe, en el orden que se quiera. Se cambia en **Hechizos** (tecla `H` o el menú).
+- **Teclado en combate**: cada poder lleva su tecla escrita: del `1` al `0`, `Q` y `W`; `Espacio` pasa el turno, `Esc` suelta el poder y `A` activa el combate automático.
 - **Automático**: no mira solo el golpe más fuerte. Prueba varias maneras de gastar el turno entero, las juega por dentro y se queda con la mejor: prepara antes de rematar, coloca los estados que otro hechizo aprovecha, se mueve para alcanzar a más enemigos y guarda las curas para cuando hacen falta. Repetir un hechizo en el mismo turno le vale cada vez menos. También puede seguir una secuencia escrita por quien juega.
 
 ## Jugar con más gente
@@ -262,9 +262,9 @@ En la tienda, la vitrina, la forja, los talleres, el mercado entre jugadores y e
 
 En la ventana **Hechizos**, cada héroe tiene lo suyo, y todo se cambia gratis y cuando se quiera:
 
-- **La barra**: ocho poderes de todos los que sabe, hasta 25. Se cambian de sitio con las flechas o arrastrando, y un poder de la lista entra tocando el hueco donde va. Si nadie la toca, lleva la recomendada para su senda y su nivel, y se renueva sola al aprender.
+- **La barra**: doce poderes de todos los que sabe, hasta 25: sobra sitio para llevar lo de siempre y lo que solo sirve contra algunos. Se cambian de sitio con las flechas o arrastrando, y un poder de la lista entra tocando el hueco donde va. Si nadie la toca, lleva la recomendada para su senda y su nivel, y se renueva sola al aprender.
 - **Niveles**: un punto cada cuatro niveles del héroe, 50 en total. Cada poder sube hasta cuatro niveles más de los que trae: gana un 7 % de fuerza en cada uno y, algunos, alcance, un turno menos de recarga o 1 PA menos de coste. Los niveles altos cuestan más puntos, así que no llega para todo.
-- **Automático**: el de base piensa por su cuenta con los ocho de la barra. Con **Mi secuencia** se le escribe una lista de hasta diez pasos, cada uno con su condición («Si alguien está mal», «Alcanza a dos o más», «Tiene el recurso lleno»…), si cada turno empieza por el primero o sigue por donde iba, y qué hace al acabarla. El movimiento sigue siendo cosa suya. Vale también en compañía y para el grupo que defiende en la arena.
+- **Automático**: el de base piensa por su cuenta con los doce de la barra. Con **Mi secuencia** se le escribe una lista de hasta catorce pasos, cada uno con su condición («Si alguien está mal», «Alcanza a dos o más», «Tiene el recurso lleno»…), si cada turno empieza por el primero o sigue por donde iba, y qué hace al acabarla. El movimiento sigue siendo cosa suya. Vale también en compañía y para el grupo que defiende en la arena.
 
 `poderes.js` son las reglas y `libro.js`, la ventana.
 
@@ -368,7 +368,7 @@ Con la IA jugando sola y tres intentos por bajada, un grupo de nivel 200 recién
 | `logros.js` | Logros, puntos, cofres y títulos |
 | `mascotas.js`, `crias.js`, `nido.js`, `manada.js` | Mascotas: reglas, figuras, ventana y combate |
 | `combos.js`, `chispazos.js` | Ritmo y reacciones entre elementos: reglas, y cómo se ven |
-| `poderes.js`, `libro.js` | Barra de ocho, niveles de los poderes y automático programable: reglas, y ventana |
+| `poderes.js`, `libro.js` | Barra de doce, niveles de los poderes y automático programable: reglas, y ventana |
 | `obras.js` | Objetos únicos: nombres y poderes |
 | `tesoros.js`, `guarida.js` | Piezas ancestrales de los jefes: reglas, y ventana de la mazmorra |
 | `gemas.js`, `engaste.js` | Gemas: reglas, y ventana para tallarlas, subirlas y engarzarlas |
@@ -407,7 +407,7 @@ Con la IA jugando sola y tres intentos por bajada, un grupo de nivel 200 recién
 - `node tests/variedad.js [nivel] [combates] [clase]`: que el modo automático no viva de los mismos hechizos: cuánto pesan los tres más usados de cada senda, cuántas veces repite y si alguna cura se pierde.
 - `node tests/combos.js [nivel] [combates por trío] [tríos] [detalle]`: que el modo automático juegue los combos: cuánto ritmo encadena, cuántas reacciones provoca frente a una IA que no sabe de ellas, y si los hechizos que piden un estado o un recurso se lanzan cuando toca.
 - `node tests/ensayo.js [combates] [semilla]`: que pensar no cambie nada. La IA ensaya turnos en una copia del combate; si algo se filtrara al de verdad, dos pantallas de la misma mesa dejarían de ver lo mismo.
-- `node tests/barra.js [carpeta de capturas] [lucha|libro] [móvil|ordenador]`: los ocho poderes en combate, que quepan y que cada tecla elija el suyo; y el libro tocándolo de verdad: ordenar, arrastrar, cambiar, subir niveles y escribir una secuencia. Necesita Playwright.
+- `node tests/barra.js [carpeta de capturas] [lucha|libro] [móvil|ordenador]`: los doce poderes en combate, que quepan y que cada tecla elija el suyo; y el libro tocándolo de verdad: ordenar, arrastrar, cambiar, subir niveles y escribir una secuencia. Necesita Playwright.
 - `node tests/poderes.js [reglas|secuencia|todo]`: barra, puntos, niveles, guardado y cartas; y que cada paso y cada condición de una secuencia se cumplan en combate.
 - `node tests/barras.js`: mide qué poderes echa más de menos el automático en cada senda y nivel. De ahí sale la barra recomendada.
 - `node tests/tesoros.js`: las 40 piezas ancestrales y los diez legados: cuándo salen, el temple, el guardado, y que cada poder cambie algo en combate.

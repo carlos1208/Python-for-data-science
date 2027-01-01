@@ -37,6 +37,10 @@ const LOGROS = Object.entries({
   j_sol: ['jefes', 'Cara a cara', 'Vence a {g} {jefe|jefes distintos} con un solo héroe', [1, 5, 10], () => p1s(cta('sol')), 'Sin compañía'],
   m_reg: ['mundo', 'Trotamundos', 'Llega al campamento de {g} regiones', [2, 5, 10], () => REGIONS.filter((_, r) => G.visto['r' + r]).length, 'Trotamundos'],
   m_map: ['mundo', 'Suelas gastadas', 'Pisa {g} mapas distintos', [9, 45, 90], () => REGIONS.reduce((a, _, r) => a + p1s(cta('x' + r)), 0), 'Suelas gastadas'],
+  m_lej: ['mundo', 'Más allá del mapa', 'Pisa {g} mapas de las tierras lejanas', [8, 48, 160], () => lejosPisados(), 'Sin mapa'],
+  m_pie: ['mundo', 'Leer piedras', 'Lee {g} piedras de las ruinas', [4, 20, 40], () => piedrasLeidas(), 'Quien lee piedras'],
+  m_bes: ['mundo', 'Con nombre y todo', 'Vence a {g} {bestia|bestias} con nombre', [1, 15, 80], () => cta('bes')],
+  m_esc: ['mundo', 'Buen olfato', 'Abre {g} {cofre escondido|cofres escondidos}', [1, 15, 80], () => cta('esc')],
   m_oro: ['mundo', 'Bolsillos hondos', 'Junta {g} de oro a la vez', [1000, 20000, 150000], () => G.gold, 'Bolsillos hondos'],
   e_for: ['equipo', 'Chispas', 'Forja {g} {pieza|piezas}', [1, 10, 50], () => cta('for')],
   e_mej: ['equipo', 'Todo es mejorable', 'Mejora {g} {pieza|piezas} en la forja', [1, 10, 50], () => cta('mej'), 'Yunque y paciencia'],
@@ -98,7 +102,7 @@ function apuntaLucha(f, { gana, reto, junto, arena } = {}) { // lo que un combat
   if (hs.reduce((a, u) => a + Math.max(0, u.hp), 0) > .9 * hs.reduce((a, u) => a + u.mhp, 0)) suma('san'); if (f.round < 3) suma('rap'); if (reto) suma('ret'); if (junto) suma('com'); const rol = r => hs.some(u => u.rol === r); if (rol('tanque') && rol('sanador') && rol('dano')) suma('rol');
   if (f.jefe) { const r = +f.jefe.mob[0]; if (PERFECTO[r](f, hs)) tope('j' + r, 1); if (hs.length === 1) marcaBit('sol', r); }
 }
-const pisaMapa = () => marcaBit('x' + G.r, G.mx + G.my * 3);
+const pisaMapa = () => marcaBit('x' + G.r, bitMapa(G.mx, G.my));
 // ---- Cobrar: cada grado da puntos y oro; los puntos abren cofres ----
 const oroLogro = p => Math.round(p * (6 + Math.max(...G.heroes.map(h => h.lvl)) * 1.5)), puntosLogro = () => LOGROS.reduce((a, l) => { for (let i = 0; i < (lg().g[l.id] || 0); i++) a += l.p[i]; return a; }, 0), PUNTOS_MAX = LOGROS.reduce((a, l) => a + l.g.reduce((s, _, i) => s + l.p[i], 0), 0);
 const porCobrar = l => (lg().v[l.id] || 0) - (lg().g[l.id] || 0), logrosPendientes = () => LOGROS.reduce((a, l) => a + porCobrar(l), 0) + (cofreListo() ? 1 : 0);

@@ -75,8 +75,11 @@ const QUAL = [{ n: 'Común', c: '#c9d3c4', m: 1 }, { n: 'Raro', c: '#6fc3ff', m:
 const IEL = { t: 'de tierra', f: 'de fuego', a: 'de agua', v: 'de aire', x: 'equilibrado' };
 const SN = { vit: 'Vitalidad', sab: 'Sabiduría', fue: 'Fuerza', int: 'Inteligencia', sue: 'Suerte', agi: 'Agilidad', pow: 'Potencia', fl: 'Daños', crit: '% crítico', res: '% resistencia', pa: 'PA', pm: 'PM', ran: 'Alcance', ini: 'Iniciativa' };
 
+// Las calidades que no siguen la escalera de las demás (las de la Crónica del mes y las de duelo) se apuntan aquí desde su archivo, por su número de calidad:
+// m fuerza, n nombre, p poder propio, ok validación, cod y lee cómo van en una carta, poderes lo que dan puestas, vale lo que suma tener varias, det lo que se dice junto al nivel
+const ESPECIAL = Object.create(null), especial = it => it && ESPECIAL[it.q], poderesRaros = h => Object.values(ESPECIAL).flatMap(e => e.poderes(h)), valeRaros = (eq, w) => Object.values(ESPECIAL).reduce((a, e) => a + e.vale(eq, w), 0);
 function itemStats(it) {
-  const T = TIERS[it.t], m = esAncestral(it) ? fuerzaTemple(it.k) : QUAL[it.q].m, o = {}, a = (k, v) => { v = Math.round(v); if (v) o[k] = (o[k] || 0) + v; };
+  const T = TIERS[it.t], m = especial(it) ? especial(it).m(it) : esAncestral(it) ? fuerzaTemple(it.k) : QUAL[it.q].m, o = {}, a = (k, v) => { v = Math.round(v); if (v) o[k] = (o[k] || 0) + v; };
   const main = (T * .27 + 3) * m;
   a('vit', (T * .5 + 4) * m * (it.s === 'cinto' ? 1.8 : 1));
   if (it.e === 'x') a('pow', main * .8); else a(ELS[it.e].st, main);
@@ -90,8 +93,8 @@ function itemStats(it) {
   if (it.s === 'capa' && T >= 140) a('pa', 1);
   return o;
 }
-const itemName = it => esUnico(it) ? nombreObra(it.t, it.s) : esAncestral(it) ? nombreTesoro(it.t, it.s) : it.z ? nombreClase(it) : `${it.s === 'arma' ? nombreArma(it) : SLOTS[it.s].w} ${SETS[it.t]}`;
-const itemPrice = it => Math.round((15 + TIERS[it.t] * 14) * [1, 2.2, 4, 8, 11, 10 + (it.k || 0) * .5][it.q] * (it.z ? 1.35 : 1));
+const itemName = it => especial(it) ? especial(it).n(it) : esUnico(it) ? nombreObra(it.t, it.s) : esAncestral(it) ? nombreTesoro(it.t, it.s) : it.z ? nombreClase(it) : `${it.s === 'arma' ? nombreArma(it) : SLOTS[it.s].w} ${SETS[it.t]}`;
+const itemPrice = it => Math.round((15 + TIERS[it.t] * 14) * [1, 2.2, 4, 8, 11, 10 + (it.k || 0) * .5, 15 + (it.k || 0) * .5, 4][it.q] * (it.z ? 1.35 : 1));
 function setBonus(t, n) {
   const T = TIERS[t];
   if (n < 3) return null;

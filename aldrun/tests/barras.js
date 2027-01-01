@@ -1,4 +1,4 @@
-// Qué ocho poderes le convienen a cada senda: la tabla RINDE de poderes.js, que es la barra recomendada. Uso: node tests/barras.js [clase:senda,…|todas] [combates=14] [procesos=4] [semilla=1]
+// Qué doce poderes le convienen a cada senda: la tabla RINDE de poderes.js, que es la barra recomendada. Uso: node tests/barras.js [clase:senda,…|todas] [combates=14] [procesos=4] [semilla=1]
 // Se le dan todos los que sabe y se mira cuánto aporta cada uno cuando juega solo; se le quita lo que menos aporta y se vuelve a medir, hasta que le caben. Lo que salió antes va al final de la lista.
 // Aportar es lo que valía cada lanzamiento cuando lo hizo (la cuenta de la IA), en combates de grupo y contra jefes, a solas y con compañeros. Escribe una línea por senda, lista para pegar.
 const { fork } = require('child_process'), carga = require('./carga'), X = carga(), O = require('./banco')(X), TOPES = X.TRAMOS_HZ;
