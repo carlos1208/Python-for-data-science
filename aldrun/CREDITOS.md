@@ -1,6 +1,6 @@
 # Créditos y licencias
 
-Todo lo que usa Crónicas de Aldrún es gratuito y se puede redistribuir. Las reglas, los textos, los mapas, los hechizos, la música de viaje, los efectos visuales y el código están hechos para el juego.
+Todo lo que usa Crónicas de Aldrún es gratuito y se puede redistribuir, **menos la introducción en vídeo** (abajo). Las reglas, los textos, los mapas, los hechizos, la música de viaje, los efectos visuales y el código están hechos para el juego.
 
 | Qué | De quién | Licencia |
 | --- | --- | --- |
@@ -15,5 +15,7 @@ Todo lo que usa Crónicas de Aldrún es gratuito y se puede redistribuir. Las re
 | Letra de los títulos, Grenze Gotisch | The Grenze Gotisch Project Authors | SIL OFL 1.1, en `fuentes/OFL-grenzegotisch.txt` |
 
 Los modelos y sonidos de Quaternius, Kenney y cynicmusic salen de la recopilación libre `@netforge/asset-library-files` de npm.
+
+**La introducción** (`video/intro.mp4`). Las imágenes están generadas con IA en Canva, con el modelo H3 Max, a partir de tres héroes del juego. La voz y el golpe del título están generados con IA en [ElevenLabs](https://elevenlabs.io) con su plan gratuito, que **no permite uso comercial** y pide que se cite. Antes de cobrar por el juego o de anunciarlo hay que volver a hacer esa voz con un plan de pago o cambiarla por otra.
 
 **Cambios.** Los modelos se han simplificado, recoloreado y empaquetado con `tools/empacar.mjs`. De los iconos solo queda la silueta: el relieve, la luz, el color y el fondo los pone `tools/iconos.mjs`. Los sonidos se han pasado a MP3 con `tools/sonidos.mjs`.

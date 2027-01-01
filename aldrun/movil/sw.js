@@ -6,7 +6,7 @@ addEventListener('install', e => e.waitUntil((async () => {
   const baja = async () => { for (let q; (q = faltan.pop());) { const r = await fetch(new Request(new URL(q[0], registration.scope), { cache: 'reload' })); if (!r.ok) throw Error(q[0] + ': ' + r.status); await c.put(clave(...q), r); } }; await Promise.all([1, 2, 3, 4, 5, 6].map(baja));
 })()));
 addEventListener('activate', e => e.waitUntil((async () => { const c = await caches.open(CAJA), vale = new Set([...LISTA].map(q => clave(...q))); for (const k of await c.keys()) if (!vale.has(k.url)) await c.delete(k); await clients.claim(); })()));
-addEventListener('message', e => { if (e.data === 'entra') skipWaiting(); });
+addEventListener('message', e => { if (e.data === 'entra') e.waitUntil(skipWaiting()); });
 addEventListener('fetch', e => {
   const u = new URL(e.request.url), base = new URL(registration.scope); if (e.request.method !== 'GET' || u.origin !== base.origin || !u.pathname.startsWith(base.pathname)) return;
   const f = decodeURIComponent(u.pathname.slice(base.pathname.length)) || 'index.html', h = LISTA.get(f); if (!h) return;

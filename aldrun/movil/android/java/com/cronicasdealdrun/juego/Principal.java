@@ -177,7 +177,7 @@ public class Principal extends Activity {
         String t = tipo(f);
         return new WebResourceResponse(t, t.startsWith("text/") ? "utf-8" : null, codigo, razon, h, s);
       } catch (IOException e) {
-        Log.w(TAG, "no está: " + f);
+        if (!f.equals("favicon.ico")) Log.w(TAG, "no está: " + f); // el navegador interno lo pide por su cuenta
       }
     }
     return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, new ByteArrayInputStream(new byte[0]));
@@ -193,6 +193,7 @@ public class Principal extends Activity {
       case "png": return "image/png";
       case "woff2": return "font/woff2";
       case "mp3": return "audio/mpeg";
+      case "mp4": return "video/mp4";
       default: return "application/octet-stream";
     }
   }

@@ -24,16 +24,17 @@ AC.instala = async () => { suena('clic'); if (APP.pide) { const p = APP.pide; AP
 
 // ---- Botón «atrás» de Android: cierra lo que haya abierto. Devuelve 1 si ya ha hecho algo; con 0, la app pregunta si se quiere salir ----
 window.atrasApp = () => {
+  if (CINE) { CINE.salta(); return 1; }
   if (!$('duda').hidden) { $('duda').querySelector('[data-no]').click(); return 1; } if (CH && !PN) { teclaCharla('escape'); return 1; } if (PN) { if (P[PN.id].fijo) return 1; cierra(); return 1; }
   if (modo === 'crear') { AC.vuelve(); return 1; } if (enCampo() && modo === 'previa') { AC.entsale(); return 1; } if (modo === 'lucha') { if (LU && LU.hz) { LU.hz = null; calcula(); refresca(); } else abre('cfg'); return 1; } return 0;
 };
 
 // ---- Sin conexión: un trabajador guarda el juego entero y trae lo nuevo por detrás. Lo nuevo entra en la portada, nunca a mitad de partida ----
-setInterval(() => { if (!APP.nueva || modo !== 'titulo' || ocupado) return; APP.nueva.postMessage('entra'); APP.nueva = null; }, 1500);
+setInterval(() => { if (!APP.nueva || modo !== 'titulo' || ocupado) return; if (APP.nueva.state === 'installed') APP.nueva.postMessage('entra'); else APP.nueva = null; }, 1500); // se insiste hasta que entra: si el anterior está a medias con algo, el primer aviso no basta
 if (APP.v && !PUENTE && 'serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
   const habia = !!navigator.serviceWorker.controller; let ya = 0; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!habia || ya++) return; if (modo === 'titulo') location.reload(); });
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { const mira = w => w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) APP.nueva = w; }); if (r.waiting && navigator.serviceWorker.controller) APP.nueva = r.waiting; mira(r.installing); r.addEventListener('updatefound', () => mira(r.installing)); const busca = () => r.update().catch(() => { }); if (habia) busca(); document.addEventListener('visibilitychange', () => { if (!document.hidden) busca(); }); }).catch(() => { }));
-  // Si al recargar se ha colado la versión anterior con el trabajador nuevo ya puesto, se recarga una vez más
-  if (habia) addEventListener('load', () => setTimeout(async () => { try { const m = /data-huella="(\w+)"/.exec(await (await fetch('index.html')).text()), mia = document.querySelector('meta[name="aldrun-version"]').dataset.huella; while (ocupado) await pausa(500); if (m && m[1] !== mia && modo === 'titulo' && sessionStorage.getItem('aldrun-va') !== m[1]) { sessionStorage.setItem('aldrun-va', m[1]); location.reload(); } } catch { } }, 2500));
+  // Si al recargar se ha colado la versión anterior con el trabajador nuevo ya puesto, se recarga una vez más. Si el nuevo aún espera, aquí no se pide nada: esa petición despertaría al viejo justo cuando se va, y el nuevo no llegaría a entrar
+  if (habia) addEventListener('load', () => setTimeout(async () => { try { const r = await navigator.serviceWorker.getRegistration(); if (!r || r.waiting || r.installing) return; const m = /data-huella="(\w+)"/.exec(await (await fetch('index.html')).text()), mia = document.querySelector('meta[name="aldrun-version"]').dataset.huella; while (ocupado) await pausa(500); if (m && m[1] !== mia && modo === 'titulo' && sessionStorage.getItem('aldrun-va') !== m[1]) { sessionStorage.setItem('aldrun-va', m[1]); location.reload(); } } catch { } }, 2500));
   if (navigator.storage && navigator.storage.persist && appPuesta()) navigator.storage.persist().catch(() => { });
 }

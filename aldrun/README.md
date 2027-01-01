@@ -399,8 +399,19 @@ Un muñeco en cada campamento. También se llega desde el mapa del mundo y desde
 - **Mejorar**: prueba por su cuenta las otras sendas, lo recomendado y lo mejor de la bolsa, y dice cuánto sube o baja cada cosa. Si la diferencia cabe dentro del azar, lo dice.
 - **Guardadas**: se quedan las doce últimas mediciones, cada una con su configuración, más las que se fijen. Se ponen nombre, se comparan de dos en dos y se puede volver a cualquiera.
 
+## Cinemáticas
+
+La introducción se ve al empezar la primera aventura y se puede repetir desde la portada. Cuenta el libro del mundo, las diez páginas que se llevó el Silencio y quiénes van a buscarlas.
+
+- **Se ve entera en cualquier pantalla**: en vertical, el encuadre sigue lo que pasa en cada plano; en horizontal, va completa. La voz sale también escrita.
+- **Se salta** con su botón, con Escape o con «atrás» en Android. Si el vídeo no se abre, el juego sigue sin él.
+- **Añadir otra**: el vídeo va en `video/` y su ficha en `CINES`, en `cine.js`, con las frases y sus segundos y los encuadres para vertical. Se enseña con `await veCine('nombre')`. El mundo 3D no se dibuja mientras tanto.
+
 ## En el móvil
 
+- **App de Android**: `node tools/movil.mjs apk <salida.apk>` hace el APK con el juego entero dentro, sin Android Studio. Abre sin conexión, guarda una copia de la partida fuera del navegador interno, usa el botón «atrás» y permite mandar opiniones desde Ajustes. Necesita Java 21 y las herramientas `aapt`, `zipalign`, `apksigner` y `dalvik-exchange`. Las variables `FIRMA` y `FIRMA_CLAVE` dicen con qué clave se firma; la clave no está en este repositorio. Con `--prueba` sale una copia que se puede inspeccionar.
+- **iPhone**: `node tools/movil.mjs web <carpeta>` hace una web que se instala desde Safari con «Añadir a pantalla de inicio». Después funciona sin conexión, y las versiones nuevas entran solas en la portada.
+- **Lo que no va en la app**: la sala, la arena con otras personas y el mercado usan los datos compartidos del juego en Claude, así que ahí no salen.
 - **Gráficos**: bajos, medios o altos, en Ajustes. Los mismos nombres piden menos en un móvil que en un ordenador: menos puntos, sombras más pequeñas y menos hierba.
 - **Entrada a un mapa**: el suelo se pinta por trozos y los materiales se preparan con el telón echado, para no pedirle todo a la gráfica de una vez.
 - **Si el móvil cierra el juego**: antes de entrar en un mapa queda una marca en el aparato, que se quita cuando lleva unos segundos yendo bien. Si al abrir sigue puesta, el juego entra con los gráficos en bajos y lo cuenta. Si vuelve a pasar con los gráficos en bajos, además lleva al grupo a la Pradera. No se pierde nada más.
@@ -451,8 +462,10 @@ Un muñeco en cada campamento. También se llega desde el mapa del mundo y desde
 | `infierno.js`, `abismo.js` | El Infierno: pisos, castigos, pactos, premios y clasificación, sin pantalla; y el pozo de la aldea, los pisos de lava y sus ventanas |
 | `entreno.js`, `campo.js`, `informe.js` | El campo de entrenamiento: muñecos, medición, estadística y sesiones, sin pantalla; el recinto y la visita; y el informe con sus gráficas |
 | `trono.js`, `estatua.js` | La estatua de la plaza: quién es el rival, premio, cansancio y tributo, sin pantalla; y la figura en 3D con su ventana |
+| `cine.js`, `video/` | Las cinemáticas: fichas, encuadre, voz escrita y vídeos |
+| `movil.js`, `movil/` | Lo que cambia como aplicación; versión, iconos, trabajador sin conexión y app de Android |
 | `iconos.js`, `retratos.js`, `sonido.js`, `textos.js` | Iconos, retratos, música y efectos de sonido, textos |
-| `tools/` | Programas que generaron `modelos/`, `img/`, `audio/muestras.js` y `lib/three.js`; el juego no los necesita |
+| `tools/` | Programas que generaron `modelos/`, `img/`, `audio/muestras.js` y `lib/three.js`, y el que hace las versiones para el móvil; el juego no los necesita |
 
 ## Pruebas
 
@@ -506,6 +519,9 @@ Un muñeco en cada campamento. También se llega desde el mapa del mundo y desde
 - `node tests/infierno.js [semilla]`: cada castigo y cada pacto hacen lo que dicen, los pisos son iguales para todos, los premios, las caídas, los combates a medias, la clasificación y el guardado. Con `fuerza <nivel> <nuevo|hecho|tope> [bajadas] [semilla]` dice hasta qué piso llega la IA, y con `guardianes <nivel>`, cuántas veces vence a cada uno.
 - `node tests/entreno.js [0|1|2|3]`: los muñecos, la medición, las conclusiones y el guardado de las sesiones, repartido en cuatro partes.
 - `node tests/campo.js [movil|pc|tumbado] [carpeta de capturas]`: la visita entera: entrar, cambiar cosas, jugar, medir, leer, comparar, volver a una configuración y salir de las dos maneras sin que la partida de verdad se entere. Necesita Playwright.
+- `node tests/cine.js [carpeta de capturas] [movil|tumbado|pc]`: la introducción en las tres pantallas: encuadre y frase de cada momento, saltarla, que no se repita sola y que sin vídeo el juego siga. Necesita Playwright.
+- `node tests/movil.js [carpeta de capturas]`: la versión web instalable: empaquetado, uso sin conexión, actualización y el puente con Android. Necesita Playwright.
+- `node tests/android.mjs <app.apk> [carpeta]` y `node tests/iphone.mjs <web> [carpeta]`: la app en un Android conectado por `adb` y la web en Safari de un iPhone simulado. `.github/workflows/movil.yml` las pasa en tres versiones de Android y en un iPhone.
 - `node tests/abismo.js [movil|pc|tumbado] [carpeta de capturas]`: la bajada entera en pantalla, de la sima de la aldea al final de cada piso, con los diez guardianes. Con un `1` o un `2` detrás del tamaño hace solo esa mitad. Necesita Playwright.
 - `node tests/estatua.js [movil|pc|tumbado] [carpeta de capturas]`: tocar la estatua, retar, perder, vencer, cobrar el tributo, elegir postura y ver llegar a otra persona; y que esté en los diez campamentos sin dejar restos. Necesita Playwright.
 - `tests/motores.html`: ábrela en varios navegadores o aparatos; si el código que enseña coincide, todos calculan los combates igual.

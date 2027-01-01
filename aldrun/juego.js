@@ -108,7 +108,7 @@ function coloca(vivos, dt = 0) { // lleva cada figura a su sitio
     if (u.hero && !u.k && !u.owner && modo !== 'titulo' && modo !== 'crear') protege('una mascota', () => cuidaMascota(u, dt));
   }
 }
-function bucle(t) { requestAnimationFrame(bucle); const ms = t - antes; antes = t; if (modo === 'carga' || __aldrun.quieto || M3.prepara) return; miraTestigo(); protege('la medida', () => mide(ms)); cuadro(Math.min(.3, Math.max(0, ms / 1000))); } // primero se mide: cambiar de calidad borra el lienzo y, al revés, ese cuadro saldría en negro
+function bucle(t) { requestAnimationFrame(bucle); const ms = t - antes; antes = t; if (modo === 'carga' || __aldrun.quieto || M3.prepara || CINE) return; miraTestigo(); protege('la medida', () => mide(ms)); cuadro(Math.min(.3, Math.max(0, ms / 1000))); } // primero se mide: cambiar de calidad borra el lienzo y, al revés, ese cuadro saldría en negro
 
 // ---- Ratón y dedos sobre el mundo ----
 const dedos = new Map(); let toque = null, pinza = 0, fichaT = 0;
@@ -139,7 +139,7 @@ function ponEntrada() {
   ponLienzo($('cv'));
   $('pclose').onclick = () => cierra(); $('velo').addEventListener('pointerdown', e => { if (e.target === $('velo') && PN && !P[PN.id].fijo) cierra(); }); document.addEventListener('pointerdown', despiertaSonido, true);
   document.addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase(), q = !$('duda').hidden; despiertaSonido();
+    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase(), q = !$('duda').hidden; if (CINE) { if (/^(escape|enter| )$/.test(k)) { e.preventDefault(); CINE.salta(); } return; } despiertaSonido();
     if (q) { if (k === 'escape') $('duda').querySelector('[data-no]').click(); else if (k === 'enter') { e.preventDefault(); $('duda').querySelector('[data-yes]').click(); } return; }
     if (CH && !PN) { e.preventDefault(); return teclaCharla(k); }
     if (PN) { if (k === 'escape') cierra(); else if ((modo === 'mundo' || enCampo()) && !P[PN.id].fijo) { const m = (enCampo() ? MENU_E : MENU).find(m => m[2].toLowerCase() === k); if (m) m[0] === PN.id ? cierra() : abre(m[0]); } else if (PN.id === 'fin' && (k === ' ' || k === 'enter')) { e.preventDefault(); AC.sigue(); } return; }
@@ -148,7 +148,7 @@ function ponEntrada() {
     else if (modo === 'lucha') { const i = LU && LU.u ? LU.u.spells.findIndex((s, i) => teclaDe(LU.u, i) === k) : -1; if (k === ' ') { e.preventDefault(); finDeTurno(); } else if (k === 'escape') { if (LU.hz) { LU.hz = null; calcula(); refresca(); } else abre('cfg'); } else if (k === 'a') ponAuto(); else if (k === 'g') AC.gran(); else if (i >= 0) eligeHechizo(i); }
   });
   new ResizeObserver(mideBarra).observe($('muelle'));
-  addEventListener('resize', () => { talla(); CAM.u = null; if (modo === 'titulo' || modo === 'crear') reforma(); }); addEventListener('pagehide', () => { quitaTestigo(); if (modo !== 'titulo' && modo !== 'crear') guarda(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { quitaTestigo(); callaSonido(1); if (modo !== 'titulo' && modo !== 'crear') guarda(); } else callaSonido(0); });
+  addEventListener('resize', () => { talla(); CAM.u = null; if (modo === 'titulo' || modo === 'crear') reforma(); }); addEventListener('pagehide', () => { quitaTestigo(); if (modo !== 'titulo' && modo !== 'crear') guarda(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { quitaTestigo(); callaSonido(1); if (modo !== 'titulo' && modo !== 'crear') guarda(); } else if (!CINE) callaSonido(0); });
 }
 
 // ---- Arranque ----

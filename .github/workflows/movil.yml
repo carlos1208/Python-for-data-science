@@ -46,7 +46,13 @@ jobs:
           timeout 420 "$ANDROID_HOME/platform-tools/adb" shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done; sleep 15'
       - name: Probar la app
         timeout-minutes: 20
+        env: { PANTALLA: '540x1080@240' }
         run: mkdir -p salida && node aldrun/tests/android.mjs "$RUNNER_TEMP/prueba.apk" salida
+      - name: Capturas en el registro
+        if: always()
+        run: |
+          which montage || sudo apt-get install -y -qq --no-install-recommends imagemagick
+          cd salida && ls && montage -label '%t' android-*.png -resize 270x540 -tile 6x -geometry +4+4 -quality 62 todas.jpg && echo CAPTURAS && base64 -w 8000 todas.jpg && echo FIN
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'android-${{ matrix.api }}', path: salida, retention-days: 7 }
@@ -67,6 +73,10 @@ jobs:
       - name: Probar en Safari
         timeout-minutes: 25
         run: mkdir -p salida && node aldrun/tests/iphone.mjs "$RUNNER_TEMP/web" salida
+      - name: Capturas en el registro
+        if: always()
+        run: |
+          cd salida && for f in *.png; do sips -Z 760 -s format jpeg -s formatOptions 55 "$f" --out "$f.jpg" > /dev/null; echo "CAPTURA $f"; base64 -b 8000 -i "$f.jpg"; echo FIN; done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone, path: salida, retention-days: 7 }
