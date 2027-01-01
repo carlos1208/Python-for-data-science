@@ -57,7 +57,8 @@ function consejoInf(I, rondas) { // cómo responder a lo que más pesa en ese pi
 }
 
 // ---- La sima de la aldea ----
-let ascuaT = 0; function ascuasSima(dt) { // brasas que suben del pozo mientras está abierto
+let ascuaT = 0, ASCUA = null; function ascuasSima(dt) { // brasas que suben del pozo mientras está abierto
   if (!MUN || !MUN.vecinos || (ascuaT -= dt) > 0) return; ascuaT = .09; const u = MUN.vecinos.find(u => u.sima); if (!u || !infAbierto()) return; const [a, b] = u.sima, x = 7 + (a + b) * Math.SQRT1_2, z = 7 + (b - a) * Math.SQRT1_2, g = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 1.1;
-  EF.p({ x: x + Math.cos(g) * r, y: .1, z: z + Math.sin(g) * r, vx: (Math.random() - .5) * .25, vy: .7 + Math.random() * .8, vz: (Math.random() - .5) * .25, d: 1.1 + Math.random() * .9, s: .05 + Math.random() * .05, s2: .01, ti: EF.ATLAS.destello, c: '#ffd07a', c2: '#ff5a1a', cb: '#ff5a1a', ad: 1, en: .1, sal: .6 });
+  ASCUA ||= [EF.cl('#ffd07a', 1.6), EF.cl('#ff5a1a', 1.2)];
+  EF.p({ x: x + Math.cos(g) * r, y: .1, z: z + Math.sin(g) * r, vx: (Math.random() - .5) * .25, vy: .7 + Math.random() * .8, vz: (Math.random() - .5) * .25, d: 1.1 + Math.random() * .9, s: .05 + Math.random() * .05, s2: .01, ti: EF.ATLAS.destello, c: ASCUA[0], c2: ASCUA[1], cb: ASCUA[1], ad: 1, en: .1, sal: .6 });
 }
