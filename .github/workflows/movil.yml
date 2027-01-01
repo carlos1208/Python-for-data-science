@@ -48,11 +48,16 @@ jobs:
         timeout-minutes: 20
         env: { PANTALLA: '540x1080@240' }
         run: mkdir -p salida && node aldrun/tests/android.mjs "$RUNNER_TEMP/prueba.apk" salida
+      - name: Por qué ha fallado
+        if: failure()
+        run: |
+          echo "--- emulador"; tail -60 "$RUNNER_TEMP/emulador.txt"; pgrep -fa qemu-system | cut -c1-200 || echo "el emulador ya no está"
+          echo "--- sistema"; free -m; sudo dmesg | grep -iE "killed|segfault|trap|oom" | tail -8
       - name: Capturas en el registro
         if: always()
         run: |
-          which montage || sudo apt-get install -y -qq --no-install-recommends imagemagick
-          cd salida && ls && montage -label '%t' android-*.png -resize 270x540 -tile 6x -geometry +4+4 -quality 62 todas.jpg && echo CAPTURAS && base64 -w 8000 todas.jpg && echo FIN
+          which montage || sudo apt-get install -y -qq --no-install-recommends imagemagick fonts-dejavu-core
+          cd salida && ls && montage -font DejaVu-Sans -label '%t' android-*.png -resize 270x540 -tile 6x -geometry +4+4 -quality 62 todas.jpg && echo CAPTURAS && base64 -w 8000 todas.jpg && echo FIN
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'android-${{ matrix.api }}', path: salida, retention-days: 7 }
@@ -67,7 +72,6 @@ jobs:
         run: node aldrun/tools/movil.mjs web "$RUNNER_TEMP/web"
       - name: Arrancar el iPhone
         run: |
-          sudo safaridriver --enable
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')]; print(l[-1])")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b; open -a Simulator || true
       - name: Probar en Safari
