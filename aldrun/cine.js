@@ -7,6 +7,10 @@ const CINES = {
     voz: [[.9, 4.95, 'Todo lo que ha ocurrido en el mundo está escrito en un libro.'], [7.35, 11.2, 'Una noche, el Silencio le arrancó diez páginas.'], [11.9, 14.2, 'Y nadie recuerda qué decían.'], [15.55, 18.5, 'Pero aún hay quien se atreve a buscarlas.'], [20.9, 22.6, 'Elige tu camino.'], [25.15, 26.9, 'Reúne a los tuyos.'], [27.1, 29.6, 'Y escribe tú lo que falta.']],
     planos: [[0, 3.87, .5, .6, .53, .78], [3.87, 7.33, .5, .42, .5, .36], [7.33, 10.9, .5, .62, .5, .8], [10.9, 14.78, .5, .62, .5, .9], [14.78, 17.6, .47, .55, .48, .68], [17.6, 20.85, .5, .5, .5, .5], [20.85, 23.18, .5, .7, .5, .8], [23.18, 25.47, .5, .8, .5, .66], [25.47, 31, .49, .1, .5, .6]],
   },
+  jefe: { // monstruos, duelo y dragón: se ve una vez, antes del primer jefe
+    n: 'Los combates de Aldrún', v: 'video/jefe.mp4', voz: [],
+    planos: [[0, 1.35, .4, .5, .4, .62], [1.35, 1.85, .42, .62, .48, .62], [1.85, 3, .44, .62, .55, .6], [3, 4.12, .62, .5, .6, .42], [4.12, 5.6, .5, .14, .5, .2], [5.6, 6.9, .42, .6, .55, .62], [6.9, 7.82, .5, .6, .47, .8], [7.82, 9.04, .5, 0, .5, .04], [9.04, 12.4, .5, .4, .49, .52], [12.4, 13.5, .5, .5, .5, .7], [13.5, 15, .5, .7, .5, 1]],
+  },
 };
 let CINE = null; // la que se está viendo
 const cinesVistos = () => arcon.lee('aldrun-cine') || {};
@@ -35,4 +39,5 @@ function encuadraCine(C, rollo, t) {
   if (w / h < 1.2) { const l = C.q.planos, s = l.find(s => t < s[1]) || l[l.length - 1], k = Math.max(0, Math.min(1, (t - s[0]) / (s[1] - s[0]))), m = k * k * (3 - 2 * k); a = cabe + (llena - cabe) * (s[3] + (s[5] - s[3]) * m); c = s[2] + (s[4] - s[2]) * m; } else if (w / h < r * 1.06) a = llena < w * 1.25 ? llena : cabe;
   const x = a > w ? Math.max(w - a, Math.min(0, w / 2 - a * c)) : (w - a) / 2, b = a / r; rollo.style.cssText = `width:${a.toFixed(1)}px;height:${b.toFixed(1)}px;transform:translate(${x.toFixed(1)}px,${((h - b) / 2).toFixed(1)}px)`; rollo.classList.toggle('bordes', b < h - 4); rollo.parentNode.style.setProperty('--cine', ((h - b) / 2).toFixed(0) + 'px');
 }
+const cineUna = id => cinesVistos()[id] ? 0 : veCine(id); // la enseña solo la primera vez
 AC.cine = id => { if (ocupado) return; suena('clic'); return veCine(id); };

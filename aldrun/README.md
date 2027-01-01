@@ -403,9 +403,11 @@ Un muñeco en cada campamento. También se llega desde el mapa del mundo y desde
 
 La introducción se ve al empezar la primera aventura y se puede repetir desde la portada. Cuenta el libro del mundo, las diez páginas que se llevó el Silencio y quiénes van a buscarlas.
 
+**Los combates** sale una sola vez, justo antes del primer jefe al que se llega en la propia aventura: monstruos, un duelo entre clases y un dragón. Después se puede repetir desde la portada. En las partidas con más gente no sale, para no hacer esperar a nadie.
+
 - **Se ve entera en cualquier pantalla**: en vertical, el encuadre sigue lo que pasa en cada plano; en horizontal, va completa. La voz sale también escrita.
 - **Se salta** con su botón, con Escape o con «atrás» en Android. Si el vídeo no se abre, el juego sigue sin él.
-- **Añadir otra**: el vídeo va en `video/` y su ficha en `CINES`, en `cine.js`, con las frases y sus segundos y los encuadres para vertical. Se enseña con `await veCine('nombre')`. El mundo 3D no se dibuja mientras tanto.
+- **Añadir otra**: el vídeo va en `video/` y su ficha en `CINES`, en `cine.js`, con las frases y sus segundos y los encuadres para vertical. Se enseña con `await veCine('nombre')`, o con `await cineUna('nombre')` si solo debe salir la primera vez. El mundo 3D no se dibuja mientras tanto.
 
 ## En el móvil
 
@@ -525,7 +527,7 @@ La introducción se ve al empezar la primera aventura y se puede repetir desde l
 - `node tests/infierno.js [semilla]`: cada castigo y cada pacto hacen lo que dicen, los pisos son iguales para todos, los premios, las caídas, los combates a medias, la clasificación y el guardado. Con `fuerza <nivel> <nuevo|hecho|tope> [bajadas] [semilla]` dice hasta qué piso llega la IA, y con `guardianes <nivel>`, cuántas veces vence a cada uno.
 - `node tests/entreno.js [0|1|2|3]`: los muñecos, la medición, las conclusiones y el guardado de las sesiones, repartido en cuatro partes.
 - `node tests/campo.js [movil|pc|tumbado] [carpeta de capturas]`: la visita entera: entrar, cambiar cosas, jugar, medir, leer, comparar, volver a una configuración y salir de las dos maneras sin que la partida de verdad se entere. Necesita Playwright.
-- `node tests/cine.js [carpeta de capturas] [movil|tumbado|pc]`: la introducción en las tres pantallas: encuadre y frase de cada momento, saltarla, que no se repita sola y que sin vídeo el juego siga. Necesita Playwright.
+- `node tests/cine.js [carpeta de capturas] [movil|tumbado|pc]`: la introducción y los combates en las tres pantallas: encuadre y frase de cada momento, saltarlas, que no se repitan solas, que la segunda salga solo antes del jefe y que sin vídeo el juego siga. Necesita Playwright.
 - `node tests/movil.js [carpeta de capturas]`: la versión web instalable: empaquetado, uso sin conexión, actualización y el puente con Android. Necesita Playwright.
 - `node tests/android.mjs <app.apk> [carpeta]` y `node tests/iphone.mjs <web> [carpeta]`: la app en un Android conectado por `adb` y la web en Safari de un iPhone simulado. `.github/workflows/movil.yml` las pasa en tres versiones de Android y en un iPhone.
 - `node tests/abismo.js [movil|pc|tumbado] [carpeta de capturas]`: la bajada entera en pantalla, de la sima de la aldea al final de cada piso, con los diez guardianes. Con un `1` o un `2` detrás del tamaño hace solo esa mitad. Necesita Playwright.
