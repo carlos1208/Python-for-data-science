@@ -14,7 +14,7 @@ const CANAL = /^realtime:(plaza|mesa:[a-z0-9]{4}|mapa:\d{1,2}(\.\d{1,2}){2})$/;
 module.exports = class Servidor {
   constructor({ lag = 40, dura = 3600 } = {}) { Object.assign(this, { lag, dura, cuentas: new Map(), permisos: new Map(), filas: new Map(), codigos: new Map(), hilos: new Set(), cortados: new Set(), cae: 0, v: 0, n: { entran: 0, salen: 0, letras: 0, pide: 0, mayor: 0 }, negadas: [], escritas: [], ult: 0 }); }
   async abre() { this.s = http.createServer((q, r) => this.pide(q, r)); this.s.on('upgrade', (q, s) => this.cable(q, s)); await new Promise(ok => this.s.listen(0, '127.0.0.1', ok)); return this.url = `http://127.0.0.1:${this.s.address().port}`; }
-  cierra() { for (const h of this.hilos) h.s.destroy(); this.s.close(); }
+  cierra() { for (const h of this.hilos) h.s.destroy(); if (this.s) this.s.close(); }
   cuenta(uid, id = randomBytes(5).toString('hex'), pase = randomBytes(10).toString('hex')) { const c = { uid, id, pase }; this.cuentas.set(id, c); return c; }
   corta(uid, si = true) { if (si) { this.cortados.add(uid); for (const h of [...this.hilos]) if (h.uid === uid) h.s.destroy(); } else this.cortados.delete(uid); }
   puede(uid, ruta) { return new RegExp(`^(arena/${uid}(/luchas/\\d{1,3})?|mercado/${uid}|data/users/${uid}/save)$`).test(ruta); }

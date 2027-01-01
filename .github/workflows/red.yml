@@ -3,7 +3,7 @@ name: Aldrún en línea
 on:
   push:
     branches: ['claude/**']
-    paths: ['aldrun/servidor/**', 'aldrun/red.js', 'aldrun/amigos.js', 'aldrun/tests/amigos.js', 'aldrun/tests/red.js', 'aldrun/tests/gente.js', '.github/workflows/red.yml']
+    paths: ['aldrun/servidor/**', 'aldrun/red.js', 'aldrun/amigos.js', 'aldrun/tests/amigos.js', 'aldrun/tests/red.js', 'aldrun/tests/gente.js', 'aldrun/tests/servidor.js', '.github/workflows/red.yml']
   workflow_dispatch:
 permissions:
   contents: read
