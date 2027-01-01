@@ -70,11 +70,12 @@ for (const c of X.CLASSES) {
 { const o = L.oficios = {}; for (const i in X.MAT) for (const q of X.MAT[i]) mete(o, q[1], q[2]); for (const i in X.PLATOS) for (const q of X.MAT.h) mete(o, X.PLATOS[i].ico, q[2]); for (const i in X.ELIXIRES) mete(o, X.ELIXIRES[i].ico, X.ELIXIRES[i].el); for (const i in X.GEMAS) mete(o, X.GEMAS[i].ico, X.GEMAS[i].c); }
 
 { const o = L.leyenda = {}; mete(o, 'nails', 'ace'); mete(o, 'upgrade', 'luz'); mete(o, 'laurels', 'luz'); for (const q of [['trophy', 'luz'], ['locked-chest', 't'], ['open-treasure-chest', 'luz'], ['laurel-crown', 'vida']]) mete(o, ...q); for (const l of X.LEYES) mete(o, l.ico, l.pal); for (const f of Object.values(X.FAVORES)) mete(o, f[1], f[2]); for (const f of Object.values(X.FAMILIAS)) mete(o, f.ico, f.pal); for (const a of Object.values(X.ATRIBUTOS)) mete(o, a.ico, X.FAMILIAS[a.f].pal); for (const a of X.ARBOLES) { mete(o, a.ico, a.pal); for (const [, i] of [...a.nodos, ...a.mae]) mete(o, i, a.pal); } } // rangos de equipo, Paragón, leyes de la semana y favores
+{ const o = L.raras = {}; for (const q of [['wax-seal', 'san'], ['open-book', 'luz'], ['quill-ink', 'tie']]) mete(o, ...q); X.CRONICAS.forEach((Q, c) => { const T = X.TOMOS[c]; mete(o, Q.ico, Q.pal); mete(o, T.cuatro.ico, T.pal); for (const p of T.p) mete(o, p[2], T.pal); }); } // la Crónica del mes: portadas, piezas y conjuntos
 
 const pedidas = process.argv.slice(2), fIdx = RAIZ + '/img/indice.js', previo = {}; try { vm.runInNewContext(fs.readFileSync(fIdx, 'utf8'), { LAMINAS: previo }); } catch { }
 for (const g in L) {
   const ks = Object.keys(L[g]); if (!ks.length || pedidas.length && !pedidas.includes(g)) { if (previo[g]) L[g] = previo[g]; else delete L[g]; continue; }
-  const w = /^(comun|objetos|armas|oficios|leyenda)$/.test(g) ? 96 : 128, c = Math.ceil(Math.sqrt(ks.length)), f = Math.ceil(ks.length / c), t0 = Date.now(), capas = [];
+  const w = /^(comun|objetos|armas|oficios|leyenda|raras)$/.test(g) ? 96 : 128, c = Math.ceil(Math.sqrt(ks.length)), f = Math.ceil(ks.length / c), t0 = Date.now(), capas = [];
   for (const [i, k] of ks.entries()) { const [ico, pal] = k.split('|'); capas.push({ input: await sharp(await pinta(ico, pal), { raw: { width: S, height: S, channels: 3 } }).resize(w, w, { kernel: 'lanczos3' }).sharpen({ sigma: .6 }).png().toBuffer(), left: i % c * w, top: (i / c | 0) * w }); }
   const n = `img/${g}.webp`; await sharp({ create: { width: c * w, height: f * w, channels: 3, background: '#101820' } }).composite(capas).webp({ quality: 84, effort: 5 }).toFile(path.join(RAIZ, n));
   L[g] = { f: n, w, c, n: ks.length, i: Object.fromEntries(ks.map((k, i) => [k, i])) }; console.log(n, ks.length, 'iconos', (fs.statSync(path.join(RAIZ, n)).size / 1024 | 0) + ' KB', Date.now() - t0 + ' ms');

@@ -45,7 +45,7 @@ const icoHtml = (g, ico, pal, cls = '') => `<i class="ico ${cls}" style="${fondo
 const icoUi = (k, cls) => icoHtml('comun', ...(INTERFAZ[k] || INTERFAZ.cfg), cls);
 const icoHechizo = (sp, cls, el, c = '') => icoHtml(cls, sp.ico, paletaDe(sp, el), c);
 const icoEstado = id => { const e = EST[id] || {}; return icoHtml('comun', e.ico, e.c, 'est'); };
-const icoForma = (w, t = 0, e = 'x') => icoHtml('armas', FIGURA_ARMA[w][t > 9 ? 1 : 0], e === 'x' ? 'ace' : e), icoObjeto = it => { const w = it.s === 'arma' && formaVista(it); return w ? icoForma(w, it.t, it.e) : icoHtml('objetos', OBJETOS[it.s][it.t / 3 | 0], it.e === 'x' ? 'ace' : it.e); };
+const icoForma = (w, t = 0, e = 'x') => icoHtml('armas', FIGURA_ARMA[w][t > 9 ? 1 : 0], e === 'x' ? 'ace' : e), icoObjeto = it => { const z = especial(it); if (z && z.ico) return z.ico(it); const w = it.s === 'arma' && formaVista(it); return w ? icoForma(w, it.t, it.e) : icoHtml('objetos', OBJETOS[it.s][it.t / 3 | 0], it.e === 'x' ? 'ace' : it.e); };
 const dibujoMat = id => { const [r, i] = id.split('_'); return GEMAS[i] ? ['oficios', GEMAS[i].ico, GEMAS[i].c] : MAT[i] ? ['oficios', ...MAT[i][r].slice(1)] : PLATOS[i] ? ['oficios', PLATOS[i].ico, MAT.h[r][2]] : ELIXIRES[i] ? ['oficios', ELIXIRES[i].ico, ELIXIRES[i].el] : ['objetos', ...RECURSOS[r][i === 'b' ? 4 : i]]; }; // un plato lleva el color de su planta
 const icoRecurso = id => icoHtml(...dibujoMat(id));
 const icoTalento = (t, fila, cls, rol) => icoHtml(cls, t.ico, fila < 5 ? FILA_TAL[fila] : PAL_ROL[rol] || 'luz');

@@ -43,7 +43,7 @@ const PORDECIR = []; // avisos que esperan a que no haya ventana ni conversació
 const avisaObjetivo = r => { const o = objetivo(r); if (o) PORDECIR.push([`${icoUi('quests')}<span><small>Nuevo objetivo</small>${o.o}</span>`]); };
 function sueltaAvisos() { if (!PORDECIR.length || ocupado) return; const l = PORDECIR.splice(0); if (l.some(q => q[1])) suena('logro', .8); for (const [h] of l.slice(-4)) aviso(h, 'logro'); }
 async function cogeCosa(z) {
-  if (z.sitio) return usaParaje(z);
+  if (z.atril) return abre('cronica'); if (z.sitio) return usaParaje(z);
   const r = G.r, q = recogeHist(r, z.i); if (!q) return; MUN.cosas = MUN.cosas.filter(c => c !== z); MUN.lider.v.act.una('use'); suena('equipa'); protege('un efecto', () => { EF.suben(z.x, z.y, 'luz', 18, 1, .7); EF.onda(z.x, z.y, 'luz', 1.2, .6); }); if (!q.fin) guarda(); refresca();
   if (await conversa(q.d, { u: MUN.lider }) && q.fin) { avanzaHist(r); pasoHecho(r); } else if (q.fin) hist().n[r] &= ~(1 << z.i); // si se corta en la última, se puede volver a coger
 }
@@ -65,13 +65,13 @@ function miraHistoria() { // tras cada combate: capítulos a los que ya no les f
 
 // ---- Objetivo a la vista ----
 function metaHtml() {
-  const r = capActual(); if (r < 0 && hayCofre()) { const n = llenas(cumbre().sem), e = cofreEspera(); return `${icoLey(e ? 'open-treasure-chest' : 'locked-chest', e ? 'luz' : 't')}<div><b>Cofre de la semana</b><span>${e ? 'El de la semana pasada te espera' : 'Arena, guaridas y caza llenan sus casillas'}</span></div><em>${n}/9</em>`; } if (r < 0) { const n = capitulosHechos(); return n >= 10 || G.r === 9 && regionAbierta(9) ? '' : `${icoUi('quests')}<div><b>Sigue subiendo</b><span>${siguienteCap()}</span></div>`; }
+  const r = capActual(), cm = r < 0 && pasoCro(); if (cm) { const q = cronica(), Q = laCronica(); return `${icoCro(Q.ico, Q.pal)}<div><b>${Q.a[q.a][0]}</b><span>Crónica del mes: está en la página</span></div>${cm.k === 'c' && q.c ? `<em>${q.c}/${cm.n}</em>` : ''}`; } if (r < 0 && hayCofre()) { const n = llenas(cumbre().sem), e = cofreEspera(); return `${icoLey(e ? 'open-treasure-chest' : 'locked-chest', e ? 'luz' : 't')}<div><b>Cofre de la semana</b><span>${e ? 'El de la semana pasada te espera' : 'Arena, guaridas y caza llenan sus casillas'}</span></div><em>${n}/9</em>`; } if (r < 0) { const n = capitulosHechos(); return n >= 10 || G.r === 9 && regionAbierta(9) ? '' : `${icoUi('quests')}<div><b>Sigue subiendo</b><span>${siguienteCap()}</span></div>`; }
   const o = objetivo(r), aqui = r === G.r; return `${icoUi('quests')}<div><b>${CAPITULOS[r].n}</b><span>${aqui ? o.o : `En ${REGIONS[r].n}: ${o.o[0].toLowerCase()}${o.o.slice(1)}`}</span></div>${o.de > 1 ? `<em>${o.va}/${o.de}</em>` : ''}`;
 }
 function siguienteCap() { const r = CAPITULOS.findIndex((_, r) => !capHecho(r) && !regionAbierta(r)); return r < 0 ? 'Cierra los nueve primeros capítulos para leer el último' : `«${CAPITULOS[r].n}» se abre al nivel ${needLv(r)}, en ${REGIONS[r].n}`; }
 const ladoHacia = ([x, y]) => x > G.mx ? 'este' : x < G.mx ? 'oeste' : y > G.my ? 'sur' : y < G.my ? 'norte' : null;
 const ladoMeta = () => { const o = capAbierto(G.r) && objetivo(G.r); return o && o.en ? ladoHacia(o.en) : null; };
-AC.meta = () => { if (modo !== 'mundo' || ocupado) return; const r = capActual(); suena('clic'); if (r < 0 && hayCofre()) return AC.quests(4); if (r < 0) return abre('quests'); if (r !== G.r) return abre('map', 'mundo'); guia = r; sigueGuia(); };
+AC.meta = () => { if (modo !== 'mundo' || ocupado) return; const r = capActual(); suena('clic'); if (r < 0 && pasoCro()) return abre('cronica'); if (r < 0 && hayCofre()) return AC.quests(4); if (r < 0) return abre('quests'); if (r !== G.r) return abre('map', 'mundo'); guia = r; sigueGuia(); };
 function sigueGuia() { // anda hasta el objetivo; si está en otro mapa, sale por donde toca y sigue al llegar
   if (PN) guia = null; if (guia === null || modo !== 'mundo' || ocupado || !MUN) return; if (guia && guia.en) { const d = ladoHacia(guia.en); if (d) return void sale(d); guia = null; return; } if (guia !== G.r || capHecho(G.r)) { guia = null; return; } const o = objetivo(G.r), q = o.p;
   if (q.t === 'caza') { const g = MUN.grupos.filter(cazaAqui).sort((a, b) => dist(a, MUN.lider) - dist(b, MUN.lider))[0]; if (g) { guia = null; return abre('grupo', g); } const l = Object.keys(LADOS).filter(d => { const x = G.mx + LADOS[d][0], y = G.my + LADOS[d][1]; return !lejana(x, y) && !(x === 2 && y === 0) && !(x === 1 && y === 1); }); return void sale(l[Math.random() * l.length | 0] || ladoHacia([entre(G.mx, 0, 2), entre(G.my, 0, 2)])); }
@@ -87,7 +87,7 @@ const cosaEn = (px, py) => { let m = null, D = 40; for (const z of MUN.cosas || 
 const bota = (x, y, t = 30) => OV.texto('!', x, y + Math.sin(performance.now() / 180) * 3, t, '#ffd23f'); // la llamada de atención que da saltitos
 function rotulosHist() {
   sueltaAvisos();
-  for (const z of MUN.cosas || []) { if (z.sitio) { rotuloParaje(z); continue; } const [x, y] = M3.pantalla(z.x, z.cosa === 'tronco' || z.cosa === 'estela' ? 2.3 : 1.35, z.y); bota(x, y, 24); }
+  for (const z of MUN.cosas || []) { if (z.sitio) { rotuloParaje(z); continue; } if (z.atril) { rotuloAtril(z); continue; } const [x, y] = M3.pantalla(z.x, z.cosa === 'tronco' || z.cosa === 'estela' ? 2.3 : 1.35, z.y); bota(x, y, 24); }
   const d = ladoMeta(); if (d && !(foco && foco.t === 'salida' && foco.d === d)) { const e = EXITS[d], [x, y] = M3.pantalla(e.x, .8, e.y); bota(Math.max(22, Math.min(OV.W - 22, x)), Math.max(estrecho() ? 192 : 150, Math.min(OV.H - bajoHud - 12, y)), 32); }
   const t = titulo(); if (t && !foco) { const [x, y] = OV.copa(MUN.lider); OV.texto(t, x, y - 4, 13, '#ffd76a'); }
 }
@@ -99,7 +99,7 @@ AC.quests = v => { abre('quests'); PN.v = +v; pintaPanel(); };
 function estadoCap(r) { return capHecho(r) ? ['Cerrado', 'hecho'] : !regionAbierta(r) ? [`Nivel ${needLv(r)}`, 'cerrada'] : !capAbierto(r) ? ['Falta cerrar los otros', 'cerrada'] : G.hist && G.hist.p[r] ? [`Paso ${G.hist.p[r] + 1} de ${CAPITULOS[r].p.length}`, 'marcha'] : ['Sin empezar', '']; }
 function vHistoria(st) {
   const act = capActual(), r = st.c ?? (act < 0 ? Math.max(0, CAPITULOS.findLastIndex((_, r) => capHecho(r))) : act), C = CAPITULOS[r], va = G.hist ? G.hist.p[r] : 0, ab = capAbierto(r), o = ab && objetivo(r), L = letrasVistas(), aqui = r === G.r;
-  return `<div class="capitulos"><div class="lista" data-sc="caps">${CAPITULOS.map((c, i) => { const [e, cl] = estadoCap(i); return `<button data-a="capi:${i}" class="${cl} ${i === r ? 'on' : ''}"><i class="cap-n">${capHecho(i) ? '✓' : i + 1}</i><span><b>${regionAbierta(i) ? c.n : 'Capítulo ' + (i + 1)}</b><small>${e}</small></span></button>`; }).join('')}</div>
+  return `${hayCronica() ? entradaCro() : ''}<div class="capitulos"><div class="lista" data-sc="caps">${CAPITULOS.map((c, i) => { const [e, cl] = estadoCap(i); return `<button data-a="capi:${i}" class="${cl} ${i === r ? 'on' : ''}"><i class="cap-n">${capHecho(i) ? '✓' : i + 1}</i><span><b>${regionAbierta(i) ? c.n : 'Capítulo ' + (i + 1)}</b><small>${e}</small></span></button>`; }).join('')}</div>
   <div class="hoja-c"><i class="vista" style="${fondoRegion(r)}"></i><h3><small>Capítulo ${r + 1} · ${REGIONS[r].n}</small>${regionAbierta(r) ? C.n : 'Todavía no se puede leer'}</h3><p>${regionAbierta(r) ? C.d : `Esta región se abre cuando un héroe llega al nivel ${needLv(r)}.`}</p>
   ${ab ? `<ol class="pasos">${C.p.map((p, i) => i > va ? i === va + 1 ? '<li class="luego">…</li>' : '' : i < va ? `<li class="ya">${conNombres(p.o)}</li>` : `<li class="va">${o.o}${o.de > 1 ? `<div class="prog"><i style="width:${o.va / o.de * 100}%"></i><span>${o.va} / ${o.de}</span></div>` : ''}</li>`).join('')}</ol>${capHecho(r) ? '<p class="si">Capítulo cerrado.</p>' : `<p class="prem">Al cerrarlo: ${icoUi('xp')}${cifra(premioCap(r).xp)} ${icoUi('oro')}${cifra(premioCap(r).gold)} <b style="color:${QUAL[2].c}">${itemName(premioCap(r).item)}</b></p><div class="fila">${aqui ? boton('Ir al objetivo', 'data-a="guia"', 'oro') : boton(`Viajar a ${REGIONS[r].n}`, `data-a="viaja:${r}"`, 'oro')}</div>`}` : regionAbierta(r) ? '<p class="mut">La última página no se puede leer mientras queden otras a medias: cierra antes los nueve primeros capítulos.</p>' : ''}
   ${L.some(Boolean) ? `<div class="letras" data-tip="txt:Letras que alguien va dejando al margen de las páginas">${L.map(l => `<b class="${l ? '' : 'no'}">${l || '?'}</b>`).join('')}<span>Las letras del margen</span></div>` : ''}</div></div>`;
