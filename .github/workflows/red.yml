@@ -27,11 +27,13 @@ jobs:
           cp "$GITHUB_WORKSPACE/aldrun/servidor/esquema.sql" supabase/migrations/20270101000000_aldrun.sql
           cp "$GITHUB_WORKSPACE/aldrun/servidor/entra/index.ts" supabase/functions/entra/index.ts
           printf '\n[functions.entra]\nverify_jwt = false\n' >> supabase/config.toml
-          supabase start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,storage-api,supavisor > arranque.txt 2>&1 || { tail -50 arranque.txt; exit 1; }
+          sed -i -E 's/= 543(2[0-9])$/= 243\1/' supabase/config.toml; grep -n 'port = ' supabase/config.toml | head -12 # los puertos de fábrica caen donde el sistema reparte los suyos, y a veces están cogidos
+          arranca() { supabase start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,storage-api,supavisor > arranque.txt 2>&1; }
+          arranca || { tail -5 arranque.txt | cut -c1-600; supabase stop --no-backup > /dev/null 2>&1 || true; sleep 5; arranca || { tail -50 arranque.txt | cut -c1-600; exit 1; }; }
           supabase status -o env 2>/dev/null | sed 's/"//g' > estado.env; cut -d= -f1 estado.env | tr '\n' ' '
       - name: Permisos de la base
         run: |
-          cd "$RUNNER_TEMP/red"; . ./estado.env; psql "$DB_URL" -v ON_ERROR_STOP=1 -q -At -f "$GITHUB_WORKSPACE/aldrun/servidor/prueba.sql" | tail -1
+          cd "$RUNNER_TEMP/red"; . ./estado.env; set -o pipefail; psql "$DB_URL" -v ON_ERROR_STOP=1 -q -At -f "$GITHUB_WORKSPACE/aldrun/servidor/prueba.sql" | tail -1
           psql "$DB_URL" -q -c "insert into privado.invitaciones (codigo, quedan) values ('pruebared1', 30)"
       - name: Cuentas, datos y canales
         run: |
