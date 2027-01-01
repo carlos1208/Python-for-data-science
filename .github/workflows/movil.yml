@@ -29,7 +29,9 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Hacer el APK
-        run: node aldrun/tools/movil.mjs apk "$RUNNER_TEMP/prueba.apk" --prueba
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64" PATH="$JAVA_HOME_21_X64/bin:$PATH"
+          node aldrun/tools/movil.mjs apk "$RUNNER_TEMP/prueba.apk" --prueba
       - name: Arrancar Android ${{ matrix.api }}
         run: |
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
