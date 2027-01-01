@@ -17,6 +17,7 @@ function vArmeria(st) {
   return `<div class="mesa gl-cab"><span class="ran">${icoMarca()}</span><span><b>${plural(z.m, 'marca')} de duelo</b><small>Esta armadura solo cuenta contra otras personas. Cada héroe se la pone solo al empezar el duelo, encima de lo que lleve.</small></span>${z.v ? chipVale(z.v) : ''}</div>${selHeroes()}
     <div class="lz"><div class="lz-percha">${Object.keys(SLOTS).map(s => huecoLiza(h, s, sel)).join('')}</div>${detalleLiza(h, sel)}</div>${n ? `<h3>Lo que lleva ${escapa(h.name)} a un duelo</h3>${sumaLiza(h)}<div class="fila"><small class="mut">Cambiar de estilo es gratis: mira a quién vas a retar y prepárate.</small>${n > 1 ? boton('Según su papel', 'data-a="lzreparto"') : ''}</div>` : `<h3>Tres estilos</h3>${sumaLiza(h)}`}${caminoLiza()}`;
 }
+const avisoLiza = () => hayLiza() && grupo().some(h => Object.keys(SLOTS).some(s => puedePieza(h, s))) ? '<i class="num">!</i>' : ''; // en la pestaña, si ya llega para una pieza
 const trasLiza = son => { hecho(son); mandaFicha(1500); };
 AC.lzsel = s => { PN.hu = s; suena('clic'); pintaPanel(); }; AC.lzcompra = s => { const h = heroeP(); if (!compraLiza(h, s, consejoLiza(h)[Object.keys(h.du || {}).length > 3 ? 1 : 0])) return; aviso(`${icoPiezaLiza(s)}<span><small>Armadura de duelo</small>${PIEZAS_LIZA[s][0]}</span>`, 'logro'); trasLiza('equipa'); };
 AC.lzsube = (s, v) => { if (subeLiza(heroeP(), s, +v || 0)) trasLiza('forja'); }; AC.lzestilo = (c, s) => { if (cambiaEstilo(heroeP(), +c, s)) trasLiza('elige'); }; AC.lzreparto = () => { if (repartoLiza(heroeP())) trasLiza('elige'); };

@@ -102,7 +102,7 @@ function vHistorial(st, a) {
 P.arena = {
   t: 'Arena', alCerrar: () => pideSenda(), h(st) {
     const a = arena(), d = Math.max(1, Math.ceil((finTemporada(a.t) - Date.now()) / 864e5)); st.v = st.v ?? (st.arg === undefined ? vaTorneo() ? 4 : 0 : +st.arg || 0);
-    return `${st.v > 3 ? '' : ligaHtml(a.p, `Temporada de ${nombreTemporada(a.t)}, ${d > 1 ? `quedan ${d} días` : 'último día'}. Vas en el puesto ${puestoMio()}`)}${bandasArena(st, a)}${pestanasP(st, [[4, 'Torneo'], [0, 'Retar'], [1, 'Clasificación'], [2, 'Defensa'], [3, `Historial${a.no ? `<i class="num">${a.no}</i>` : ''}`], [5, 'Armería']])}${[vRetar, vTabla, vDefensa, vHistorial, vTorneo, vArmeria][st.v](st, a)}`;
+    return `${st.v > 3 ? '' : ligaHtml(a.p, `Temporada de ${nombreTemporada(a.t)}, ${d > 1 ? `quedan ${d} días` : 'último día'}. Vas en el puesto ${puestoMio()}`)}${bandasArena(st, a)}${pestanasP(st, [[4, 'Torneo'], [0, 'Retar'], [1, 'Clasificación'], [2, 'Defensa'], [3, `Historial${a.no ? `<i class="num">${a.no}</i>` : ''}`], [5, `Armería${avisoLiza()}`]])}${[vRetar, vTabla, vDefensa, vHistorial, vTorneo, vArmeria][st.v](st, a)}`;
   },
   tras(b, st) {
     const i = b.querySelector('#nomgrupo'), y = b.querySelector('.clasi .yo'); if (st.v !== 1) st.ido = 0; else if (y && !st.ido) { st.ido = 1; y.scrollIntoView({ block: 'center' }); }
