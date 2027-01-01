@@ -25,7 +25,7 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **La estatua de la plaza**: en cada campamento está la figura de quien va primero en la arena, y desde ella se le reta. Si vas tú, es la tuya.
 - **88 logros** con 246 grados, puntos, cofres y títulos.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
-- **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos con 1, 2 o 3 héroes por bando. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
+- **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos de uno contra uno o de dos contra dos. Cada persona juega con **un solo héroe**, el que elija entre los suyos que tengan al menos nivel 10. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
 - **Arena**: combates contra los grupos de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
 - **El Infierno**, desde el nivel 100: pisos sin final bajo la aldea, cada uno más duro que el anterior, con guardianes, castigos que cambian cada semana, pactos que se eligen y los mejores premios en lo más hondo.
 - **La cumbre**, para cuando ya no se sube de nivel: torneo de doce victorias o tres caídas con favores que se eligen, una ley que cambia cada semana, un cofre semanal y honores que solo se lucen.
@@ -508,7 +508,7 @@ La introducción se ve al empezar la primera aventura y se puede repetir desde l
 - `node tests/jefes.js`: cada mecánica castiga a quien no responde y perdona a quien sí. Con `mide <región> <héroes> <dificultad> <combates>` dice cuánto se gana respondiendo y sin responder.
 - `node tests/aguante.js [sendas|alto|jefes|fallos|todo] [semilla]`: ningún combate puede quedarse parado. Juega las 30 sendas (con `alto`, a nivel 200) tocando la pantalla y termina en automático; juega contra los diez jefes; después estropea cosas a propósito (figuras que no llegan, efectos rotos, descargas colgadas) y comprueba que se puede seguir. Necesita Playwright.
 - `node tests/vivo.js [partidas] [semilla]`: duelos y mazmorras entre varios aparatos simulados con una red que pierde, retrasa y corta mensajes; todos tienen que acabar viendo lo mismo.
-- `node tests/juntos.js [duelo|mazmorra|corte|todo] [carpeta de capturas]`: lo mismo con el juego entero en dos o tres navegadores a la vez: mesas, colocación, turnos, recargas, cortes y recompensas. Necesita Playwright.
+- `node tests/juntos.js [duelo|parejas|mazmorra|corte|todo] [carpeta de capturas]`: lo mismo con el juego entero en dos, tres o cuatro navegadores a la vez: mesas, colocación, turnos, recargas, cortes y recompensas. Necesita Playwright.
 - `node tests/arena.js [semilla]`: reglas de la arena: puntos, ligas, temporadas, grabaciones y trampas. Con `fuerza <héroes> <nivel>` mide a los rivales del juego.
 - `node tests/ruedo.js [reto|invitado|pestanas|todo] [carpeta de capturas]`: la arena entre varias personas, cada una en su navegador, con los datos compartidos y los permisos simulados. Necesita Playwright.
 - `node tests/liza.js`: la armadura de duelo: lo que cuesta, lo que da, los topes de cada liga, los vales, el guardado y las cartas, y que no haga nada contra monstruos. Con `fuerza [grado] [combates] [semilla]` mide cuánto pesa.

@@ -2,7 +2,8 @@
 // No hay servidor del juego: cada aparato monta el mismo combate con la misma semilla y juega la misma lista de órdenes, el guion, así que todos ven lo mismo.
 // Quien tiene el turno propone sus órdenes; el anfitrión las comprueba, las añade al guion y lo reparte. Si se va, sigue otra persona con el mismo guion.
 // Lo que se publica es siempre el estado completo («esto es lo que hay»), nunca la novedad: si algo se pierde, lo siguiente lo arregla, y quien vuelve se pone al día solo.
-const VIVO = { ver: 4, turno: 60, coloca: 45, espera: 100, cierre: 45, fuera: 5, mudo: 16, pulso: 5, abandono: 90, pasmo: 8, tope: 1800, gente: { maz: 4, due: 2 } }; // tope: letras de guion que se publican; lo demás, en segundos
+const VIVO = { ver: 5, min: 10, turno: 60, coloca: 45, espera: 100, cierre: 45, fuera: 5, mudo: 16, pulso: 5, abandono: 90, pasmo: 8, tope: 1800 }; // min: nivel que tiene que tener el héroe; tope: letras de guion que se publican; lo demás, en segundos
+const plazas = m => m.k === 'maz' ? 4 : 2 * m.f, bandoDe = (m, k) => m.k === 'due' ? k % 2 : 0; // cada persona lleva un solo héroe. En un duelo, f es cuánta gente hay en cada bando (una o dos) y los asientos se reparten alternos: así, quien se sienta en segundo lugar juega contra quien abrió la mesa
 const NIVELES_DUELO = [0, 20, 60, 120, 200], CIFRAS = '0123456789abcdefghijklmnopqrstuvwxyz', CARACT = ['vit', 'sab', 'fue', 'int', 'sue', 'agi'];
 
 // ---- Órdenes: tres letras cada una. «...» pasa el turno, «M» y una casilla mueve, el número del hechizo y una casilla lanza, «R» y un asiento lo retira del combate ----
@@ -98,15 +99,15 @@ const esEntero = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, esTexto =
 const okSitios = (p, n) => esTexto(p, n * 2, /^[0-9a-z]+$/) && p.length === n * 2 && p.match(/../g).every(deCasilla), okGuion = g => esTexto(g, 6000, /^(\.\.\.|[M0-9a-z][0-9a-z]{2}|R[0-3]\.)*$/);
 const okCartas = l => Array.isArray(l) ? l.slice(0, 3).filter(c => typeof c === 'string' && c.length <= LARGO_CARTA && deCarta(c)) : [];
 function leeMesa(m) { // la mesa tal como la cuenta otro aparato: solo pasa lo que tiene sentido
-  if (!m || !['maz', 'due'].includes(m.k) || !esEntero(m.e, 1, 1e6) || !esEntero(m.r, 0, 9) || !esEntero(m.d, 0, 2) || !NIVELES_DUELO.includes(m.l) || !esEntero(m.f, 1, 3) || !esEntero(m.w, 0, 1e6) || !Array.isArray(m.s) || !m.s.length || m.s.length > VIVO.gente[m.k] || !m.s.every(p => esTexto(p, 64, /^[\w.-]+$/)) || new Set(m.s).size !== m.s.length || !Array.isArray(m.t) || m.t.length !== m.s.length || !m.t.every(u => esTexto(u, 24, /^\w*$/))) return null;
+  if (!m || !['maz', 'due'].includes(m.k) || !esEntero(m.e, 1, 1e6) || !esEntero(m.r, 0, 9) || !esEntero(m.d, 0, 2) || !NIVELES_DUELO.includes(m.l) || !esEntero(m.f, 1, 2) || !esEntero(m.w, 0, 1e6) || !Array.isArray(m.s) || !m.s.length || m.s.length > plazas(m) || !m.s.every(p => esTexto(p, 64, /^[\w.-]+$/)) || new Set(m.s).size !== m.s.length || !Array.isArray(m.t) || m.t.length !== m.s.length || !m.t.every(u => esTexto(u, 24, /^\w*$/))) return null;
   let x = null; const y = m.x; if (y) {
-    if (!esEntero(y.i, 1, 1e6) || !esEntero(y.s, 0, 4294967295) || !esEntero(y.q, m.k === 'maz' ? 1 : 0, m.k === 'maz' ? 3 : 0) || !esEntero(y.b, 0, 1) || !esEntero(y.z, 0, 2) || !Array.isArray(y.h) || !y.h.length || y.h.length > 6 || !y.h.every(l => esTexto(l, LARGO_CARTA + 4, /^[0-3] [01]\|/) && deCarta(l.slice(4)))) return null;
-    const lados = new Set(y.h.map(l => l[2])); if (m.k === 'maz' ? lados.has('1') : lados.size < 2) return null; x = { i: y.i, s: y.s, q: y.q, b: y.b, z: y.z, h: y.h.slice(), p: y.p && okSitios(y.p, y.h.length) ? y.p : null };
+    if (!esEntero(y.i, 1, 1e6) || !esEntero(y.s, 0, 4294967295) || !esEntero(y.q, m.k === 'maz' ? 1 : 0, m.k === 'maz' ? 3 : 0) || !esEntero(y.b, 0, 1) || !esEntero(y.z, 0, 2) || !Array.isArray(y.h) || !y.h.length || y.h.length > plazas(m) || !y.h.every((l, k) => esTexto(l, LARGO_CARTA + 4, /^[0-3] [01]\|/) && +l[0] === k && +l[2] === bandoDe(m, k) && deCarta(l.slice(4)))) return null;
+    const lados = new Set(y.h.map(l => l[2])); if (m.k === 'due' && lados.size < 2) return null; x = { i: y.i, s: y.s, q: y.q, b: y.b, z: y.z, h: y.h.slice(), p: y.p && okSitios(y.p, y.h.length) ? y.p : null };
   } return { e: m.e, k: m.k, r: m.r, d: m.d, l: m.l, f: m.f, w: m.w, o: m.o ? 1 : 0, s: m.s.slice(), t: m.t.slice(), x };
 }
 class Mesa {
   constructor(canal, codigo, yo, { ahora = Date.now, avisa = () => {}, memoria = null, guarda = null } = {}) { // yo: { n: nombre, u: señal de esta pestaña, h: () => cartas de mis héroes }. avisa(qué, dato) cuenta a la pantalla lo que cambia. memoria: lo último que se pasó a guarda(), para seguir donde estaba tras recargar
-    Object.assign(this, { canal, codigo, yo, ahora, avisa, guarda, m: null, host: null, comp: null, gente: [], env: {}, mis: { t: 0 }, vivos: new Map(), quien: new Map(), echados: new Set(), leidas: new Map(), desde: ahora(), t: ahora(), tPulso: 0, corte: 0, T: {}, listo: -1, fallo: 0, copia: '' });
+    Object.assign(this, { canal, codigo, yo, ahora, avisa, guarda, m: null, host: null, comp: null, gente: [], env: {}, mis: { t: 0 }, vivos: new Map(), quien: new Map(), echados: new Set(), leidas: new Map(), cabe: new Map(), desde: ahora(), t: ahora(), tPulso: 0, corte: 0, T: {}, listo: -1, fallo: 0, copia: '' });
     const m = memoria && memoria.c === codigo && esTexto(memoria.h, 64, /^[\w.-]+$/) && okGuion(memoria.g) && leeMesa(memoria.m); if (m) { this.host = memoria.h; this.cambia(m); if (this.comp && memoria.i === m.x.i) this.comp.recibe(0, memoria.g); }
   }
   // ---- Quién hay ----
@@ -149,23 +150,21 @@ class Mesa {
 
   // ---- Anfitrión ----
   abre(o) { this.mira(); this.host = this.mi; this.cambia({ e: 1, k: 'maz', r: 0, d: 0, l: 60, f: 1, w: 1, o: 1, ...o, s: [this.mi], t: [this.yo.u], x: null }); this.late(); }
-  ajusta(o) { if (this.soyHost && !this.enJuego) { this.pon({ ...o, w: this.m.w + 1 }); const n = VIVO.gente[this.m.k]; if (this.m.s.length > n) this.sienta(this.m.s.slice(0, n)); this.late(); } }
+  ajusta(o) { if (this.soyHost && !this.enJuego) { this.pon({ ...o, w: this.m.w + 1 }); const n = plazas(this.m); if (this.m.s.length > n) this.sienta(this.m.s.slice(0, n)); this.late(); } }
   echa(peer) { if (this.soyHost && !this.enJuego && peer !== this.mi) { this.echados.add(peer); this.sienta(this.m.s.filter(q => q !== peer)); this.late(); } }
   sienta(s) { this.pon({ s, t: s.map(q => q === this.mi ? this.yo.u : (this.quien.get(q) || {}).u || this.m.t[this.m.s.indexOf(q)] || '') }); }
   estaListo(peer) { return peer === this.host ? true : peer === this.mi ? this.listo === this.m.w : (this.de(peer) || { presence: {} }).presence.l === this.m.w; }
-  cartas(peer) { return peer === this.mi ? okCartas(this.yo.h()) : okCartas((this.de(peer) || { presence: {} }).presence.h); }
-  porCabeza(n = this.m.s.length) { return this.m.k === 'maz' ? (n > 2 ? 1 : 2) : this.m.f; }  // héroes que lleva cada persona
-  puede() { const m = this.m; return !!m && !this.enJuego && m.s.length > 1 && m.s.every(p => this.falta(p) === 0 && this.estaListo(p) && this.cartas(p).length); }
+  carta(peer) { const l = peer === this.mi ? this.yo.h() : (this.de(peer) || { presence: {} }).presence.h, s = Array.isArray(l) ? l[0] : null; if (!s) return null; const a = this.cabe.get(peer); if (a && a[0] === s) return a[1]; const v = okCartas([s]).find(c => deCarta(c).lvl >= VIVO.min) || null; this.cabe.set(peer, [s, v]); return v; } // el héroe que trae cada persona, si llega al nivel
+  puede() { const m = this.m; return !!m && !this.enJuego && (m.k === 'due' ? m.s.length === plazas(m) : m.s.length > 1) && m.s.every(p => this.falta(p) === 0 && this.estaListo(p) && this.carta(p)); }
   empieza() { // monta el combate con los héroes de todos, ajustados al nivel de la mesa
-    if (!this.soyHost || !this.puede()) return false; const m = this.m, l = m.s.map(p => this.cartas(p)), n = m.k === 'due' ? Math.min(this.porCabeza(), ...l.map(c => c.length)) : this.porCabeza();
-    this.nueva(m.k === 'maz' ? 1 : 0, l.flatMap((c, k) => c.slice(0, n).map(s => `${k} ${m.k === 'due' ? k : 0}|${aCarta(paraMesa(deCarta(s), m))}`))); return true;
+    if (!this.soyHost || !this.puede()) return false; const m = this.m; this.nueva(m.k === 'maz' ? 1 : 0, m.s.map((p, k) => `${k} ${bandoDe(m, k)}|${aCarta(paraMesa(deCarta(this.carta(p)), m))}`)); return true;
   }
   nueva(q, h) { const s = semilla(); this.T = {}; this.pon({ x: { i: (this.x ? this.x.i : 0) + 1, s, q, b: s & 1, z: 0, h, p: null } }); }
   asientos() {
     const m = this.m, libre = !this.enJuego; let s = m.s.map((q, k) => this.vuelve(k) || q); // quien vuelve después de recargar recupera su sitio
     for (const p of this.gente) if (!s.includes(p.peer) && !this.echados.has(p.peer)) {
       const yo = this.quien.get(p.peer), k = s.findIndex(q => { const a = this.quien.get(q); return a && q !== this.mi && this.falta(q) > 0 && a.by && a.by === yo.by; }); // o quien vuelve desde otro aparato
-      if (k >= 0) s[k] = p.peer; else if (libre && s.length < VIVO.gente[m.k] && this.cartas(p.peer).length) { s.push(p.peer); this.avisa('entra', p.peer); }
+      if (k >= 0) s[k] = p.peer; else if (libre && s.length < plazas(m) && this.carta(p.peer)) { s.push(p.peer); this.avisa('entra', p.peer); }
     } if (libre) s = s.filter(q => this.falta(q) < VIVO.fuera * 1600); if (s.join() !== m.s.join()) this.sienta(s);
   }
   dirige(t) {
@@ -181,11 +180,11 @@ class Mesa {
   }
   sitioPedido(u) { const p = this.m.s[u.amo], c = p === this.mi ? this.mis.c : (this.de(p) || { presence: {} }).presence.c, mios = this.x.h.map((l, i) => +l[0] === u.amo ? i : -1).filter(i => i >= 0); return Array.isArray(c) && c[0] === this.x.i && okSitios(c[1], mios.length) ? deCasilla(c[1].slice(mios.indexOf(u.num) * 2)) : null; }
   propone(q) { const p = q === this.asiento ? null : this.de(this.m.s[q]), o = p && this.comp.toma(p.presence.p); if (!o || !ordenVale(this.comp.f, o)) return null; if (this.T.pasmo) this.T.pasmo[q] = 0; return o; }
-  seRinde(t) { // en un duelo pierde quien se retira o falta demasiado; en una mazmorra sus héroes siguen en automático
-    if (this.m.k !== 'due') return null; for (let k = 0; k < this.m.s.length; k++) { const p = this.m.s[k], r = k === this.asiento ? this.mis.r : (this.de(p) || { presence: {} }).presence.r; if ((r === this.x.i || this.falta(p) > VIVO.abandono * 1e3) && this.comp.f.units.some(u => u.amo === k && !u.dead)) return `R${k}.`; } return null;
+  seRinde(t) { // en un duelo cae quien se retira y, si es uno contra uno, también quien falta demasiado; en parejas y en una mazmorra, quien falta sigue en automático
+    if (this.m.k !== 'due') return null; for (let k = 0; k < this.m.s.length; k++) { const p = this.m.s[k], r = k === this.asiento ? this.mis.r : (this.de(p) || { presence: {} }).presence.r; if ((r === this.x.i || this.m.f === 1 && this.falta(p) > VIVO.abandono * 1e3) && this.comp.f.units.some(u => u.amo === k && !u.dead)) return `R${k}.`; } return null;
   }
   suple(q, t) { // juega por quien no está; a quien está pero no se decide se le pasa el turno
-    const c = this.comp, T = this.T; if (T.nt !== c.f.nt) { T.nt = c.f.nt; T.t = t; T.ve = 0; T.n = c.n; } if (q === this.asiento) return t - T.t > (VIVO.espera + 20) * 1e3 ? PASA : null; const p = this.m.s[q], falta = this.falta(p), due = this.m.k === 'due', d = this.de(p), v = d && d.presence.q;
+    const c = this.comp, T = this.T; if (T.nt !== c.f.nt) { T.nt = c.f.nt; T.t = t; T.ve = 0; T.n = c.n; } if (q === this.asiento) return t - T.t > (VIVO.espera + 20) * 1e3 ? PASA : null; const p = this.m.s[q], falta = this.falta(p), due = this.m.k === 'due' && this.m.f === 1, d = this.de(p), v = d && d.presence.q;
     if (falta > 0) return (due ? t - T.t > VIVO.turno * 1e3 : falta > VIVO.fuera * 1e3) ? piensa(c.f) : null; if (Array.isArray(v) && v[0] === c.x.i && v[1] >= T.n) T.ve = T.ve || t;
     if (!T.ve) return t - T.t > VIVO.espera * 1e3 ? piensa(c.f) : null; const l = T.pasmo = T.pasmo || [], dos = l[q] > 1; if (t - T.ve <= (dos ? VIVO.pasmo : VIVO.turno + 10) * 1e3) return null; if (T.pn !== T.nt) { T.pn = T.nt; l[q] = (l[q] || 0) + 1; } return dos ? piensa(c.f) : PASA; // a la tercera vez seguida sin moverse ya no se le espera: juega el automático hasta que vuelva a tocar algo
   }
@@ -213,4 +212,4 @@ class Mesa {
   }
 }
 const anuncioMesa = z => ({ c: z.codigo, k: z.m.k, r: z.m.r, d: z.m.d, l: z.m.l, f: z.m.f, g: z.m.s.length, j: z.enJuego ? 1 : 0, n: z.yo.n }); // lo que se cuelga en la posada
-const leeAnuncio = a => a && ['maz', 'due'].includes(a.k) && esTexto(a.c, 4, /^[a-z0-9]{4}$/) && esEntero(a.r, 0, 9) && esEntero(a.d, 0, 2) && NIVELES_DUELO.includes(a.l) && esEntero(a.f, 1, 3) && esEntero(a.g, 1, VIVO.gente[a.k]) ? { c: a.c, k: a.k, r: a.r, d: a.d, l: a.l, f: a.f, g: a.g, j: a.j ? 1 : 0, n: limpiaNombre(a.n || '') } : null;
+const leeAnuncio = a => a && ['maz', 'due'].includes(a.k) && esTexto(a.c, 4, /^[a-z0-9]{4}$/) && esEntero(a.r, 0, 9) && esEntero(a.d, 0, 2) && NIVELES_DUELO.includes(a.l) && esEntero(a.f, 1, 2) && esEntero(a.g, 1, plazas(a)) ? { c: a.c, k: a.k, r: a.r, d: a.d, l: a.l, f: a.f, g: a.g, j: a.j ? 1 : 0, n: limpiaNombre(a.n || '') } : null;
