@@ -17,7 +17,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 34, 36]
+        include:
+          - { api: 29, gpu: swiftshader_indirect }
+          - { api: 34, gpu: swangle_indirect }
+          - { api: 34, gpu: lavapipe }
+          - { api: 36, gpu: swangle_indirect }
+          - { api: 36, gpu: lavapipe }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,7 +45,7 @@ jobs:
           "$SDK/sdkmanager" emulator platform-tools "$IMG" > /dev/null
           echo no | "$SDK/avdmanager" create avd -n movil -k "$IMG" -d pixel_6 --force
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd movil -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > "$RUNNER_TEMP/emulador.txt" 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd movil -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu }} -memory 4096 -cores 4 > "$RUNNER_TEMP/emulador.txt" 2>&1 &
           trap 'echo "--- emulador"; tail -40 "$RUNNER_TEMP/emulador.txt"' ERR
           timeout 180 "$ANDROID_HOME/platform-tools/adb" wait-for-device
           timeout 420 "$ANDROID_HOME/platform-tools/adb" shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done; sleep 15'
@@ -57,10 +62,10 @@ jobs:
         if: always()
         run: |
           which montage || sudo apt-get install -y -qq --no-install-recommends imagemagick fonts-dejavu-core
-          cd salida && ls && montage -font DejaVu-Sans -label '%t' android-*.png -resize 270x540 -tile 6x -geometry +4+4 -quality 62 todas.jpg && echo CAPTURAS && base64 -w 8000 todas.jpg && echo FIN
+          cd salida && ls && ls android-*.png > /dev/null 2>&1 || exit 0; montage -font DejaVu-Sans -label '%t' android-*.png -resize 270x540 -tile 6x -geometry +4+4 -quality 62 todas.jpg && echo CAPTURAS && base64 -w 8000 todas.jpg && echo FIN
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'android-${{ matrix.api }}', path: salida, retention-days: 7 }
+        with: { name: 'android-${{ matrix.api }}-${{ matrix.gpu }}', path: salida, retention-days: 7 }
   iphone:
     runs-on: macos-15
     timeout-minutes: 40
@@ -80,7 +85,7 @@ jobs:
       - name: Capturas en el registro
         if: always()
         run: |
-          cd salida && for f in *.png; do sips -Z 760 -s format jpeg -s formatOptions 55 "$f" --out "$f.jpg" > /dev/null; echo "CAPTURA $f"; base64 -b 8000 -i "$f.jpg"; echo FIN; done
+          cd salida && for f in *.png; do [ -s "$f" ] || continue; sips -Z 760 -s format jpeg -s formatOptions 55 "$f" --out "$f.jpg" > /dev/null; echo "CAPTURA $f"; base64 -b 8000 -i "$f.jpg"; echo FIN; done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone, path: salida, retention-days: 7 }

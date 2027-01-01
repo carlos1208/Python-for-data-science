@@ -3,7 +3,7 @@ name: Aldrún en línea
 on:
   push:
     branches: ['claude/**']
-    paths: ['aldrun/servidor/**', 'aldrun/red.js', 'aldrun/tests/red.js', 'aldrun/tests/gente.js', '.github/workflows/red.yml']
+    paths: ['aldrun/servidor/**', 'aldrun/red.js', 'aldrun/amigos.js', 'aldrun/tests/amigos.js', 'aldrun/tests/red.js', 'aldrun/tests/gente.js', '.github/workflows/red.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,6 +43,10 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/red"; . ./estado.env; mkdir nav && cd nav && npm init -y > /dev/null && npm i --silent playwright@1.63.0 && npx playwright install --with-deps --only-shell chromium > /dev/null
           export NODE_PATH="$PWD/node_modules" PROPIA=1 RED_URL="$API_URL" RED_CLAVE="${PUBLISHABLE_KEY:-$ANON_KEY}" RED_CODIGO=pruebared1; node "$GITHUB_WORKSPACE/aldrun/tests/juntos.js" duelo
+      - name: Amigos en el mismo mapa e invitaciones
+        run: |
+          cd "$RUNNER_TEMP/red"; . ./estado.env; psql "$DB_URL" -q -c "delete from privado.intentos"; export NODE_PATH="$PWD/nav/node_modules" PROPIA=1 RED_URL="$API_URL" RED_CLAVE="${PUBLISHABLE_KEY:-$ANON_KEY}" RED_CODIGO=pruebared1; cd nav
+          node "$GITHUB_WORKSPACE/aldrun/tests/amigos.js" mapa; node "$GITHUB_WORKSPACE/aldrun/tests/amigos.js" invita
       - name: Lo que dice el servidor
         if: failure()
         run: for c in $(docker ps --format '{{.Names}}' | grep -E 'edge|realtime|auth|rest|kong'); do echo "== $c"; docker logs --tail 40 "$c" 2>&1 | cut -c1-400; done
