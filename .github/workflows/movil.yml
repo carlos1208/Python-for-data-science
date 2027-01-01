@@ -17,11 +17,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
+        include: # el modo gráfico de siempre se cae en los Android nuevos: a partir del 34, lavapipe
           - { api: 29, gpu: swiftshader_indirect }
-          - { api: 34, gpu: swangle_indirect }
           - { api: 34, gpu: lavapipe }
-          - { api: 36, gpu: swangle_indirect }
           - { api: 36, gpu: lavapipe }
     steps:
       - uses: actions/checkout@v4
