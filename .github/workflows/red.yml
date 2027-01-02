@@ -28,7 +28,10 @@ jobs:
           cp "$GITHUB_WORKSPACE/aldrun/servidor/entra/index.ts" supabase/functions/entra/index.ts
           printf '\n[functions.entra]\nverify_jwt = false\n' >> supabase/config.toml
           printf '\n[auth.external.google]\nenabled = true\nclient_id = "deprueba.apps.googleusercontent.com"\nsecret = "deprueba"\n\n[auth.external.gitlab]\nenabled = true\nclient_id = "deprueba"\nsecret = "deprueba"\nurl = "http://172.17.0.1:24399"\n' >> supabase/config.toml # «gitlab» es un proveedor de mentira que levanta tests/red.js: hace el papel de Google
-          sed -i -E '/^\[auth\]/,/^\[auth\.email\]/{s/^enable_signup = .*/enable_signup = false/;s/^enable_manual_linking = .*/enable_manual_linking = true/;s#^additional_redirect_urls = .*#additional_redirect_urls = ["http://127.0.0.1:24398/", "com.cronicasdealdrun.juego://entra"]#}' supabase/config.toml; grep -nE '^enable_signup|^enable_manual|^additional_' supabase/config.toml
+          node -e '
+            const fs = require("fs"), f = "supabase/config.toml", v = { enable_signup: "false", enable_manual_linking: "true", additional_redirect_urls: "[\"http://127.0.0.1:24398/\", \"com.cronicasdealdrun.juego://entra\"]" }; let l = fs.readFileSync(f, "utf8").split("\n"), i = l.findIndex(x => x.trim() === "[auth]"); if (i < 0) { l.push("", "[auth]"); i = l.length - 1; }
+            let j = l.findIndex((x, k) => k > i && /^\s*\[/.test(x)); if (j < 0) j = l.length; l = [...l.slice(0, i + 1), ...Object.entries(v).map(([k, x]) => k + " = " + x), ...l.slice(i + 1, j).filter(x => !Object.keys(v).some(k => x.trim().startsWith(k + " "))), ...l.slice(j)]; fs.writeFileSync(f, l.join("\n"));'
+          grep -vE '^ *(#|$)' supabase/config.toml | grep -A8 '^\[auth'
           sed -i -E 's/= 543(2[0-9])$/= 243\1/' supabase/config.toml; grep -n 'port = ' supabase/config.toml | head -12 # los puertos de fábrica caen donde el sistema reparte los suyos, y a veces están cogidos
           arranca() { supabase start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,storage-api,supavisor > arranque.txt 2>&1; }
           arranca || { tail -5 arranque.txt | cut -c1-600; supabase stop --no-backup > /dev/null 2>&1 || true; sleep 5; arranca || { tail -50 arranque.txt | cut -c1-600; exit 1; }; }
