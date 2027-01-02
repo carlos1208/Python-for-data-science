@@ -1,7 +1,8 @@
 // Poderes a medida, sin pantalla: qué doce lleva cada héroe a la pelea y en qué orden, cuánto ha subido cada uno y qué hace en automático.
 // Cada poder tiene un código de una letra: 0 a d, los de la clase; e a n, los de la senda; o, el remate básico; p, el golpe de arma. Lo elegido se guarda por senda en h.hz = { [senda]: { b, n, r } }
-//   b: los códigos de la barra, en orden. Vacío, la recomendada, que cambia sola al aprender poderes
-//   n: niveles, en parejas de código y nivel; «-», ninguno subido. Vacío, los recomendados, que se reparten solos
+// Los héroes de quien juega llevan siempre n: nada se reparte solo. Sin n ni b van los de la casa, los prestados y los modelos con que se compara, y entonces se usa lo recomendado
+//   b: los códigos de la barra, en orden. Vacío y con n, los doce primeros que aprendió
+//   n: niveles, en parejas de código y nivel; «-», ninguno subido
 //   r: la secuencia del automático: una cifra con el modo y parejas de código y condición. Vacío, el automático de base
 const BARRA = 12, PASOS_RUTINA = 14, PUNTO_CADA = 4, SUBE_HZ = .07;
 const ES_HZ = { b: /^[0-9a-p]{1,12}$/, n: /^(-|([0-9a-p][2-5]){1,26})$/, r: /^[0-7]([0-9a-p][a-j]){1,14}$/ }, ES_HZ_CARTA = /^[0-9a-p]{0,12}\.(-|([0-9a-p][2-5]){0,26})\.([0-3]([0-9a-p][a-j]){1,14})?$/;
@@ -80,7 +81,11 @@ const gastaHz = s => !!(s.gasta || s.todo);
 function recomiendaBarra(h, l) { // y siempre alguno que gaste el recurso, si lo tiene: una barra llena que no sirve para nada es media clase perdida
   if (l.length <= BARRA) return l; const r = rindeDe(h), v = s => r(s) - (s.ese ? BONO_ESE : 0), o = [...l].sort((a, b) => v(a) - v(b)), q = o.slice(0, BARRA), g = !q.some(gastaHz) && o.find(gastaHz); if (g) q[BARRA - 1] = g; return l.filter(s => q.includes(s));
 }
-function barraDe(h, l = heroSpells(h)) { const b = hzDe(h).b, q = b ? [...b].map(c => l.find(s => s.cod === c)).filter(Boolean) : []; return q.length ? q : recomiendaBarra(h, l); }
+function barraDe(h, l = heroSpells(h)) { const b = hzDe(h).b, q = b ? [...b].map(c => l.find(s => s.cod === c)).filter(Boolean) : []; return q.length ? q : hzDe(h).n ? primerosHz(l) : recomiendaBarra(h, l); }
+const primerosHz = l => l.length <= BARRA ? l : l.filter(s => [...l].sort((a, b) => a.lv - b.lv).slice(0, BARRA).includes(s));
+function aManoHz(h) { // las partidas de cuando se repartía solo: se queda escrito lo que llevaba, y desde ahí decide quien juega
+  const e0 = h.esp; for (const i of [0, 1, 2]) { if (i !== (e0 | 0) && !(h.hz && h.hz[i])) continue; h.esp = i; const l = heroSpells(h), q = hzDe(h), b = q.b || l.length > BARRA && recomiendaBarra(h, l).map(s => s.cod).join(''), n = q.n || escribeNiveles(nivelesDe(h, l)); if (b) ponHz(h, 'b', b); ponHz(h, 'n', n); } h.esp = e0; return h;
+}
 function recomiendaNiveles(h, q, de = {}) { // reparte los puntos entre los poderes de la barra: más a los que más rinden, sin olvidar a los demás
   const v = rindeDe(h), l = [...q].sort((a, b) => v(a) - v(b)), n = { ...de }; let p = puntosPoder(h.lvl) - gastadoHz(h, n);
   for (;;) { let m = null, mejor = 0; l.forEach((s, i) => { const u = subeA(h, s.cod)[(n[s.cod] || 1) - 1]; if (!u || u.c > p) return; const r = (1 - i * .08) / u.c * (u.x ? 1.6 : 1); if (r > mejor) { mejor = r; m = s; } }); if (!m) return n; const k = n[m.cod] || 1; p -= subeA(h, m.cod)[k - 1].c; n[m.cod] = k + 1; }

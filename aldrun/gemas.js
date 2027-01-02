@@ -1,7 +1,7 @@
 // Gemas: se tallan y se suben de nivel con los oficios, y se engarzan en el equipo que se lleva puesto. No toca la pantalla: se prueba en Node (tests/gemas.js).
 // Una gema suelta va en G.res como un material más: 3_R es un rubí de nivel 4 (la cifra es su nivel menos uno; la letra, siempre mayúscula, su clase). Engarzada va en la pieza, de dos en dos letras: it.g = '3R5P'
 // Solo hay gemas en lo que se lleva puesto: al cambiar una pieza pasan a la nueva, y lo que no quepa vuelve a la bolsa. Así, vendiendo, forjando o cambiando objetos no se puede perder ninguna
-const GEMAS = { // st: lo que sube; da: cuánto, a nivel l; don: lo que despierta su fulgor, con fuerza k (1, 2 o 4); va: cuánto aprovecha ese don a quien pega, a quien aguanta y a quien cura, para «Engarzar lo mejor»
+const GEMAS = { // st: lo que sube; da: cuánto, a nivel l; don: lo que despierta su fulgor, con fuerza k (1, 2 o 4); va: cuánto aprovecha ese don a quien pega, a quien aguanta y a quien cura, para ordenar las de la bolsa
   R: { n: 'Rubí', ico: 'cut-diamond', c: '#ff4d5e', st: ['int'], da: l => 2 + l, va: [1.3, .6, .9], don: ['Brasa creciente', k => `Cada paso del ritmo le da un ${k} % más.`, k => ({ stats(s) { s.comp += k; } })] },
   Z: { n: 'Zafiro', ico: 'saphir', c: '#4aa8ff', st: ['sue'], da: l => 2 + l, va: [.6, 1.4, .9], don: ['Pulso de marea', k => `Al empezar su turno recupera un ${(k / 2).toLocaleString('es')} % de su vida.`, k => ({ turno(f, u) { if (u.hp < u.mhp) f.heal(u, u.mhp * .005 * k, null, { sec: 1 }); } })] },
   E: { n: 'Esmeralda', ico: 'emerald', c: '#4fdc8a', st: ['agi'], da: l => 2 + l, va: [.8, 1.1, .8], don: ['Pie ligero', k => `Esquiva un ${k} % de los golpes.`, k => ({ esquiva: () => k })] },

@@ -61,11 +61,13 @@ const CONSEJOS = {
   camina: 'Toca el suelo para caminar. Los vecinos con letrero te atienden, y las flechas doradas llevan a otros mapas. Prueba a salir por el oeste: es la zona más tranquila.', grupos: 'Cada círculo rojo es un grupo de monstruos con su nivel total. Tócalo para ver quiénes son antes de atacar.', cosecha: 'Quien tiene un oficio de campo ve lo suyo por el mapa: vetas, árboles, plantas o ruinas. Tócalo e irá a recogerlo con su herramienta. En Oficios verás para qué sirve.',
   lejos: 'Estas son las tierras lejanas: cada mapa guarda algo distinto. Toca el mapa de arriba para ver la región entera y volver de un salto a donde ya hayas estado.',
   libro: 'En Hechizos eliges los doce poderes que llevas a la pelea y su orden, subes de nivel los que más uses y decides qué hace cada héroe en automático.',
+  reparte: 'Tienes puntos por repartir. En Personaje decides en qué gastarlos: lo marcado es lo que da fuerza a sus poderes, y la vitalidad, lo que aguanta. Cambiarlos es gratis.',
   coloca: 'Toca una casilla azul para recolocar a tu héroe. Los tanques, delante; quien dispara o cura, detrás.', hechizo: 'Elige un hechizo de la barra y toca a quién se lo lanzas. Sin hechizo elegido, toca una casilla verde para moverte.', propio: 'Este hechizo se lanza sobre ti: toca a tu personaje.', retrato: 'También puedes lanzar el hechizo pulsando el retrato de alguien. Viene muy bien para curar.',
 };
 const alertaJefe = () => { const j = F.jefe, M = modo === 'lucha' && !F.over && j && !j.dead && mecDe(j); return M && M.a && protege('el aviso del jefe', () => escapa(M.a(F, j, mio(F.cur) ? F.cur : null) || '')) || ''; }; // lo que hay que hacer ahora mismo contra el jefe
 function consejoJefe(u) { const r = mazDe(u.mob), M = mecDe(u); if (G.visto['j' + r]) return 0; G.visto['j' + r] = 1; ponConsejo(RETRATO.cara(u), `<b>${M.n}${M.n.endsWith('!') ? '' : '.'}</b> ${M.d} <i class="si">${M.c}</i>`, 'jefe', 60000); return 1; } // la primera vez que se ve a cada uno; después sigue en su ficha
 let consejoT = 0; const quitaConsejo = () => { clearTimeout(consejoT); const l = document.querySelectorAll('.consejo'); for (const q of l) q.remove(); if (l.length) mideBarra(); };
+const tocaReparto = () => !G.visto.c_reparte && !!G.visto.c_camina && grupo().some(h => h.pts > 4);
 function aConsejo(k) { // sale una sola vez, encima de la barra: la cámara encuadra por encima de él, los toques lo atraviesan y se va en cuanto se juega
   if (G.visto['c_' + k]) return; G.visto['c_' + k] = 1; ponConsejo(RETRATO.cara({ k: 'misiones' }), CONSEJOS[k]);
 }

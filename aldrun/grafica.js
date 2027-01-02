@@ -20,7 +20,7 @@ function icoPorNombre(hs, n) { // en las sesiones guardadas solo está el nombre
   for (const h of hs) { const s = heroSpells(h).find(s => s.n === n); if (s) return icoDeHechizo(h, s); } const u = Object.keys(SUELTOS).find(k => SUELTOS[k] === n); if (u) return icoUi(SUELTO_ICO[u]); const e = Object.keys(EST).find(k => EST[k].n === n), r = Object.keys(REAC).find(k => REAC[k].n === n); return e ? icoEstado(e) : r ? reacIco(r) : icoUi('pow');
 }
 const icoClave = (h, k) => k[0] === 'e' || k[0] === 'b' ? icoEst(h, k) : icoPow(h, k), nombreClave = (h, k) => k[0] === 'b' ? nombreEst(k) : nombrePow(h, k), fichaE = (ic, n, v = '') => `<span class="ie-ficha">${ic}<b>${n}</b>${v}</span>`, fichasE = (h, ks) => ks && ks.length ? `<div class="ie-fichas">${ks.map(k => fichaE(icoClave(h, k), escapa(nombreClave(h, k)))).join('')}</div>` : '';
-const icoVariante = (k, h) => { const V = VARIANTE[k]; if (V.senda !== undefined) { const e = CLS[h.cls].esp[V.senda]; return icoHtml(h.cls, e.ico, e.el); } return icoUi({ rec: 'misiones', pun: 'fue', tal: 'tal', pod: 'spells', bol: 'inv' }[k] || 'pow'); };
+const icoVariante = (k, h) => { const V = VARIANTE[k]; if (V.senda !== undefined) { const e = CLS[h.cls].esp[V.senda]; return icoHtml(h.cls, e.ico, e.el); } return icoUi({ pun: 'fue', tal: 'tal', pod: 'spells', bol: 'inv' }[k] || 'pow'); };
 
 // ---- Columnas: una por ronda, a trozos de colores con su icono dentro. Al tocar una se lee debajo ----
 const COLS = {}, MUCHAS = 14;

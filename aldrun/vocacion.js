@@ -7,7 +7,7 @@ function voca(h) { // la tarjeta de un héroe con sus dos huecos
   return `<div class="voca ${n ? 'falta' : ''}">${caraCon(h)}<div class="dosof">${l.map(k => `<span class="casa-o" data-tip="ofi:${k}">${icoOfi(k)}<span><b>${OFICIOS[k].n} <u>${nivelOfi(k)}</u></b><small>${donOfi(h, k)}</small></span></span>`).join('')}${Array.from({ length: n }, () => `<button class="casa-o libre" data-a="ofel:${i}"><i>+</i><span><b>Oficio libre</b><small>Elige uno</small></span></button>`).join('')}</div>${sinergiaHtml(sinergiaDe(h))}${boton(l.length ? 'Cambiar' : 'Elegir', `data-a="ofel:${i}"`, l.length ? '' : 'oro')}</div>`;
 }
 function consejoOficios(l) { // a quién le falta alguno, y qué le vendría bien
-  const c = aconseja(l); return c.length ? `<div class="aconseja"><p><b>Cada héroe puede tener dos oficios.</b> Elige los que quieras o quédate con los que mejor le van a su clase:</p><ul>${c.map(([h, q]) => `<li>${RETRATO.cara(h)}<span><b>${escapa(h.name)}</b>: ${q.map(k => OFICIOS[k].n.toLowerCase()).join(' y ')}</span></li>`).join('')}</ul>${boton(c.length > 1 ? 'Ponérselos a todos' : 'Ponérselos', 'data-a="ofcons"', 'oro')}</div>` : '';
+  const c = aconseja(l); return c.length ? `<div class="aconseja"><p><b>Cada héroe puede tener dos oficios.</b> Los eliges tú. Estos son los que su clase aprende antes:</p><ul>${c.map(([h, q]) => `<li>${RETRATO.cara(h)}<span><b>${escapa(h.name)}</b>: ${q.map(k => OFICIOS[k].n.toLowerCase()).join(' y ')}</span></li>`).join('')}</ul></div>` : '';
 }
 function vistaOficios(st) {
   if (st.el !== undefined && G.heroes[st.el]) return vistaElige(st, G.heroes[st.el]);
@@ -34,7 +34,6 @@ const topaOfi = () => { const b = $('pbody'); if (b) b.scrollTop = 0; };
 AC.ofel = i => { PN.v = 0; PN.el = +i; delete PN.l; suena('clic'); pintaPanel(); topaOfi(); }; AC.ofvuelve = () => { PN.v = 0; delete PN.el; delete PN.l; suena('clic'); pintaPanel(); topaOfi(); };
 AC.oftoca = k => { const l = PN.l; PN.l = l.includes(k) ? l.filter(q => q !== k) : [...l, k].slice(-TOCA_OF); suena('clic'); pintaPanel(); }; AC.ofpar = q => { PN.l = q.split('-'); suena('clic'); pintaPanel(); };
 AC.ofaprende = () => { const h = G.heroes[PN.el], l = PN.l; if (!h || !eligeOficios(h, l)) return void suena('no'); const s = sinergiaDe(h); aviso(`${icoOfi(l[0])}<span><small>${escapa(h.name)}</small>${l.map(k => OFICIOS[k].n).join(' y ')}${s ? `: ${s.n}` : ''}</span>`, 'logro'); delete PN.el; delete PN.l; hecho('nivel'); topaOfi(); };
-AC.ofcons = () => { const l = aconseja(quienesSon().filter(faltanOficios)); if (!l.length) return; for (const [h, q] of l) eligeOficios(h, q); aviso(l.length > 1 ? 'Cada uno ya tiene sus oficios' : `${escapa(l[0][0].name)} ya tiene sus oficios`, 'logro'); hecho('nivel'); topaOfi(); };
 const tocaVocacion = () => grupo().some(h => faltanOficios(h) === TOCA_OF);
 pendiente.oficios = () => pedidosListos() > 0 || tocaVocacion();
 Object.assign(CONSEJOS, { vocacion: 'Cada héroe puede aprender dos oficios. Elígelos en Oficios: los que van con su clase los aprende antes, y dos que casen se ayudan. Hasta entonces no veréis vetas, árboles ni plantas que recoger.' });

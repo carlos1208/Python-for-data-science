@@ -5,7 +5,7 @@ let G = null; // la partida en curso
 
 const partidaNueva = () => ({
   v: 2, ts: 0, heroes: [], party: [], inv: [], asp: TIERS.map(() => 0), res: {}, ch: 0, gold: 80, r: 0, mx: 1, my: 1, x: 8, y: 10,
-  kills: {}, claimed: {}, wins: 0, visto: {}, maz: {}, opt: { snd: 1, mus: 1, spd: 1, gfx: 0, log: 1 },
+  kills: {}, claimed: {}, wins: 0, visto: { mano: 1 }, maz: {}, opt: { snd: 1, mus: 1, spd: 1, gfx: 0, log: 1 },
 });
 
 // ---- Validación: todo lo que venga de fuera (otra versión, la nube, un código pegado) pasa por aquí ----
@@ -48,7 +48,7 @@ function validaPartida(o) {
   g.asp = TIERS.map((_, i) => cuenta(o.asp && o.asp[i]) & 255); if (o.ar) { const a = validaArena(o.ar); if (a) g.ar = a; } if (o.hist) { const h = validaHist(o.hist); if (h) g.hist = h; } if (o.lg) { const l = validaLg(o.lg); if (l) g.lg = l; } { const m = validaMas(o.mas, g.heroes); if (m) g.mas = m; else for (const h of g.heroes) delete h.mas; } if (o.ofi) { const a = validaOfi(o.ofi); if (a) g.ofi = a; } if (o.merc) { const m = validaMerc(o.merc); if (m) g.merc = m; } { const j = validaJef(o.jef); if (j) g.jef = j; } { const e = validaEse(o.es); if (e) g.es = e; } { const q = validaTrono(o.tr); if (q) g.tr = q; } { const q = validaInf(o.inf); if (q) g.inf = q; } { const q = validaTi(o.ti); if (q) g.ti = q; } { const q = validaCm(o.cm); if (q) g.cm = q; } { const q = validaLi(o.li); if (q) g.li = q; } { const q = validaEnt(o.ent, g.heroes.length); if (q) g.ent = q; } { const c = validaCum(o.cum); if (c) g.cum = c; for (const h of g.heroes) for (const k in ES_LETRA_HONOR) if (h.ves[k] && !(c && c.h.includes((k === 'halo' ? 'h' : 'p') + h.ves[k]))) delete h.ves[k]; }
   g.ch = cuenta(o.ch); g.gold = cuenta(o.gold); g.ts = aNum(o.ts); g.wins = cuenta(o.wins); g.r = entre(aNum(o.r) | 0, 0, 9); g.mx = entre(aNum(o.mx, 1) | 0, MUNDO.a, MUNDO.b); g.my = entre(aNum(o.my, 1) | 0, MUNDO.a, MUNDO.b); g.x = aNum(o.x, 8) | 0; g.y = aNum(o.y, 10) | 0;
   g.opt = { snd: op.snd === 0 ? 0 : 1, mus: op.mus === 0 ? 0 : 1, spd: entre(aNum(op.spd, 1) | 0, 1, 3), gfx: entre(aNum(op.gfx) | 0, 0, 3), log: op.log === 0 ? 0 : 1, ...(op.lejos ? { lejos: 1 } : {}), ...(op.solo ? { solo: 1 } : {}), ...(entre(aNum(op.cam) | 0, 0, 2) ? { cam: entre(aNum(op.cam) | 0, 0, 2) } : {}) };
-  ponArmas(g); ponNiveles(g); if (!g.visto.b12) { g.visto.b12 = 1; g.heroes.forEach(ensanchaBarra); } { const b = validaBaul(o.baul); if (b) g.baul = b; const l = (Array.isArray(o.otros) ? o.otros : []).slice(0, MAX_HEROES - 1).map(v => validaVida(v, o)).filter(Boolean); if (l.length) g.otros = l; } return g;
+  const marcas = { ...o.visto }; ponArmas(g); ponNiveles(g); if (!g.visto.b12) { g.visto.b12 = 1; g.heroes.forEach(ensanchaBarra); } if (!marcas.mano) g.heroes.forEach(aManoHz); { const b = validaBaul(o.baul); if (b) g.baul = b; const l = (Array.isArray(o.otros) ? o.otros : []).slice(0, MAX_HEROES - 1).map(v => validaVida(v, { ...o, visto: marcas })).filter(Boolean); if (l.length) g.otros = l; } return g;
 }
 // La app de Android guarda además una copia fuera del navegador: se abre la más reciente de las dos
 const leeLocal = () => { let m = null; for (const f of [() => localStorage.getItem(CLAVE), () => window.Aldrun && Aldrun.lee()]) try { const g = validaPartida(JSON.parse(f())); if (g && (!m || g.ts > m.ts)) m = g; } catch { } return m; };
@@ -84,7 +84,10 @@ function mejorEquipo(h) { const antes = { ...h.eq }; for (let v = 0; v < 6; v++)
 const hayMejor = h => planEquipo(h).gana > .01, sobrantes = q => G.inv.filter(i => i.q <= q && !especial(i) && !ensenaAlgo(i) && !sirveA(i).length); // sobrantes: lo que se puede vender de golpe sin perder nada que le mejore el equipo a alguien del grupo ni una esencia que aún no se sepa
 const reiniciaPuntos = h => { for (const k in h.base) h.base[k] = 0; h.pts = (h.lvl - 1) * 5; };
 const eligeSenda = (h, i, talentos) => { h.esp = i; h.ele = 1; if (talentos) h.tal = CLS[h.cls].esp[i].tal.slice(); };
-// De un toque: puntos, talentos y equipo según la senda elegida
+function sigueSenda(h, i) { // quien juega elige senda: se quedan los puntos, los talentos y lo que subió en los poderes de su clase; los de la senda nueva empiezan de cero
+  const n = Object.entries(leeNiveles(hzDe(h).n)).filter(([c]) => !/[e-n]/.test(c)); h.esp = i; h.ele = 1; if (!hzDe(h).n) ponHz(h, 'n', escribeNiveles(Object.fromEntries(n)));
+}
+// Lo que más rinde con lo que hay. No tiene botón: es la vara con la que se mide el juego en las pruebas
 function armadoRecomendado(h) { reiniciaPuntos(h); autoStats(h); const e = sendaDe(h); if (e) h.tal = e.tal.slice(); const n = mejorEquipo(h); engarzaLoMejor(h); reparteParagon(h); return n; }
 const talentosPorElegir = h => talentosDe(h).filter(t => t.abierto && t.sel < 0).length;
 // Aguante, daño y curas de un héroe con lo que lleva puesto; 1 = lo normal a su nivel

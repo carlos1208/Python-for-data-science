@@ -269,7 +269,7 @@ Se abren en **Oficios**, en la pestaña **Gemas**, o con el botón **Gemas** de 
 - **De dónde salen**: los jefes sueltan siempre una y los demás combates, una de cada diez veces. También se tallan con la joyería, eligiendo la clase: hacen falta una piedra en bruto, que aparece al recoger por el mapa, y mineral.
 - **Subirlas**: cada nivel pide mineral de la minería y, desde el 5, vestigios de la arqueología, siempre de la región de ese nivel, y joyería suficiente. Se puede hacer con la gema puesta. A veces sube dos niveles de golpe. Tres iguales se funden en una del nivel siguiente sin gastar nada más.
 - **Fulgor**: la suma de los niveles de las gemas de una misma clase que lleva un héroe. Con 12, 24 y 48 despierta su don, y cada paso es el doble de fuerte que el anterior: tanto da ir a por uno entero que repartir entre varios.
-- **Engarzar lo mejor** elige según lo que hace cada héroe y cuenta también los dones. «Armado recomendado» lo hace de paso.
+- **Se eligen a mano**: al tocar un engarce salen las gemas que caben, con lo que cambia cada una.
 
 En la arena y en los duelos igualados todos llevan el mismo equipo, sin gemas. En las mazmorras en compañía cuentan las de cada cual.
 
@@ -285,7 +285,7 @@ Legendarias que potencian los poderes de una sola clase. La Vara de Yesquero, po
 - **Esencias**: extraer una pieza la destruye y enseña su esencia para siempre. Las aprendidas se imprimen, por coronas, en cualquier legendaria, única o ancestral del mismo sitio, así que se puede tener a la vez el poder de una pieza única y el de una de clase. La esencia que hubiera antes no se pierde: queda aprendida.
 - **Van con el héroe**: al ponerse una pieza mejor, la esencia pasa sola a la nueva.
 - **Se ven**: las casillas llevan un rombo del color de la clase; la barra y el libro marcan con un rombo dorado los poderes potenciados, y al lanzarlos aparece un sello de oro en el suelo. En el libro, cada poder dice también qué pieza lo potenciaría.
-- «Equipar lo mejor» y las flechas de mejora las tienen en cuenta, y la barra recomendada hace sitio a los poderes potenciados. Vender de golpe nunca se lleva una que enseñe algo nuevo.
+- Las flechas de mejora las tienen en cuenta. Vender de golpe nunca se lleva una que enseñe algo nuevo.
 
 En la arena y en los duelos igualados todos llevan el mismo equipo, sin esencias.
 
@@ -308,7 +308,7 @@ Niveles de leyenda a partir del 100, en **Personaje**, en **Paragón**.
 
 - **Puntos**: el nivel 100 da el primero y luego llega uno cada dos niveles. Al 200 la experiencia sigue contando y da más, hasta 200 en total.
 - **Cuatro árboles** de 50 puntos: Superviviente (aguantar), Vencedor (pegar), Buscatesoros (oro, experiencia, chatarra y mejor botín) y Maestro (curas, ritmo, reacciones). Cada uno tiene cuatro ramas de 10 puntos y dos maestrías que cambian cómo se juega.
-- **Solo uno está despierto a la vez**. Cambiar de árbol y quitar los puntos es gratis. «Repartir solo» y «Armado recomendado» los ponen sin pensar.
+- **Solo uno está despierto a la vez**. Cambiar de árbol y quitar los puntos es gratis.
 
 `paragon.js` son las reglas, y `leyenda.js`, las ventanas de rangos y Paragón. En la arena y en los duelos igualados no cuentan ni unos ni otros.
 
@@ -320,7 +320,7 @@ En la tienda, la vitrina, la forja, los talleres, el mercado entre jugadores y e
 
 En la ventana **Hechizos**, cada héroe tiene lo suyo, y todo se cambia gratis y cuando se quiera:
 
-- **La barra**: doce poderes de todos los que sabe, hasta 25: sobra sitio para llevar lo de siempre y lo que solo sirve contra algunos. Se cambian de sitio con las flechas o arrastrando, y un poder de la lista entra tocando el hueco donde va. Si nadie la toca, lleva la recomendada para su senda y su nivel, y se renueva sola al aprender.
+- **La barra**: doce poderes de todos los que sabe, hasta 25: sobra sitio para llevar lo de siempre y lo que solo sirve contra algunos. Se cambian de sitio con las flechas o arrastrando, y un poder de la lista entra tocando el hueco donde va. Si nadie la toca, lleva los doce primeros que aprendió. Los rivales de la casa y los modelos con que se compara llevan la que mejor le va a su senda.
 - **Niveles**: un punto cada cuatro niveles del héroe, 50 en total. Cada poder sube hasta cuatro niveles más de los que trae: gana un 7 % de fuerza en cada uno y, algunos, alcance, un turno menos de recarga o 1 PA menos de coste. Los niveles altos cuestan más puntos, así que no llega para todo.
 - **Automático**: el de base piensa por su cuenta con los doce de la barra. Con **Mi secuencia** se le escribe una lista de hasta catorce pasos, cada uno con su condición («Si alguien está mal», «Alcanza a dos o más», «Tiene el recurso lleno»…), si cada turno empieza por el primero o sigue por donde iba, y qué hace al acabarla. El movimiento sigue siendo cosa suya. Vale también en compañía y para el héroe que defiende en la arena.
 
@@ -424,9 +424,9 @@ Un muñeco en cada campamento. También se llega desde el mapa del mundo y desde
 - **Pruebas**: daño a uno, daño a varios, aguante, curación y combate completo. Se elige el elemento del muñeco, cuántas rondas dura y cuánto pega. En aguante y curación el muñeco ataca según el nivel del héroe y va subiendo hasta que cae alguien.
 - **Cambiar sin salir**: senda, puntos, talentos, poderes y sus niveles, barra, automático, equipo y mascota se cambian con sus ventanas de siempre. Cada cambio pone el marcador a cero. Dentro no se gasta ni se vende nada: lo que toca la bolsa o el dinero está cerrado.
 - **La partida de verdad no se entera** hasta salir. Entonces se pregunta si quedarse con los cambios o volver a lo de antes. Si algo falla a mitad, se vuelve con lo de antes.
-- **Medir**: repite la prueba en automático, entre 8 y 30 veces, hasta que el margen sea pequeño, y la compara con lo corriente a ese nivel (equipo común y reparto recomendado) y con la mejor versión del mismo héroe. Lo que se juega a mano sale aparte, porque es una sola muestra.
+- **Medir**: repite la prueba en automático, entre 8 y 30 veces, hasta que el margen sea pequeño, y la compara con lo corriente a ese nivel (equipo común y el reparto de referencia) y con lo que puede dar ese mismo equipo bien repartido. Lo que se juega a mano sale aparte, porque es una sola muestra.
 - **Informe**, hecho para entenderse sin saber de números. En **Resumen**, una nota de cinco estrellas con una frase, una barra frente a un héroe normal, los poderes que más hacen y los consejos, cada uno con el icono del poder del que habla y un botón para arreglarlo. En **Poderes**, cuánto daño o cuánta cura hace cada poder, lo mismo ronda a ronda en columnas (al tocar una se lee) y los **estados que pone en cada ronda**, diciendo de dónde sale cada uno: poder, talento, pasiva, pieza, invocación, reacción o mascota. Lo demás (evolución, tiempo activo y tablas) queda plegado al final.
-- **Mejorar**: prueba por su cuenta las otras sendas, lo recomendado y lo mejor de la bolsa, y dice cuánto sube o baja cada cosa. Si la diferencia cabe dentro del azar, lo dice.
+- **Mejorar**: prueba por su cuenta otros puntos, otros talentos, otros poderes, las otras sendas y lo que hay en la bolsa, y dice dónde hay margen y cuánto. No cambia nada: lleva a la ventana donde se hace a mano. Si la diferencia cabe dentro del azar, lo dice.
 - **Guardadas**: se quedan las doce últimas mediciones, cada una con su configuración, más las que se fijen. Se ponen nombre, se comparan de dos en dos y se puede volver a cualquiera.
 
 ## Cinemáticas
@@ -513,7 +513,7 @@ La introducción se ve al empezar la primera aventura y se puede repetir desde l
 - `node tests/ensayo.js [combates] [semilla]`: que pensar no cambie nada. La IA ensaya turnos en una copia del combate; si algo se filtrara al de verdad, dos pantallas de la misma mesa dejarían de ver lo mismo.
 - `node tests/barra.js [carpeta de capturas] [lucha|libro] [móvil|ordenador]`: los doce poderes en combate, que quepan y que cada tecla elija el suyo; y el libro tocándolo de verdad: ordenar, arrastrar, cambiar, subir niveles y escribir una secuencia. Necesita Playwright.
 - `node tests/poderes.js [reglas|secuencia|todo]`: barra, puntos, niveles, guardado y cartas; y que cada paso y cada condición de una secuencia se cumplan en combate.
-- `node tests/barras.js`: mide qué poderes echa más de menos el automático en cada senda y nivel. De ahí sale la barra recomendada.
+- `node tests/barras.js`: mide qué poderes echa más de menos el automático en cada senda y nivel. De ahí sale la barra de los rivales y de los modelos.
 - `node tests/tesoros.js`: las 40 piezas ancestrales y los diez legados: cuándo salen, el temple, el guardado, y que cada poder cambie algo en combate.
 - `node tests/sim.js`: combates simulados por toda la progresión.
 - `node tests/campana.js [clase:senda,…] [héroes] [semilla] [detalle|resumen] [sin|solos|oficios]`: la campaña entera del nivel 1 al 200, solo con el equipo y el oro que da el juego. Dice cuántos combates y jefes se pierden en cada tramo y cuándo se cierra cada capítulo. Para comparar, `sin` se salta la historia, los logros y las mascotas, y `solos`, únicamente las mascotas; `oficios` añade recoger, fabricar, cocinar y vender todo lo posible.
