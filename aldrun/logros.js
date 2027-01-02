@@ -4,7 +4,7 @@
 const lgNuevo = () => ({ c: {}, v: {}, g: {}, k: 0, t: '' }), lg = () => G.lg || (G.lg = lgNuevo()), cta = k => (G.lg && G.lg.c[k]) || 0;
 const suma = (k, n = 1) => { const c = lg().c; c[k] = (c[k] || 0) + n; }, tope = (k, v) => { const c = lg().c; if (v > (c[k] || 0)) c[k] = Math.round(v); }, marcaBit = (k, i) => { const c = lg().c; c[k] = (c[k] || 0) | 1 << i; };
 const RAMAS_LOGRO = [['historia', 'Historia', 'quests'], ['combate', 'Combate', 'duelo'], ['jefes', 'Jefes', 'mazmorra'], ['mundo', 'Mundo', 'map'], ['equipo', 'Equipo', 'inv'], ['grupo', 'Grupo', 'team'], ['mascotas', 'Mascotas', 'mas'], ['oficios', 'Oficios', 'oficios'], ['otros', 'Otros', 'sala']];
-const PUNTOS = [5, 10, 20, 40], sumaDe = (o, f = v => v) => Object.values(o).reduce((a, v) => a + f(v), 0), especies = () => Object.keys(G.kills).filter(k => !k.endsWith('b') && G.kills[k]).length, jefesA = d => Object.values(G.maz).filter(v => v > d).length;
+const PUNTOS = [5, 10, 20, 40], sumaDe = (o, f = v => v) => Object.values(o).reduce((a, v) => a + f(v), 0), especies = () => Object.keys(G.kills).filter(k => !esMobJefe(k) && G.kills[k]).length, jefesA = (d, cima = 0) => Object.keys(G.maz).filter(k => (k[0] === 'c') === !!cima && G.maz[k] > d).length + (cima && G.maz[9] > d ? 1 : 0);
 // id: [rama, nombre, qué hay que hacer ({g} es la cifra), grados, por dónde va, título al completarlo, puntos]
 const LOGROS = Object.entries({
   h_cap: ['historia', 'Capítulo a capítulo', 'Cierra {g} {capítulo|capítulos} de la historia', [1, 3, 6, 10], () => capitulosHechos(), 'Voz de la Crónica'],
@@ -33,9 +33,20 @@ const LOGROS = Object.entries({
   j_7: ['jefes', 'Malas hierbas', 'Vence al Rex Micelio arrancando 4 brotes o más', [1], () => cta('j7')],
   j_8: ['jefes', 'Ignífugo', 'Vence a Vharok el Viejo sin que su llamarada alcance a nadie', [1], () => cta('j8')],
   j_9: ['jefes', 'Ni una voz menos', 'Vence al Silencio sin que caiga nadie', [1], () => cta('j9')],
-  j_her: ['jefes', 'Hazaña', 'Supera {g} {mazmorra|mazmorras} en heroico', [1, 5, 10], () => jefesA(1)],
-  j_mit: ['jefes', 'Mito', 'Supera {g} {mazmorra|mazmorras} en mítico', [1, 5, 10], () => jefesA(2), 'Mito viviente'],
-  j_sol: ['jefes', 'Cara a cara', 'Vence a {g} {jefe|jefes distintos} sin la ayuda de nadie', [1, 5, 10], () => p1s(cta('sol')), 'Sin compañía'],
+  j_10: ['jefes', 'Ni despeinado', 'Vence al Trasgo Molinero sin que sus aspas toquen a nadie', [1], () => cta('j10')],
+  j_11: ['jefes', 'Madera para todos', 'Vence al Ogro Carbonero haciendo que sus árboles aplasten a 3 de sus monstruos', [1], () => cta('j11')],
+  j_12: ['jefes', 'Pies secos', 'Vence al Almirante Croac sin que la marea moje a nadie', [1], () => cta('j12')],
+  j_13: ['jefes', 'Obras paradas', 'Vence al Taladro Mayor después de atascarlo 2 veces', [1], () => cta('j13')],
+  j_14: ['jefes', 'Que descansen', 'Vence al Enterrador sin dejarle levantar a más de uno', [1], () => cta('j14')],
+  j_15: ['jefes', 'Aire, aire', 'Vence al Maestro Simún haciéndole fallar 2 saltos', [1], () => cta('j15')],
+  j_16: ['jefes', 'Cable suelto', 'Vence a la Coronel Plumarrosa partiéndole el cable 2 veces', [1], () => cta('j16')],
+  j_17: ['jefes', 'Con las manos pringosas', 'Vence a la Reina Zumbona sin dejar reventar ninguna celda', [1], () => cta('j17')],
+  j_18: ['jefes', 'Manos quietas', 'Vence al Ídolo de Obsidiana dándole 4 golpes como mucho mientras brilla', [1], () => cta('j18')],
+  j_19: ['jefes', 'A la orden', 'Vence al Rey Olvidado sin desobedecer ni una orden', [1], () => cta('j19')],
+  j_her: ['jefes', 'Hazaña', 'Supera {g} {mazmorra|mazmorras} en heroico', [1, 5, 10, 20], () => jefesA(1)],
+  j_mit: ['jefes', 'Mito', 'Supera {g} {mazmorra|mazmorras} en mítico', [1, 5, 10, 20], () => jefesA(2), 'Mito viviente'],
+  j_cim: ['jefes', 'Todas en la cima', 'Supera {g} {mazmorra|mazmorras} a nivel 200', [1, 5, 10, 20], () => jefesA(0, 1), 'En la cima'],
+  j_sol: ['jefes', 'Cara a cara', 'Vence a {g} {jefe|jefes distintos} sin la ayuda de nadie', [1, 5, 10, 20], () => p1s(cta('sol')), 'Sin compañía'],
   m_reg: ['mundo', 'Trotamundos', 'Llega al campamento de {g} regiones', [2, 5, 10], () => REGIONS.filter((_, r) => G.visto['r' + r]).length, 'Trotamundos'],
   m_map: ['mundo', 'Suelas gastadas', 'Pisa {g} mapas distintos', [9, 45, 90], () => REGIONS.reduce((a, _, r) => a + p1s(cta('x' + r)), 0), 'Suelas gastadas'],
   m_lej: ['mundo', 'Más allá del mapa', 'Pisa {g} mapas de las tierras lejanas', [8, 48, 160], () => lejosPisados(), 'Sin mapa'],
@@ -79,7 +90,7 @@ const LOGROS = Object.entries({
   o_coc: ['oficios', 'Buen provecho', 'Cocina {g} veces', [3, 40, 150], () => cta('coc'), 'Cucharón de Aldrún'],
   o_uni: ['oficios', 'Pieza de museo', 'Fabrica {g} {objeto único|objetos únicos distintos}', [1, 20, 80], () => cuantosUnicos(), 'Pieza de museo'],
   o_eli: ['oficios', 'Agítese antes de usar', 'Prepara {g} {elixir|elixires}', [1, 25, 100], () => cta('eli'), 'Agítese antes de usar'],
-  e_anc: ['equipo', 'Lo que guardan los jefes', 'Consigue {g} {pieza ancestral distinta|piezas ancestrales distintas}', [1, 12, 40], () => TESOROS.reduce((a, _, r) => a + cuantasJefe(r), 0), 'Lo que guardan los jefes'],
+  e_anc: ['equipo', 'Lo que guardan los jefes', 'Consigue {g} {pieza ancestral distinta|piezas ancestrales distintas}', [1, 12, 40, 80], () => TESOROS.reduce((a, _, m) => a + cuantasJefe(m) + cuantasJefe(m, 1), 0), 'Lo que guardan los jefes'],
   e_uni: ['equipo', 'No hay dos iguales', 'Lleva {g} {pieza única|piezas únicas a la vez}', [1, 4, 8], () => Math.max(...G.heroes.map(h => Object.values(h.eq).filter(i => i && i.q === UNICO).length)), 'No hay dos iguales'],
   o_ped: ['oficios', 'Para lo que haga falta', 'Entrega {g} {pedido|pedidos}', [1, 25, 100], () => cta('ped')],
   a_ven: ['otros', 'Tendero', 'Vende {g} {cosa|cosas} a otras personas', [1, 15, 60], () => cta('ven'), 'Con puesto propio'],
@@ -106,11 +117,11 @@ function validaLg(o) {
 function revisaLogros() { // mira si hay grados nuevos y los apunta. La primera vez de una partida que ya estaba empezada se apuntan de golpe: { antes: cuántos había ya }
   const nuevo = !G.lg, a = lg(), l = []; for (const q of LOGROS) { const t = a.v[q.id] || 0; if (t >= q.g.length) continue; const v = q.v(); let i = t; while (i < q.g.length && v >= q.g[i]) i++; if (i > t) { a.v[q.id] = i; l.push({ l: q, i: i - 1, n: i - t }); } } return nuevo ? { antes: l.reduce((s, q) => s + q.n, 0), l: [] } : { antes: 0, l };
 }
-const PERFECTO = [f => !f.hitos.come, f => !f.hitos.raices, f => (f.hitos.espalda || 0) >= 2 * (f.hitos.frente || 0), f => f.hitos.apaga > 0, f => f.round <= 8, f => f.hitos.rebote > 2, f => !f.hitos.hielo, f => f.hitos.arranca > 3, f => !f.hitos.abrasa, (f, hs) => hs.every(u => !u.dead)]; // lo que pide el logro de cada jefe
+const PERFECTO = [f => !f.hitos.come, f => !f.hitos.raices, f => (f.hitos.espalda || 0) >= 2 * (f.hitos.frente || 0), f => f.hitos.apaga > 0, f => f.round <= 8, f => f.hitos.rebote > 2, f => !f.hitos.hielo, f => f.hitos.arranca > 3, f => !f.hitos.abrasa, (f, hs) => hs.every(u => !u.dead), f => !f.hitos.aspas, f => f.hitos.tala > 2, f => !f.hitos.marea, f => f.hitos.atasco > 1, f => (f.hitos.levanta || 0) < 2, f => f.hitos.falla > 1, f => f.hitos.cable > 1, f => f.hitos.tapa > 0 && !f.hitos.celda, f => (f.hitos.vidrio || 0) < 5, f => !f.hitos.orden]; // lo que pide el logro de cada jefe
 function apuntaLucha(f, { gana, reto, junto, arena } = {}) { // lo que un combate suma a las cuentas; se llama una vez, al acabar
   if (arena) { if (gana) suma('are'); if (G.ar) tope('lig', ligaDe(G.ar.b)); return; } const h = f.hitos, hs = f.units.filter(u => u.hero && !u.k && !u.side); if (h.crit) suma('cri', h.crit); if (h.eficaz) suma('efi', h.eficaz); tope('gol', h.golpe || 0); if (h.reac) { suma('rea', h.reac); Object.keys(REAC).forEach((k, i) => { if (h.reacs[k]) marcaBit('sie', i); }); } if (h.ritmo > 4) suma('rit'); if (!gana) return;
   if (hs.reduce((a, u) => a + Math.max(0, u.hp), 0) > .9 * hs.reduce((a, u) => a + u.mhp, 0)) suma('san'); if (f.round < 3) suma('rap'); if (reto) suma('ret'); if (junto) suma('com'); const rol = r => hs.some(u => u.rol === r); if (rol('tanque') && rol('sanador') && rol('dano')) suma('rol');
-  if (f.jefe) { const r = +f.jefe.mob[0]; if (PERFECTO[r](f, hs)) tope('j' + r, 1); if (hs.length === 1) marcaBit('sol', r); }
+  if (f.jefe) { const m = mazDe(f.jefe.mob); if (PERFECTO[m](f, hs)) tope('j' + m, 1); if (hs.length === 1) marcaBit('sol', m); }
 }
 const pisaMapa = () => marcaBit('x' + G.r, bitMapa(G.mx, G.my));
 // ---- Cobrar: cada grado da puntos y oro; los puntos abren cofres ----

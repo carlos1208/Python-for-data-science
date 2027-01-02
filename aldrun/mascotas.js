@@ -168,7 +168,7 @@ function nace(i) { // abre un huevo listo: una mascota nueva, o un pelaje nuevo 
 function estrenaMas(id, c = 0) { masG().l[id] = { n: '', x: PUNTOS_MAS[nivelCuna()], c, cs: 1 << c, t: 0, b: 0, m: 0 }; const libre = grupo().find(h => !h.mas); if (libre) llevaMascota(libre, id); return libre || null; }
 const eligeMas = () => !masG().ini; function eligeInicial(id) { const m = masG(); if (m.ini || !INICIALES.includes(id)) return null; m.ini = id; suma('nac'); return { id, c: 0, nueva: 1, con: estrenaMas(id), sube: 0 }; } // la primera, una vez por cuenta
 // ---- Cuidados ----
-const crecida_ = id => masG().l[id].x >= PUNTOS_MAS[MAXMAS], valeRacion = (id, k) => k.endsWith('b') ? RACION.jefe : k.endsWith('d') ? RACION.dulce[+k[0] === MASCOTAS[id].r ? 0 : 1] : +k[0] === MASCOTAS[id].r ? RACION.suya : RACION.otra, tieneHambre = id => masG().l[id].b < NIDO.barriga && !crecida_(id);
+const crecida_ = id => masG().l[id].x >= PUNTOS_MAS[MAXMAS], valeRacion = (id, k) => esMobJefe(k) ? RACION.jefe : k.endsWith('d') ? RACION.dulce[+k[0] === MASCOTAS[id].r ? 0 : 1] : +k[0] === MASCOTAS[id].r ? RACION.suya : RACION.otra, tieneHambre = id => masG().l[id].b < NIDO.barriga && !crecida_(id);
 function daDeComer(id, k) { // gasta un material; devuelve lo que ha crecido, o null
   if (!masG().l[id] || !tieneHambre(id) || !(G.res[k] > 0) || !SE_COME.test(k)) return null; G.res[k]--; G.mas.l[id].b++; suma('rac'); return crece(id, valeRacion(id, k));
 }

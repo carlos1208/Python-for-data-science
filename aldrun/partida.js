@@ -11,7 +11,7 @@ const partidaNueva = () => ({
 // ---- Validación: todo lo que venga de fuera (otra versión, la nube, un código pegado) pasa por aquí ----
 const aNum = (v, d = 0) => Number.isFinite(+v) ? +v : d, entre = (v, a, b) => Math.max(a, Math.min(b, v));
 const aColor = (v, d) => /^#[0-9a-f]{6}$/i.test(v) ? v : d;
-const conEsencia = (it, z) => { if (it) { const q = okEsencia(z, it); if (q) it.z = q; } return it; }, okObjeto = i => conEsencia(okPieza(i), i && i.z), okPieza = i => i && especial(i) ? especial(i).ok(i) : i && TIERS[i.t] && SLOTS[i.s] && (i.e === 'x' || ELS[i.e]) && QUAL[+i.q] && (+i.q !== UNICO || +i.t) && (+i.q !== ANCESTRAL || hayAncestral(+i.t, i.s)) ? { t: +i.t, s: i.s, e: i.e, q: +i.q, ...(i.s === 'arma' && +i.q < UNICO && Object.hasOwn(ARMAS, i.w) ? { w: i.w } : {}), ...(+i.q === ANCESTRAL ? { k: entre(aNum(i.k) | 0, 0, MAX_TEMPLE) } : {}) } : null; // del conjunto del Novato no hay objetos únicos
+const conEsencia = (it, z) => { if (it) { const q = okEsencia(z, it); if (q) it.z = q; } return it; }, okObjeto = i => conEsencia(okPieza(i), i && i.z), okPieza = i => i && especial(i) ? especial(i).ok(i) : i && TIERS[i.t] && SLOTS[i.s] && (i.e === 'x' || ELS[i.e]) && QUAL[+i.q] && (+i.q !== UNICO || +i.t) && (+i.q !== ANCESTRAL || hayAncestral({ t: +i.t, s: i.s, j: okCima(i) })) ? { t: +i.t, s: i.s, e: i.e, q: +i.q, ...(i.s === 'arma' && +i.q < UNICO && Object.hasOwn(ARMAS, i.w) ? { w: i.w } : {}), ...(+i.q === ANCESTRAL ? { k: entre(aNum(i.k) | 0, 0, MAX_TEMPLE), ...(okCima(i) === undefined ? {} : { j: i.j }) } : {}) } : null; // del conjunto del Novato no hay objetos únicos
 // ---- Aspecto: lo que se ve puesto. Casco, capa, botas y arma salen de su pieza; la ropa, la estela de los poderes, el adorno de espalda y el aura, de llevar 3, 4, 6 u 8 piezas del mismo conjunto ----
 // h.ves guarda lo elegido en el vestidor: por parte, de qué conjunto es el aspecto (0, el de la clase; −1, nada; sin poner, lo que se lleve). Solo cambia lo que se ve.
 const PARTES = { casco: { n: 'Casco' }, capa: { n: 'Capa' }, ropa: { n: 'Ropa', min: 3 }, botas: { n: 'Botas' }, arma: { n: 'Arma' }, espalda: { n: 'Espalda', min: 6 }, aura: { n: 'Aura', min: 8 }, estela: { n: 'Estela', min: 4 } }, CARAS = 5;
@@ -42,7 +42,7 @@ function validaPartida(o) {
   const g = partidaNueva(), copia = (de, a, re, f) => { for (const k in de || {}) if (re.test(k)) { const v = f(de[k]); if (v) a[k] = v; } }, op = o.opt || {};
   g.heroes = o.heroes.filter(h => h && CLS[h.cls]).slice(0, 1).map(validaHeroe); if (!g.heroes.length) return null; g.party = [0];
   g.inv = (o.inv || []).map(okObjeto).filter(Boolean).slice(0, MAX_BOLSA);
-  const cuenta = v => Math.max(0, aNum(v) | 0); copia(o.res, g.res, ES_MAT, cuenta); copia(o.kills, g.kills, /^\d_[0-3b]$/, cuenta); copia(o.claimed, g.claimed, /^\d_\d$/, () => 1); copia(o.visto, g.visto, /^[a-z0-9_]{1,16}$/, () => 1); copia(o.maz, g.maz, /^\d$/, v => entre(cuenta(v), 0, 3));
+  const cuenta = v => Math.max(0, aNum(v) | 0); copia(o.res, g.res, ES_MAT, cuenta); copia(o.kills, g.kills, /^\d_[0-3bj]$/, cuenta); copia(o.claimed, g.claimed, /^\d_\d$/, () => 1); copia(o.visto, g.visto, /^[a-z0-9_]{1,16}$/, () => 1); copia(o.maz, g.maz, ES_AVANCE, v => entre(cuenta(v), 0, 3));
   if (o.vit && Array.isArray(o.vit.c) && Array.isArray(o.vit.g)) { const v = o.vit.g.map(okObjeto); if (v.length === 4 && v.every(Boolean)) g.vit = { k: cuenta(o.vit.k), g: v, c: [0, 1, 2, 3].filter(i => o.vit.c.includes(i)) }; }
   if (o.due) { const a = cuenta(o.due.g), b = cuenta(o.due.p); if (a + b) g.due = { g: a, p: b }; } if (Array.isArray(o.co)) { const l = o.co.filter(Number.isInteger).slice(-8); if (l.length) g.co = l; } // duelos ganados y perdidos y últimos combates en compañía ya cobrados
   g.asp = TIERS.map((_, i) => cuenta(o.asp && o.asp[i]) & 255); if (o.ar) { const a = validaArena(o.ar); if (a) g.ar = a; } if (o.hist) { const h = validaHist(o.hist); if (h) g.hist = h; } if (o.lg) { const l = validaLg(o.lg); if (l) g.lg = l; } { const m = validaMas(o.mas, g.heroes); if (m) g.mas = m; else for (const h of g.heroes) delete h.mas; } if (o.ofi) { const a = validaOfi(o.ofi); if (a) g.ofi = a; } if (o.merc) { const m = validaMerc(o.merc); if (m) g.merc = m; } { const j = validaJef(o.jef); if (j) g.jef = j; } { const e = validaEse(o.es); if (e) g.es = e; } { const q = validaTrono(o.tr); if (q) g.tr = q; } { const q = validaInf(o.inf); if (q) g.inf = q; } { const q = validaTi(o.ti); if (q) g.ti = q; } { const q = validaCm(o.cm); if (q) g.cm = q; } { const q = validaLi(o.li); if (q) g.li = q; } { const q = validaEnt(o.ent, g.heroes.length); if (q) g.ent = q; } { const c = validaCum(o.cum); if (c) g.cum = c; for (const h of g.heroes) for (const k in ES_LETRA_HONOR) if (h.ves[k] && !(c && c.h.includes((k === 'halo' ? 'h' : 'p') + h.ves[k]))) delete h.ves[k]; }
@@ -95,11 +95,11 @@ function perfil(h) {
   return { aguante: u.mhp / (1 - alivio / 100) / (1 - esquiva / 100) / expHp(l), dano: u.mpa * (u.du * f.power(u, u.el) + u.fl / 3) * u.dan * cr / base, cura: u.mpa * u.du * f.sana(u) * u.cur * cr / base };
 }
 
-// ---- Mundo: cada región son veinticinco mapas. En el centro, los nueve de la historia (de 0 a 2): el campamento en medio y la mazmorra en la esquina. Alrededor, los dieciséis de las tierras lejanas (−1 y 3), cada uno con un sitio propio (tierras.js) ----
+// ---- Mundo: cada región son veinticinco mapas. En el centro, los nueve de la historia (de 0 a 2): el campamento en medio y una mazmorra en cada una de dos esquinas, la del jefe de la región y la otra, que es la primera a la que se llega (mazmorras.js). Alrededor, los dieciséis de las tierras lejanas (−1 y 3), cada uno con un sitio propio (tierras.js) ----
 const MUNDO = { a: -1, b: 3 }, lejana = (x, y) => x < 0 || x > 2 || y < 0 || y > 2, cifraMapa = v => v + 1;
 const ORDEN = [[0, 1], [1, 2], [1, 0], [0, 2], [0, 0], [2, 1], [2, 2], [2, 0]];
 const LADOS = { oeste: [-1, 0, 'este'], este: [1, 0, 'oeste'], norte: [0, -1, 'sur'], sur: [0, 1, 'norte'] };
-const esCampamento = () => G.mx === 1 && G.my === 1, esMazmorra = () => G.mx === 2 && G.my === 0;
+const esCampamento = () => G.mx === 1 && G.my === 1, mazEn = (r, x, y) => x === 2 && y === 0 ? r : x === 0 && y === 2 ? r + 10 : null, mazAqui = () => mazEn(G.r, G.mx, G.my), esMazmorra = () => mazAqui() !== null, sitioMaz = m => m < 10 ? [2, 0] : [0, 2];
 const salidasDe = (x, y) => ({ oeste: x > MUNDO.a, este: x < MUNDO.b, norte: y > MUNDO.a, sur: y < MUNDO.b }), haySalida = d => salidasDe(G.mx, G.my)[d];
 const semillaDe = (r, x, y) => 1000 + r * 97 + x * 13 + y * 31;
 const despiertas = () => grupo().every(h => h.lvl >= MAXLV); // al llegar al 200, las tierras lejanas de las diez regiones suben a ese nivel
@@ -115,7 +115,10 @@ const DIFICULTAD = [
   { n: 'Heroica', k: 1.15, q: [2, 2], x: 1.5, d: 'Dos objetos épicos y un 50 % más de recompensas.' },
   { n: 'Mítica', k: 1.45, q: [3, 2], x: 2.2, d: 'Un legendario, un épico y más del doble de recompensas.' },
 ];
-const enemigosSala = (r, sala, dif, n = G.party.length, rnd = Math.random) => sala < 3 ? genGroup(r, regHi(r) - 4, regHi(r) - 1, n, rnd).map(q => mobUnit(r, q.i, q.l, dureza(q.l) * (1 + (DIFICULTAD[dif].k - 1) * .7))) : bossGroup(r, n, DIFICULTAD[dif].k);
+// m: qué mazmorra; n: cuántas personas entran; cima: si va a nivel 200, como todas para quien ya ha llegado a él En las salas caben ocho monstruos como mucho: con cuatro personas ya no hay sitio para más y por eso son un poco más duros
+const enemigosSala = (m, sala, dif, n = G.party.length, rnd = Math.random, cima = despiertas()) => { const r = regMaz(m), l = nivelMaz(m, cima), g = POR_GENTE[n - 1] || 1; return sala < 3 ? genGroup(r, l - 4, l - 1, n, rnd).map(q => mobUnit(r, q.i, q.l, dureza(q.l) * (1 + (DIFICULTAD[dif].k - 1) * .7) * g * (n > 3 ? 1.12 : 1))) : bossGroup(m, n, DIFICULTAD[dif].k * g, cima && !esCima(m)); };
+// Hasta qué dificultad se ha superado cada una: «3» la de siempre, «c3» la misma a nivel 200
+const ES_AVANCE = /^c?1?\d$/, claveAvance = (m, cima) => (cima && !esCima(m) ? 'c' : '') + m, avanceMaz = (m, cima = despiertas()) => G.maz[claveAvance(m, cima)] || 0;
 
 // ---- Recompensas de un combate ----
 const RETO_PREMIO = 1.25, REPARTO = .5; // REPARTO: cuánto se divide la experiencia por cada compañero
@@ -132,7 +135,7 @@ function cobra(foes, { reto = false, dif = 0, hs = grupo(), junto = 0, prima = 0
   for (const m of foes) {
     const r = +m.mob.split('_')[0], l = Math.min(m.lvl, techo), cuenta = !junto || regionAbierta(r); if (cuenta) G.kills[m.mob] = (G.kills[m.mob] || 0) + 1; oro += (6 + l * 1.6) * (m.boss ? 6 : 1) * k;
     const n = m.boss ? 2 + dif : (Math.random() < .75) + (Math.random() < .2) + (reb && Math.random() < reb ? 1 : 0) + (com.mat && Math.random() < com.mat ? 1 : 0); if (n) res[m.mob] = (res[m.mob] || 0) + n;
-    if (m.boss) { for (const q of D.q) loot.push(rollItem(l, Math.random, q)); const jf = cuenta && l >= regHi(r) - 2 && sueltaJefe(r, dif, hs.map(h => (sendaDe(h) || { el: CLS[h.cls].els[0] }).el)); if (jf) loot.unshift(jf); if (jf !== false) jef = { r, it: jf, n: jefG().f[r] || 0 }; if (cuenta) cuentaSemana('m'); if (cuenta) G.maz[r] = Math.max(G.maz[r] || 0, dif + 1); } else if (Math.random() < .13 * k) loot.push(rollItem(l, Math.random));
+    if (m.boss) { for (const q of D.q) loot.push(rollItem(l, Math.random, q)); const mz = mazDe(m.mob), cima = l >= MAXLV - 2 && !esCima(mz), jf = cuenta && l >= nivelMaz(mz) - 2 && sueltaJefe(mz, dif, hs.map(h => (sendaDe(h) || { el: CLS[h.cls].els[0] }).el), Math.random, cima, junto ? junto.n : hs.length); if (jf) loot.unshift(jf); if (jf !== false) jef = { m: mz, cima, it: jf, n: jefG().f[mz] || 0 }; if (cuenta) { const k = claveAvance(mz, cima); cuentaSemana('m'); G.maz[k] = Math.max(G.maz[k] || 0, dif + 1); } } else if (Math.random() < .13 * k) loot.push(rollItem(l, Math.random));
   }
   { const p = (!junto || regionAbierta(donde)) && sueltaClase(Math.min(techo, Math.max(...foes.map(m => m.lvl))), hs, foes.some(m => m.boss), dif, k); if (p) loot.splice(jef && jef.it ? 1 : 0, 0, p); }
   if (!jef && foes.length) cuentaSemana('z');
@@ -148,7 +151,7 @@ function forja(t, s, e, w) { const c = recipe(t, s); G.gold -= c.gold; for (cons
 const puedeForjar = (t, s) => { const c = recipe(t, s); return G.gold >= c.gold && c.res.every(([k, n]) => (G.res[k] || 0) >= n); };
 
 // Mejorar una pieza: sube un grado de calidad a cambio de oro y de materiales de su conjunto; el último grado pide además un trofeo del jefe de la región
-const costeMejora = it => { const r = recipe(it.t, it.s).res; if (esAncestral(it)) return { gold: Math.round(itemPrice(it) * .12), res: [[jefeDePieza(it.t) + '_b', 1], ...r.map(([k, n]) => [k, n])] }; return { gold: Math.round(itemPrice({ ...it, q: it.q + 1 }) * .45), res: [...r.map(([k, n]) => [k, Math.ceil(n * (it.q + 1) / 2)]), ...(it.q === 2 ? [[r[0][0].split('_')[0] + '_b', 1]] : [])] }; };
+const costeMejora = it => { const r = recipe(it.t, it.s).res; if (esAncestral(it)) return { gold: Math.round(itemPrice(it) * .12), res: [[mobMaz(mazDePieza(it)), 1], ...r.map(([k, n]) => [k, n])] }; return { gold: Math.round(itemPrice({ ...it, q: it.q + 1 }) * .45), res: [...r.map(([k, n]) => [k, Math.ceil(n * (it.q + 1) / 2)]), ...(it.q === 2 ? [[r[0][0].split('_')[0] + '_b', 1]] : [])] }; };
 const mejorable = it => { if (!it || !admiteMejora(it)) return false; const c = costeMejora(it); return G.gold >= c.gold && c.res.every(([k, n]) => (G.res[k] || 0) >= n); };
 function mejora(it) { const c = costeMejora(it); G.gold -= c.gold; for (const [k, n] of c.res) G.res[k] -= n; if (esAncestral(it)) it.k++; else it.q++; suma('mej'); return it; }
 
@@ -164,10 +167,11 @@ function vitrina() {
 function compraVitrina(i) { const a = vitrina()[i]; if (!a || a.ido || G.gold < a.p || G.inv.length >= MAX_BOLSA) return null; G.gold -= a.p; G.vit.c.push(i); G.inv.push(a.it); return a.it; }
 
 // ---- Misiones de la región ----
-const ARTICULO = ['el', '', 'el', 'el', 'la', 'el', 'el', '', '', ''], jefeEl = r => (ARTICULO[r] ? ARTICULO[r] + ' ' : '') + REGIONS[r].b[0], jefeDe = r => ('de ' + jefeEl(r)).replace('de el ', 'del '); // «el Rey Jalatín», «del Rey Jalatín»
+const ARTICULO = ['el', '', 'el', 'el', 'la', 'el', 'el', '', '', '', 'el', 'el', 'el', 'el', '', 'el', 'la', 'la', 'el', ''], jefeEl = m => (ARTICULO[m] ? ARTICULO[m] + ' ' : '') + jefeMaz(m)[0], jefeDe = m => ('de ' + jefeEl(m)).replace(/^de el /i, 'del '); // «el Rey Jalatín», «del Rey Jalatín»
 function misiones(r = G.r) {
   const R = REGIONS[r], L = [[0, 6], [1, 8], [2, 10], [3, 12]].map(([i, g]) => { const l = regLo(r) + i * 5; return { n: `Caza: ${R.m[i][0]}`, d: `Derrota a ${g}.`, mob: r + '_' + i, c: G.kills[r + '_' + i] || 0, g, xp: Math.round(mobXp(l) * 6), gold: 40 + l * 14 }; });
   L.push({ n: `La caída ${jefeDe(r)}`, d: 'Vence al jefe de la mazmorra y recupera la página perdida.', mob: r + '_b', c: G.kills[r + '_b'] || 0, g: 1, xp: Math.round(mobXp(regHi(r)) * 12), gold: 200 + regHi(r) * 30, item: { t: Math.min(20, (r + 1) * 2), s: 'reliquia', e: 'x', q: 3 } });
+  { const m = r + 10, l = nivelMaz(m), [x, y] = sitioMaz(m); L.push({ n: SITIOS_MAZ[m], d: `Vence ${('a ' + jefeEl(m)).replace(/^a el /i, 'al ')} en la otra mazmorra de la región, ${y > x ? 'abajo a la izquierda' : 'arriba a la derecha'} del mapa.`, mob: mobMaz(m), c: G.kills[mobMaz(m)] || 0, g: 1, xp: Math.round(mobXp(l) * 9), gold: 120 + l * 22, item: { t: dePorJefe(m), s: 'anillo', e: 'x', q: 3 } }); }
   return L.map((q, i) => ({ ...q, i, id: r + '_' + i, done: q.c >= q.g, got: !!G.claimed[r + '_' + i] }));
 }
 function cobraMision(q) { // devuelve los héroes que suben de nivel

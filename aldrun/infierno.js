@@ -83,7 +83,7 @@ function piezaInf(c, l, hs, rnd = Math.random) { // la pieza del cofre. Desde el
 }
 function cofreInf(c, hs, l, rnd = Math.random) { // lo que guarda el guardián del círculo c
   const r = regionPremio(l), res = {}, loot = [piezaInf(c, l, hs, rnd)]; for (let i = 0; i < Math.min(4, 1 + Math.floor(c / 2)); i++) { const g = gemaDe(Object.keys(GEMAS)[rnd() * Object.keys(GEMAS).length | 0], entre(nivelTalla(r) + (c > 3 ? 1 : 0) + (c > 7 ? 1 : 0), 1, r + 1)); res[g] = (res[g] || 0) + 1; }
-  if (loot[0].q === ANCESTRAL) { const R_ = jefeDePieza(loot[0].t), J = jefG(); J.c[R_] = (J.c[R_] || 0) | 1 << sitiosJefe(R_).indexOf(loot[0].s); } return { loot, res, ch: Math.round((30 + l * .5) * Math.min(6, 1 + c * .4)) };
+  if (loot[0].q === ANCESTRAL) apuntaJefe(loot[0]); return { loot, res, ch: Math.round((30 + l * .5) * Math.min(6, 1 + c * .4)) };
 }
 function cobraPiso(n, foes, hs = grupo(), rnd = Math.random, w = infierno().w) { // reparte lo del piso y deja la bajada en el siguiente. Va aparte de cobra(): aquí no cuentan ni la región ni la dificultad de las guaridas. w: la semana en la que se empezó; si el lunes llega a mitad de un combate, se cobra lo normal y nada más
   const q = infierno(), P = pisoInf(w, n), en = q.w === w, donde = regionPremio(Math.max(...hs.map(h => h.lvl))), com = comidaEn(donde), l = Math.max(...hs.map(h => h.lvl)), k = Math.min(3, 1 + n * .04), marca = en && n > q.x; let oro = Math.round(foes.reduce((a, m) => a + (6 + m.lvl * 1.6) * (m.boss ? 6 : 1), 0) * k * (1 + ventaja('oro', hs) + (com.oro || 0))), lau = 0, res = {}, loot = [], ch = Math.round(chatarraCaida(foes, k) * (1 + ventaja('chatarra', hs))), cofre = 0;

@@ -98,10 +98,11 @@ function FAROLES(f, u) { // llamas quietas y frágiles, separadas entre sí (una
   }
   if (puestos.length) f.pon(u, u, 'brumoso', 1);
 }
-const mecDe = u => u && u.boss ? MECANICAS[+u.mob[0]] : null;
+const mecDe = u => u && u.boss ? MECANICAS[mazDe(u.mob)] : null;
 // Lo que un jefe pide hacer con los pies, para la IA: cuánto conviene (menos) o no (más) acabar el turno de u en la casilla c. Se mide en casillas
 function molestia(f, u, c) {
-  let v = 0; const j = f.jefe; for (const z of f.zones) if (z.owner.side !== u.side) { if (z.z === 'aviso' && z.k.has(K(c.x, c.y))) v += 9; else if (z.z === 'brote' && z.x === c.x && z.y === c.y) v -= 4; }
+  let v = 0; const j = f.jefe; for (const z of f.zones) if (z.owner.side !== u.side) { if (z.cubre) v += z.k.has(K(c.x, c.y)) ? f.units.some(w => w !== u && !w.dead && w.hero && w.side === u.side && z.k.has(K(w.x, w.y))) ? -2 : -9 : 0; else if (z.z === 'aviso' && z.k.has(K(c.x, c.y))) v += 9; else if (z.z === 'brote' && z.x === c.x && z.y === c.y) v -= 4; }
+  if (f.est(u, 'enganchado')) v += Math.max(0, dist(j, c) - (j.mem.furia ? 2 : 3)) * 3; // que el cable no llegue tirante
   if (f.est(u, 'ventisca') && u.pasos + c.d < (j.mem.furia ? 2 : 1)) v += 6;
   if (f.est(u, 'maldito')) { for (const w of f.units) if (!w.dead && w !== u && dist(w, c) <= 2) v += w.side === u.side ? w.owner ? 1 : 5 : w === j ? -7 : -3; } else for (const w of f.units) if (w !== u && !w.dead && w.side === u.side && f.est(w, 'maldito') && dist(w, c) <= 2) v += 3;
   return v;

@@ -46,7 +46,7 @@ function opcionesCofre(s = cumbre().ant) { // siempre las mismas para la misma s
   o.push({ k: 'l', lau: LAUREL_COFRE(llenas(s)) }); return o;
 }
 function abreCofre(i) { // cobra una de las opciones y las demás se pierden
-  const c = cumbre(), q = opcionesCofre(c.ant)[i]; if (!q) return null; c.ant = null; c.co++; const p = { lau: 0, oro: 0, res: {}, ch: 0, loot: [], filas: [] }; if (q.it) p.loot.push(guardaPieza(q.it)); if (q.k === 'm') { const r = jefeDePieza(q.it.t), J = jefG(); J.c[r] = (J.c[r] || 0) | 1 << sitiosJefe(r).indexOf(q.it.s); } if (q.res) { for (const k in q.res) G.res[k] = (G.res[k] || 0) + q.res[k]; p.res = q.res; p.ch = q.ch; G.ch = (G.ch | 0) + q.ch; } if (q.lau) p.lau = ganaLaureles(q.lau, c); return p;
+  const c = cumbre(), q = opcionesCofre(c.ant)[i]; if (!q) return null; c.ant = null; c.co++; const p = { lau: 0, oro: 0, res: {}, ch: 0, loot: [], filas: [] }; if (q.it) p.loot.push(guardaPieza(q.it)); if (q.k === 'm') { apuntaJefe(q.it); } if (q.res) { for (const k in q.res) G.res[k] = (G.res[k] || 0) + q.res[k]; p.res = q.res; p.ch = q.ch; G.ch = (G.ch | 0) + q.ch; } if (q.lau) p.lau = ganaLaureles(q.lau, c); return p;
 }
 
 // ---- Honores: en lo que se gastan los laureles. No dan ninguna ventaja: son para que se vea por dónde habéis pasado ----

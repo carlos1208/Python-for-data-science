@@ -6,7 +6,7 @@ const SUELTO_ICO = { m: 'mas', x: 'res', t: 'tal' }, vecesE = v => v < 9.95 ? nu
 const icoDeHechizo = (h, s) => { const e = sendaDe(h); return s.arma ? icoObjeto({ s: 'arma', t: 0, e: e ? e.el : 't', ...h.eq.arma, ...(formasDe(h)[0] ? { w: formaArma(h) } : {}) }) : icoHechizo(s, h.cls, e && e.el); };
 function icoParte(h, n) { // un talento, una pasiva o una pieza por su nombre
   const c = CLS[h.cls], e = sendaDe(h), T = talentosDe(h), f = T.findIndex(t => t.ops.some(o => o && o.n === n)); if (f >= 0) return icoTalento(T[f].ops.find(o => o && o.n === n), f, h.cls, e ? e.rol : 'dano'); for (const [q, pal] of [[c.pas, 'pas'], [e && e.pas, 'pas'], [e && e.cum, 'luz']]) if (q && q.n === n) { const pals = [pal, 'luz', 'cum'].find(x => fondoIco(h.cls, q.ico, x)); return pals ? icoHtml(h.cls, q.ico, pals) : icoUi('tal'); }
-  const it = Object.values(h.eq).find(it => it && (esUnico(it) && OBRAS[it.t] && poderDe(it.t, it.s).n === n || esAncestral(it) && hayAncestral(it.t, it.s) && poderTesoro(it.t, it.s).n === n || it.z && leVale(it.z, h) && esencia(it.z).n === n)); return it ? icoObjeto(it) : icoUi('inv');
+  const it = Object.values(h.eq).find(it => it && (esUnico(it) && OBRAS[it.t] && poderDe(it.t, it.s).n === n || esAncestral(it) && hayAncestral(it) && poderTesoro(it).n === n || it.z && leVale(it.z, h) && esencia(it.z).n === n)); return it ? icoObjeto(it) : icoUi('inv');
 }
 function icoPow(h, k) { // el icono de lo que hace algo: las mismas claves que nombrePow
   const c = k.slice(1), lib = heroSpells(h); if (SUELTO_ICO[k]) return icoUi(SUELTO_ICO[k]); if (k[0] === 's') { const s = lib.find(s => s.cod === c); return s ? icoDeHechizo(h, s) : icoUi('pow'); }

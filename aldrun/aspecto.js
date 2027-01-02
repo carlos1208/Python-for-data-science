@@ -164,4 +164,4 @@ const PAQUETES = {
 }, EN_PAQUETE = {}; for (const p in PAQUETES) for (const m of PAQUETES[p].split(' ')) EN_PAQUETE[m] = p;
 const paqueteDe = u => u.look === 'copia' ? undefined : EN_PAQUETE[lookDe(u).m];
 // Los que hacen falta en una región: los de sus monstruos y los de todo lo que puedan invocar esos héroes
-const paquetesDe = (r, hs = []) => [...new Set([...[...'0123b'].map(i => ({ mob: r + '_' + i })), ...hs.flatMap(h => Object.values(CLS[h.cls].inv || {}))].map(paqueteDe).concat(hs.map(h => { const m = mascotaDe(h); return m && paqueteMas(m); })).filter(Boolean))];
+const paquetesDe = (r, hs = []) => [...new Set([...[...'0123bj'].map(i => ({ mob: r + '_' + i })), ...hs.flatMap(h => Object.values(CLS[h.cls].inv || {}))].map(paqueteDe).concat(hs.map(h => { const m = mascotaDe(h); return m && paqueteMas(m); })).filter(Boolean))];

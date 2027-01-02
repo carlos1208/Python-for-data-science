@@ -79,16 +79,16 @@ const expHp = l => 58 + 5.5 * l + (l < 6 ? 0 : 5.2 * l);
 const MOB_HP = 2.1, MOB_DU = 40, aguante = l => 1 + .27 * Math.min(1, l / 50); // aguante: el ritmo y las reacciones suman daño según se aprenden poderes, y los monstruos lo compensan con vida
 const early = l => Math.min(1, .6 + l * .02);
 // Ajuste fino, medido con las 30 sendas jugadas por la IA (tests/curva.js): los grupos se ganan casi siempre a solas; los jefes, unas nueve de cada diez veces en trío.
-const DUREZA = [1.16, 1.23, 1.28, 1.34, 1.34, 1.48, 1.39, 1.42, 1.5, 1.45], JEFE = [1.6, 1.5, 1.76, 1.6, 1.71, 2.21, 2.24, 1.28, 2.22, 1.6], JEFE_N = [.62, .86, 1.08, 1.13], JEFE_SOLO = { 2: .94, 4: .87 }, JEFE_DOCE = 1.05, JEFE_MAS = 1.45; // JEFE_MAS: lo que ayuda la mascota a quien entra sin compañía en una mazmorra, que ya no es un adorno. JEFE_SOLO: aquellos cuya mecánica pesa más a quien va sin compañía. JEFE_DOCE: lo que ayudan los cuatro últimos huecos de la barra, desde que hay poderes para llenarlos
+const DUREZA = [1.16, 1.23, 1.28, 1.34, 1.34, 1.48, 1.39, 1.42, 1.5, 1.45], JEFE = [1.6, 1.5, 1.76, 1.6, 1.71, 2.21, 2.24, 1.28, 2.22, 1.6, 1.7, 1.6, 1.37, 1.65, 1.75, 1.5, 1.4, 1.65, 1.95, 2.2], JEFE_N = [.62, .86, 1.08, 1.13], JEFE_SOLO = { 2: .94, 4: .87, 13: 1.18, 14: .84, 15: .8, 16: .8, 17: .76, 18: .92, 19: .92 }, JEFE_DOCE = 1.05, JEFE_MAS = 1.45; // JEFE_MAS: lo que ayuda la mascota a quien entra sin compañía en una mazmorra, que ya no es un adorno. JEFE_SOLO: aquellos cuya mecánica pesa más a quien va sin compañía. JEFE_DOCE: lo que ayudan los cuatro últimos huecos de la barra, desde que hay poderes para llenarlos
 const dureza = l => { const p = Math.max(0, Math.min(9, (l - 10) / 20)), i = Math.min(8, p | 0); return DUREZA[i] + (DUREZA[i + 1] - DUREZA[i]) * (p - i); };
 // Ventajas entre elementos: cuenta el del golpe contra el de quien lo recibe (la senda del héroe, el del monstruo o el de quien lo ha invocado)
 const RUEDA = { mas: 1.25, menos: .8 }, eficacia = (e, el) => !ELS[e] || !ELS[el] ? 1 : ELS[el].op === e ? RUEDA.mas : ELS[e].op === el ? RUEDA.menos : 1, venceA = e => Object.keys(ELS).find(k => ELS[k].op === e);
 function mobUnit(r, i, lvl, k = dureza(lvl)) {
-  const boss = i === 'b', R = REGIONS[r], m = boss ? R.b : R.m[i], el = boss ? m[4] : m[5];
+  const boss = esJefe(i), R = REGIONS[r], m = boss ? R[i] : R.m[i], el = boss ? m[4] : m[5];
   const o = boss ? { hp: 4.2, du: 1.15, pa: 8, pm: 4, agi: 1.5, res: 8 } : ROLES[m[4]];
   const hp = Math.round(expDmg(lvl) * MOB_HP * aguante(lvl) * o.hp * early(lvl) * k), res = {};
   for (const e in ELS) res[e] = o.res || 0;
-  return mkUnit({ name: m[0], mob: r + '_' + i, art: m[1], c: [m[2], m[3]], boss, side: 1, lvl, el, hp, mhp: hp, mpa: o.pa, mpm: o.pm, res, st: { fue: 0, int: 0, sue: 0, agi: Math.round(lvl * 1.5 * o.agi) }, crit: 5, ini: lvl * 3 + (o.agi * lvl | 0), du: expHp(lvl) / MOB_DU * o.du * early(lvl) * k, spells: boss ? m[6] : o.sp(el), s: boss ? 1.6 : 1, mobflag: 1, role: boss ? 'boss' : m[4], hk: boss ? ganchos([MECANICAS[r]]) : {} }); // lo propio de cada jefe está en jefes.js
+  return mkUnit({ name: m[0], mob: r + '_' + i, art: m[1], c: [m[2], m[3]], boss, side: 1, lvl, el, hp, mhp: hp, mpa: o.pa, mpm: o.pm, res, st: { fue: 0, int: 0, sue: 0, agi: Math.round(lvl * 1.5 * o.agi) }, crit: 5, ini: lvl * 3 + (o.agi * lvl | 0), du: expHp(lvl) / MOB_DU * o.du * early(lvl) * k, spells: boss ? m[6] : o.sp(el), s: boss ? 1.6 : 1, mobflag: 1, role: boss ? 'boss' : m[4], hk: boss ? ganchos([MECANICAS[mazDe(r + '_' + i)]]) : {} }); // lo propio de cada jefe está en jefes.js
 }
 function genGroup(r, lvlLo, lvlHi, nHero, rnd) {
   const mid = (lvlLo + lvlHi) / 2;
@@ -97,8 +97,9 @@ function genGroup(r, lvlLo, lvlHi, nHero, rnd) {
   return Array.from({ length: n }, () => ({ i: rnd() * 4 | 0, l: Math.max(1, Math.min(MAXLV, Math.round(lvlLo + rnd() * (lvlHi - lvlLo)))) }));
 }
 
-function bossGroup(r, n, dif = 1) { // dif: 1 normal; más en las mazmorras heroicas y míticas
-  const l = regHi(r), k = JEFE[r] * JEFE_N[n - 1] * (n < 2 ? JEFE_MAS * (JEFE_SOLO[r] || 1) : 1) * (r > 1 ? JEFE_DOCE : 1) * dif, b = mobUnit(r, 'b', l, k); b.hp = b.mhp = Math.round(b.mhp * (.62 + .5 * (n - 1)));
+// El jefe de la mazmorra m y su guardia, para n personas: cada una que se suma trae dos monstruos más, y el jefe gana vida y pega más fuerte
+function bossGroup(m, n, dif = 1, cima = 0) { // dif: 1 normal; más en las mazmorras heroicas y míticas. cima: la mazmorra, subida al nivel 200
+  const r = regMaz(m), l = nivelMaz(m, cima), k = (cima ? JEFE_CIMA : JEFE)[m] * JEFE_N[n - 1] * (n < 2 ? JEFE_MAS * ((cima ? SOLO_CIMA : JEFE_SOLO)[m] || 1) : 1) * (l > 40 ? JEFE_DOCE : 1) * dif, b = mobUnit(r, claveMaz(m), l, k); b.hp = b.mhp = Math.round(b.mhp * (.62 + .5 * (n - 1)));
   return [b, ...Array.from({ length: n * 2 - 1 }, (_, i) => mobUnit(r, i % 4, l - 1, k))];
 }
 
@@ -229,7 +230,7 @@ class Fight {
   gasto(u, sp) { return sp.todo ? Math.min(u.rec, sp.todo === true ? 99 : sp.todo) : sp.gasta || 0; } // recurso que consumiría ahora
   usable(u, sp) {
     return u.pa >= this.ap(u, sp) && !(u.cds[sp.n] > 0) && !(sp.pt && (u.uses[sp.n] || 0) >= sp.pt) && u.rec >= (sp.gasta || (sp.todo ? sp.min ?? 1 : 0)) && !(sp.req && !sp.req(this, u))
-      && !(sp.fx.some(f => f.k === 'sum') && this.units.filter(w => !w.dead && w.owner === u).length >= u.maxInv);
+      && !(sp.fx.some(f => f.k === 'sum') && this.units.filter(w => !w.dead && w.owner === u && !w.regalo).length >= u.maxInv);
   }
   inRange(u, sp, x, y, from = u) {
     const d = Math.abs(x - from.x) + Math.abs(y - from.y);

@@ -93,7 +93,7 @@ function itemStats(it) {
   if (it.s === 'capa' && T >= 140) a('pa', 1);
   return o;
 }
-const itemName = it => especial(it) ? especial(it).n(it) : esUnico(it) ? nombreObra(it.t, it.s) : esAncestral(it) ? nombreTesoro(it.t, it.s) : it.z ? nombreClase(it) : `${it.s === 'arma' ? nombreArma(it) : SLOTS[it.s].w} ${SETS[it.t]}`;
+const itemName = it => especial(it) ? especial(it).n(it) : esUnico(it) ? nombreObra(it.t, it.s) : esAncestral(it) ? nombreTesoro(it) : it.z ? nombreClase(it) : `${it.s === 'arma' ? nombreArma(it) : SLOTS[it.s].w} ${SETS[it.t]}`;
 const itemPrice = it => Math.round((15 + TIERS[it.t] * 14) * [1, 2.2, 4, 8, 11, 10 + (it.k || 0) * .5, 15 + (it.k || 0) * .5, 4][it.q] * (it.z ? 1.35 : 1));
 function setBonus(t, n) {
   const T = TIERS[t];
@@ -107,7 +107,7 @@ function recipe(t, s) {
   const T = TIERS[t], r = Math.min(9, Math.floor((T - 1) / 20)), i = Object.keys(SLOTS).indexOf(s);
   return { gold: 10 + T * 6, res: [[r + '_' + i % 4, 4], [r + '_' + (i + 1 + (i >> 2)) % 4, 3]] };
 }
-const resName = id => { const [r, i] = id.split('_'); return /[a-z]/i.test(i) && i !== 'b' ? nombreMat(id) : i === 'b' ? REGIONS[r].b[5] : REGIONS[r].m[i][6]; };
+const resName = id => { const [r, i] = id.split('_'); return esJefe(i) ? REGIONS[r][i][5] : /[a-z]/i.test(i) ? nombreMat(id) : REGIONS[r].m[i][6]; };
 
 // ---- Progresión ----
 const mobXp = l => 10 * Math.pow(l, 1.6);

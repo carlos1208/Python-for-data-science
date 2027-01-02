@@ -28,7 +28,7 @@ const ELIXIRES = {
   v: { n: 'Brisa', l: 20, dura: 12, ico: 'bottle-vapors', el: 'v', pide: { h: 6, m: 2, l: 2, z: 1 }, d: '1 PM más en cada turno', pon(u) { u.mpm++; u.pm++; } }, i: { n: 'Chispa', l: 28, dura: 12, ico: 'bubbling-flask', el: 'tie', pide: { h: 7, m: 3, g: 1, z: 1 }, d: 'un 4 % más por cada paso del ritmo y reacciones un 40 % más fuertes', pon(u) { u.comp += 4; u.chis += .4; } },
 };
 const GOLOSINA = { l: 1, da: 2, pide: { h: 3, 0: 1 } }, MAX_OFI = 50, YAC = { brota: 4, sitios: 5, da: 3 };
-const ES_MAT = /^\d_[0-3bmlhgzdceknqrptsviRZETDMOPN]$/, partesMat = k => { const [r, i] = k.split('_'); return [+r, i]; };
+const ES_MAT = /^\d_[0-3bjmlhgzdceknqrptsviRZETDMOPN]$/, partesMat = k => { const [r, i] = k.split('_'); return [+r, i]; };
 function nombreMat(k) { const [r, i] = partesMat(k); return GEMAS[i] ? nombreGema(k) : MAT[i] ? MAT[i][r][0] : PLATOS[i] || ELIXIRES[i] ? `${(PLATOS[i] || ELIXIRES[i]).n} de ${MAT.h[r][0].toLowerCase()}` : ''; }
 
 // ---- Nivel de cada oficio ----
@@ -88,7 +88,7 @@ const deTanda = (n, hay) => n ? Math.min(n, hay) : hay;
 function enTanda(n, f) { const l = []; let sube = 0, q; while (l.length < n && (q = f())) { l.push(q); sube += q.sube; } return l.length ? { l, sube } : null; } // { l: lo que ha salido cada vez, sube: niveles ganados en total }
 
 // ---- Cuánto vale cada cosa ----
-const VALE = { b: 12, g: 9, z: 1.5, d: 2.5, c: 9, e: 9, k: 10, n: 10, q: 30, r: 8, p: 9, t: 9, s: 11, v: 13, i: 24 }, valeMat = k => { const [r, i] = partesMat(k); return Math.max(1, Math.round((6 + (r * 20 + 10) * 1.6) * .45 * (GEMAS[i] ? 20 : VALE[i] || 1))); };
+const VALE = { b: 12, j: 8, g: 9, z: 1.5, d: 2.5, c: 9, e: 9, k: 10, n: 10, q: 30, r: 8, p: 9, t: 9, s: 11, v: 13, i: 24 }, valeMat = k => { const [r, i] = partesMat(k); return Math.max(1, Math.round((6 + (r * 20 + 10) * 1.6) * .45 * (GEMAS[i] ? 20 : VALE[i] || 1))); };
 
 // ---- Pedidos: tres vecinos que necesitan algo; cambian cada ocho victorias ----
 const PEDIDO = { n: 3, cada: 8 }, PIDEN = {
