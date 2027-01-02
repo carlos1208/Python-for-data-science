@@ -412,7 +412,7 @@ La introducción se ve al empezar la primera aventura y se puede repetir desde l
 ## En el móvil
 
 - **App de Android**: `node tools/movil.mjs apk <salida.apk>` hace el APK con el juego entero dentro, sin Android Studio. Abre sin conexión, guarda una copia de la partida fuera del navegador interno, usa el botón «atrás» y permite mandar opiniones desde Ajustes. Necesita Java 21 y las herramientas `aapt`, `zipalign`, `apksigner` y `dalvik-exchange`. Las variables `FIRMA` y `FIRMA_CLAVE` dicen con qué clave se firma; la clave no está en este repositorio. Con `--prueba` sale una copia que se puede inspeccionar.
-- **iPhone**: `node tools/movil.mjs web <carpeta>` hace una web que se instala desde Safari con «Añadir a pantalla de inicio». Después funciona sin conexión, y las versiones nuevas entran solas en la portada.
+- **iPhone**: `node tools/movil.mjs web <carpeta>` hace una web que se instala desde Safari con «Añadir a pantalla de inicio». Después funciona sin conexión, y las versiones nuevas entran solas en la portada. Para tenerla en Netlify, esa carpeta se sube tal cual: no hay nada que compilar. Cada subida gasta créditos del plan, así que conviene juntar cambios.
 - **Lo que no va en la app**: la sala, la arena con otras personas y el mercado usan los datos compartidos del juego en Claude, así que ahí no salen.
 - **Gráficos**: bajos, medios o altos, en Ajustes. Los mismos nombres piden menos en un móvil que en un ordenador: menos puntos, sombras más pequeñas y menos hierba.
 - **Entrada a un mapa**: el suelo se pinta por trozos y los materiales se preparan con el telón echado, para no pedirle todo a la gráfica de una vez.
