@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: supabase/setup-cli@v1
-        with: { version: 24.04.5 }
+        with: { version: 3.8.0 }
       - name: Arrancar Supabase
         run: |
           mkdir "$RUNNER_TEMP/red" && cd "$RUNNER_TEMP/red" && supabase --version && supabase init < /dev/null
