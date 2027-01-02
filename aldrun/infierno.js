@@ -92,7 +92,7 @@ function cobraPiso(n, foes, hs = grupo(), rnd = Math.random, w = infierno().w) {
   if (P.jefe) { q.g++; cuentaSemana('m'); if (en && !q.c.includes(P.c)) { q.c.push(P.c); cofre = 1; const z = cofreInf(P.c, hs, l, rnd); loot.unshift(...z.loot); for (const i in z.res) res[i] = (res[i] || 0) + z.res[i]; ch += z.ch; lau += laurelInf(P.c); } if (en && P.c > q.l) { q.l = P.c; lau += 5 + P.c; } } else cuentaSemana('z');
   G.wins++; G.gold += oro; G.ch = (G.ch | 0) + ch; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i]; if (lau) ganaLaureles(lau); for (const it of loot) guardaPieza(it);
   q.t++; if (en) { q.s = Math.max(q.s, n); q.x = Math.max(q.x, n); } const d = q.d; if (en && d && d.n === n) { d.l = 0; d.n = Math.min(INFIERNO.tope, n + 1); if (P.jefe) { d.f++; ofreceInf(d, q.w); } }
-  const filas = hs.map(h => filaXp(h, fightXp(foes, h.lvl, heroStats(h).sab) * k * (1 + ventaja('xp', hs) + (com.xp || 0)) / (1 + REPARTO * (hs.length - 1)))); return { oro, res, ch, loot, filas, lau, inf: { n, c: P.c, marca, cofre, jefe: P.jefe }, mas: cobraMascotas(foes, hs, 0, 0, rnd, com.nido || 0), com: gastaComida(donde), eli: gastaElixir(donde) };
+  const filas = hs.map(h => filaXp(h, fightXp(foes, h.lvl, heroStats(h).sab) * k * (1 + ventaja('xp', hs) + (com.xp || 0)) / (1 + REPARTO * (hs.length - 1)))); return { oro, res, ch, loot, filas, lau, inf: { n, c: P.c, marca, cofre, jefe: P.jefe }, mas: cobraMascotas(foes, hs, 0, 0, rnd, com.nido || 0, 1), com: gastaComida(donde), eli: gastaElixir(donde) };
 }
 function caeEnPiso() { const q = infierno(), d = q.d; if (!d) return null; q.d = null; return { n: d.n, v: d.v, s: q.s, desde: primerPiso(topeCirculo(q)) }; } // al caer se acaba la bajada, pero se puede volver a empezar desde el último guardián vencido
 

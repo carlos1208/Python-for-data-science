@@ -2,7 +2,7 @@
 const RETRATO = (() => {
   const esc = new T3.Scene(), cam = new T3.PerspectiveCamera(22, 1, .1, 60), hechos = new Map(), cola = new Map(), vivos = new Set(), FOV = Math.tan(11 * Math.PI / 180) * 2;
   const llave = new T3.DirectionalLight('#fff0da', 3), contra = new T3.DirectionalLight('#9fc0ff', 2.4), cielo = new T3.HemisphereLight('#dfe6ff', '#6a5078', 1.5); llave.position.set(-2.4, 3.2, 4); contra.position.set(2.6, 2.2, -3.4); esc.add(llave, contra, cielo);
-  let peana = null; const col = new T3.Color(), caja = new T3.Box3();
+  let peana = null; const col = new T3.Color(), caja = new T3.Box3(), gala = new T3.Box3();
   // Dibuja al actor en la esquina del lienzo principal, justo antes de que el mundo lo tape. m = [altura a la que mira, altura visible]
   function tira(a, w, h, m) {
     const ren = M3.ren, pr = ren.getPixelRatio(), alfa = ren.getClearAlpha(), tono = ren.getClearColor(col).getHex(); cam.aspect = w / h; cam.updateProjectionMatrix(); const d = m[1] / FOV; cam.position.set(0, m[0] + d * .1, d); cam.lookAt(0, m[0], 0);
@@ -11,7 +11,7 @@ const RETRATO = (() => {
   }
   function encuadre(a, busto) { // plano de busto para quien tiene cuerpo humano; entero para lo demás. marco: quien ya sabe cómo se le mira
     if (a.marco) return a.marco;
-    if (busto && a.look.m === 'heroes') { const e = (a.look.copete || 0) * (a.m.W ? a.m.busto[1] : 1); if (a.m.W) { const [c, k] = a.m.busto; return [a.alto * (c + .16 * k + e * .1), a.alto * (.86 * k + e * .3)]; } return [a.alto * (.7 + e * .1), a.alto * (.78 + e * .3)]; } a.g.updateMatrixWorld(true); a.mesh.skeleton.update(); a.mesh.computeBoundingBox(); caja.copy(a.mesh.boundingBox).applyMatrix4(a.mesh.matrixWorld); const h = caja.max.y - caja.min.y, w = Math.max(caja.max.x - caja.min.x, (caja.max.z - caja.min.z) * .8);
+    if (busto && a.look.m === 'heroes') { const e = (a.look.copete || 0) * (a.m.W ? a.m.busto[1] : 1); if (a.m.W) { const [c, k] = a.m.busto; return [a.alto * (c + .16 * k + e * .1), a.alto * (.86 * k + e * .3)]; } return [a.alto * (.7 + e * .1), a.alto * (.78 + e * .3)]; } a.g.updateMatrixWorld(true); a.mesh.skeleton.update(); a.mesh.computeBoundingBox(); caja.copy(a.mesh.boundingBox).applyMatrix4(a.mesh.matrixWorld); for (const o of a.galas || []) { o.geometry.computeBoundingBox(); caja.union(gala.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } const h = caja.max.y - caja.min.y, w = Math.max(caja.max.x - caja.min.x, (caja.max.z - caja.min.z) * .8);
     return busto ? [caja.min.y + h * .54, Math.max(h * 1.14, w * .8)] : [caja.min.y + h * .5, Math.max(h * 1.16, w * 1.1)];
   }
   function fondo(x, w, c) { const g = x.createRadialGradient(w * .5, w * .42, w * .05, w * .5, w * .5, w * .75); g.addColorStop(0, claro(c, .35)); g.addColorStop(.45, oscuro(c, .25)); g.addColorStop(1, oscuro(c, .82)); x.fillStyle = g; x.fillRect(0, 0, w, w); }

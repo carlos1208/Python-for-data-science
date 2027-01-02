@@ -168,6 +168,6 @@ async function acaba() { // primero se cobra y se guarda; lo que venga después 
 }
 async function trasLucha() { // al cerrar la ventana de recompensas
   if (LU.arena) return trasArena(); if (LU.inf) return trasInf(); if (LU.vivo) return trasVivo(); if (LU.cro) return trasCro(); const Z = LU.avisoCro, { sala, r, dif } = LU, win = LU.gana; cierra(1); if (win && sala && sala < 3) return empiezaLucha(enemigosSala(r, sala + 1, dif), { r, dif, sala: sala + 1 });
-  const id = 'f' + r, cuenta = win && sala === 3 && !G.visto[id]; if (cuenta) G.visto[id] = 1; const H = LU.hist; await llega(null, { callado: 1 }); if (H) { await trasHist(win); if (!PN) pideSenda(); } else if (cuenta) relato(r, 1); else if (Z && Z.y) abre('cronica'); else if (win) pideSenda();
+  const id = 'f' + r, cuenta = win && sala === 3 && !G.visto[id]; if (cuenta) G.visto[id] = 1; const H = LU.hist; await llega(null, { callado: 1 }); if (H) { await trasHist(win); if (!PN) pideSenda(); } else if (cuenta) relato(r, 1); else if (Z && Z.y) abre('cronica'); else if (win) pideSenda(); if (win) pideMascota();
 }
 const entraMazmorra = (r, dif) => empiezaLucha(enemigosSala(r, 1, dif), { r, dif, sala: 1 });

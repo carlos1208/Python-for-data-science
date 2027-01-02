@@ -31,10 +31,10 @@ const COMBINA = { // lo que se suma al motor de combate
   reaccion(u, w, e) { // qué reacción daría un golpe de e sobre w, o ''
     if (!ELS[e] || !(u.hero || u.owner && u.owner.hero)) return ''; const h = this.marcaDe(w); return h ? reacDe(h.e, e) : '';
   },
-  reacciona(u, w, e) { // un golpe directo ha llegado: deja huella o gasta la que hay
+  reacciona(u, w, e, q = 1) { // un golpe directo ha llegado: deja huella o gasta la que hay. q: lo fuerte que es quien la deja o la gasta, de 0 a 1 (las mascotas pequeñas, menos)
     if (!ELS[e] || !(u.hero || u.owner && u.owner.hero) || u.side === w.side) return; const h = this.marcaDe(w), k = h && reacDe(h.e, e);
-    if (!k) { if (w.dead) return; if (h) { h.t = HUELLA_T; h.src = u; } else { w.buffs.push({ s: 'huella', v: 0, e, t: HUELLA_T, src: u }); this.ev.push({ t: 'huella', u: w, e }); } return; }
-    const R = REAC[k], o = h.src, a = u.owner || u, m = 1 + a.chis; w.buffs = w.buffs.filter(b => b !== h); a.log.reac++; this.ev.push({ t: 'reac', u: w, src: u, id: k }); this.pega(u, w, R.p * m, e); if (!this.over) R.f(this, u, w, e, o, m); if (!this.over && !a.dead && a.hk.reac) this.run(a, 'reac', { w, id: k });
+    if (!k) { if (w.dead) return; if (h) { h.t = HUELLA_T; h.src = u; h.q = Math.max(h.q || 1, q); } else { w.buffs.push({ s: 'huella', v: 0, e, t: HUELLA_T, src: u, ...(q < 1 ? { q } : {}) }); this.ev.push({ t: 'huella', u: w, e }); } return; }
+    const R = REAC[k], o = h.src, a = u.owner || u, m = (1 + a.chis) * Math.min(q, h.q || 1); w.buffs = w.buffs.filter(b => b !== h); a.log.reac++; this.ev.push({ t: 'reac', u: w, src: u, id: k }); this.pega(u, w, R.p * m, e); if (!this.over) R.f(this, u, w, e, o, m); if (!this.over && !a.dead && a.hk.reac) this.run(a, 'reac', { w, id: k });
   },
   valeGolpe(u, w, e, ve) { // lo que vale para la IA dejar una huella o gastarla, en puntos de potencia
     if (!ELS[e] || !(u.hero || u.owner && u.owner.hero)) return 0; const h = this.marcaDe(w), k = h && reacDe(h.e, e); if (k) return REAC[k].p * .85 * (1 + (u.owner || u).chis) + REAC[k].val(this, u, w);

@@ -43,7 +43,7 @@ const pasoCro = (t = Date.now()) => { if (!G || !hayCronica()) return null; cons
 const sitioPaso = p => p && p.k === 'l' ? [p.r, ...lugaresDe(p.r, p.l)[p.i]] : null;
 function avanzaCro() { // el paso está hecho. Devuelve lo que se lee ahora y, si era el último del acto, el acto que se cierra
   const q = cronica(), p = pasoCro(), A = laCronica().a[q.a]; if (!p) return null; const o = { y: p.y }; Object.assign(q, { c: 0, h: 0, m: [], o: -1 });
-  if (++q.p >= A[1].length) { o.acto = q.a; o.sellos = q.q; q.s[q.a] = q.q; q.e.push([cualCronica(q.t), q.a, q.q]); q.e = q.e.slice(-CRONISTA.debe); q.x += 1 + (q.q === CRONISTA.sellos ? 1 : 0); suma('cro'); if (q.q === CRONISTA.sellos) suma('crs'); q.a++; q.p = 0; q.q = CRONISTA.sellos; if (q.a > 3) { q.n++; suma('crf'); o.fin = 1; } o.paga = pagaActo(o.acto, o.sellos); }
+  if (++q.p >= A[1].length) { o.acto = q.a; o.sellos = q.q; q.s[q.a] = q.q; q.e.push([cualCronica(q.t), q.a, q.q]); q.e = q.e.slice(-CRONISTA.debe); q.x += 1 + (q.q === CRONISTA.sellos ? 1 : 0); suma('cro'); if (q.q === CRONISTA.sellos) suma('crs'); q.a++; q.p = 0; q.q = CRONISTA.sellos; if (q.a > 3) { q.n++; suma('crf'); o.fin = 1; o.huevo = huevoLegendario(); } o.paga = pagaActo(o.acto, o.sellos); }
   return o;
 }
 function pagaActo(a, s, k = 1) { const oro = Math.round((6000 + a * 2000) * k), lau = Math.round((12 + a * 4 + s * 2) * k), ch = Math.round((160 + a * 40) * k); G.gold += oro; G.ch = (G.ch | 0) + ch; ganaLaureles(lau); return { oro, lau, ch, tinta: 1 + (s === CRONISTA.sellos ? 1 : 0) }; }
