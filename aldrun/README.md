@@ -27,10 +27,10 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **88 logros** con 246 grados, puntos, cofres y títulos.
 - Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones y retos.
 - **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos de uno contra uno o de dos contra dos. Cada persona juega con **un solo héroe**, el que elija entre los suyos que tengan al menos nivel 10. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
-- **Arena**: combates contra los grupos de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
+- **Arena**: duelos contra los héroes de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
 - **El Infierno**, desde el nivel 100: pisos sin final bajo la aldea, cada uno más duro que el anterior, con guardianes, castigos que cambian cada semana, pactos que se eligen y los mejores premios en lo más hondo.
 - **La cumbre**, para cuando ya no se sube de nivel: torneo de doce victorias o tres caídas con favores que se eligen, una ley que cambia cada semana, un cofre semanal y honores que solo se lucen.
-- **Campo de entrenamiento**: muñecos para probar el daño, el aguante, las curas y los efectos de uno, dos o tres héroes, con un informe que dice si la configuración sirve y por qué.
+- **Campo de entrenamiento**: muñecos para probar el daño, el aguante, las curas y los efectos del héroe, con un informe que dice si la configuración sirve y por qué.
 
 ## Controles
 
@@ -86,7 +86,7 @@ El aspecto viaja en diez letras, once con estela (`aspectoDe`, en `partida.js`) 
 - **Trazo de tinta y luz en tres tonos** (`modelos.js`): cada figura, árbol, roca o casa lleva un contorno oscuro de su mismo color. El grosor se cambia en `TRAZO.g`; con 0 no se dibuja.
 - **Solo lo que se ve** (`mundo3d.js`, «Criba»): el decorado y las figuras que caen fuera de la pantalla no se mandan a la gráfica, y eso compensa lo que cuesta el trazo.
 - **Los sombreadores no se tiran** (`sueltaMat`, en `modelos.js`): al soltar una figura se guarda su sombreador ya compilado. Antes se volvía a compilar con cada retrato, y era lo más lento de abrir un mapa.
-- **El grupo en el mapa** (`viaje.js`): al pararse, los compañeros se abren a los lados de quien guía, la mascota se queda a su derecha y los monstruos que hayan quedado encima se apartan.
+- **En el mapa** (`viaje.js`): al pararse, quienes acompañan se abren a los lados de quien guía, la mascota se queda a su derecha y los monstruos que hayan quedado encima se apartan.
 
 ## Luz, texturas y movimiento
 
@@ -172,7 +172,7 @@ Se juega con un solo héroe. Los demás, hasta doce en total, descansan en **Mis
 - **Empezar de nuevo**: cuando un héroe llega al nivel 200, los que se creen después empiezan en el 100, con equipo de su senda, algo de dinero y los capítulos anteriores cerrados.
 - **Las partidas de antes**, con tres héroes a la vez, se convierten solas: quien iba primero sigue jugando y los otros dos pasan a la posada con su equipo.
 
-En compañía y en la arena de tres contra tres siguen saliendo varios: en la primera, uno por persona; en la segunda, los que se elijan de la posada.
+En compañía va un héroe por persona, y en la arena se lucha uno contra uno.
 
 Las reglas están en `vidas.js` y la ventana, en `posada.js`.
 
@@ -216,19 +216,19 @@ Con el vínculo a medias, el botón abre su ficha. Sus golpes, curas y escudos s
 
 Se abren con **Oficios** en el menú (tecla `F`). Cada héroe puede tener dos de los ocho, y cocinar sabe cualquiera. Los primeros son gratis; cambiar uno cuesta coronas, y lo aprendido se conserva por si se vuelve a él.
 
-- **Los que van con la clase**: cuatro por clase, señalados con una estrella. Se aprenden un 25 % más deprisa. La ventana propone las tres mejores parejas para cada héroe y, de un toque, un reparto para todo el grupo que procura no repetir.
+- **Los que van con la clase**: cuatro por clase, señalados con una estrella. Se aprenden un 25 % más deprisa. La ventana propone las tres mejores parejas para cada héroe.
 - **Lo que dan**: cada oficio le suma algo en combate a quien lo practica (vitalidad, potencia, curas, ritmo, daño fijo, crítico, resistencia o escudos), y crece con su nivel.
 - **Sinergia**: quien recoge y fabrica gasta un 25 % menos de su material en su taller (arqueología con alquimia alarga los elixires); con dos oficios de campo recoge un 25 % más, y con dos de taller le salen más obras maestras.
-- **Solo se ve lo que se sabe**: en cada mapa hay cinco yacimientos (tres en la entrada de la mazmorra), vetas, troncos, plantas y una excavación propios de la región, pero solo aparecen los de los oficios de quienes van en el grupo.
-- **Con su herramienta**: se tocan, el grupo va hasta allí y quien sabe guarda el arma, saca el pico, el hacha, la hoz o la pala, trabaja y vuelve a empuñarla. La herramienta mejora de piedra a cristal cada diez niveles del oficio. De cada uno salen entre 6 y 12 materiales, y a veces 3 piedras en bruto. Vuelven a brotar a las cuatro victorias.
-- **Desde la posada**: los héroes que no van en el grupo trabajan en los talleres igual, y cada cuatro victorias mandan un puñado de lo que saben recoger.
+- **Solo se ve lo que se sabe**: en cada mapa hay cinco yacimientos (tres en la entrada de la mazmorra), vetas, troncos, plantas y una excavación propios de la región, pero solo aparecen los de los oficios de quien se está jugando.
+- **Con su herramienta**: se tocan, el héroe va hasta allí, guarda el arma, saca el pico, el hacha, la hoz o la pala, trabaja y vuelve a empuñarla. La herramienta mejora de piedra a cristal cada diez niveles del oficio. De cada uno salen entre 6 y 12 materiales, y a veces 3 piedras en bruto. Vuelven a brotar a las cuatro victorias.
+- **Desde la posada**: los héroes que descansan trabajan en los talleres igual, y cada cuatro victorias mandan un puñado de lo que saben recoger.
 
 Cada oficio sube hasta el nivel 50.
 
 - **Talleres**: la herrería hace armas y cascos; la joyería, amuletos, anillos y reliquias; la sastrería, capas, cinturones y botas. Se elige la calidad, desde raro hasta único.
 - **Objetos únicos**: uno por hueco en cada conjunto, desde el de nivel 10. Tienen un 10 % más de características que uno legendario y un poder que no da ninguna otra cosa. No salen de la tienda, la forja ni el botín. Piden vestigios de arqueología y dos niveles de oficio por cada conjunto: con el oficio al 40 se hacen los de nivel 200. Se pueden vender a otras personas en el mercado.
-- **Botica**: seis elixires que hacen más fuerte al grupo durante doce victorias. Se lleva uno a la vez, además de una comida, y no valen en compañía ni en la arena.
-- **Cocina**: golosinas para las mascotas y cinco platos para el grupo. Un plato dura quince victorias, y el banquete, veinticuatro; da más experiencia, oro o materiales, o cuida del nido. No cambia ninguna regla del combate.
+- **Botica**: seis elixires que hacen más fuerte al héroe durante doce victorias. Se lleva uno a la vez, además de una comida, y no valen en compañía ni en la arena.
+- **Cocina**: golosinas para las mascotas y cinco platos para el héroe. Un plato dura quince victorias, y el banquete, veinticuatro; da más experiencia, oro o materiales, o cuida del nido. No cambia ninguna regla del combate.
 - **Pedidos**: tres encargos de los vecinos, que cambian cada ocho victorias.
 - **De varias en varias**: en los talleres, la cocina, la botica y al tallar gemas se elige hacer 1, 5, 10 o el máximo. El botón dice cuántas saldrán y lo que gastan en total, contando los materiales, las coronas y el sitio de la bolsa. Es lo mismo que hacerlas una a una, también en la suerte y en lo que se aprende (`enTanda`, en `oficios.js`). Si se van a gastar hallazgos, vestigios o trofeos en varias, pregunta antes.
 
@@ -255,7 +255,7 @@ Cada pieza de arma tiene una forma, y cada clase lleva solo las suyas:
 
 La forma cambia tres cosas: el don que da siempre (en tantos por ciento, así que vale lo mismo a cualquier nivel), el Golpe de arma con su alcance y la figura del héroe, con lo que lleva en cada mano y cómo ataca. Unas rinden más para quien aguanta, otras para quien pega o cura, y se tiene en cuenta al decir a quién le sirve una pieza.
 
-La tienda y la forja ofrecen las del héroe elegido, y los talleres, las de todo el grupo. En **Forja → Tipo de arma** se refunde la que se lleva por otra forma, sin perder calidad, gemas, rango ni esencia. Las únicas y las de jefe se adaptan a quien las empuña: su forma se elige gratis.
+La tienda y la forja ofrecen las del héroe elegido, y los talleres, las suyas. En **Forja → Tipo de arma** se refunde la que se lleva por otra forma, sin perder calidad, gemas, rango ni esencia. Las únicas y las de jefe se adaptan a quien las empuña: su forma se elige gratis.
 
 `armas.js` son las reglas y `manos.js`, las figuras, la funda y las herramientas.
 
@@ -281,7 +281,7 @@ Legendarias que potencian los poderes de una sola clase. La Vara de Yesquero, po
 
 - **Arma, casco, capa y reliquia**: cada una potencia un poder concreto. Le dan más fuerza, más área, más alcance, menos recarga, un rebote, un escudo, un estado, o adelantan otro poder. Hay veinte por clase: ocho para toda la clase y cuatro para cada senda.
 - **Amuleto, anillo, cinturón y botas**: un conjunto por senda. Con dos piezas suben tres de sus poderes; con las cuatro, una regla nueva.
-- **De dónde salen**: los monstruos las sueltan de vez en cuando y los jefes, muy a menudo. Siempre son para la clase de alguien del grupo, casi siempre para su senda y casi siempre de las que aún no se tienen. Tras nueve victorias sin ninguna, la siguiente la trae seguro. Los cofres de la arena también pueden dar una.
+- **De dónde salen**: los monstruos las sueltan de vez en cuando y los jefes, muy a menudo. Siempre son para la clase de quien se está jugando, casi siempre para su senda y casi siempre de las que aún no se tienen. Tras nueve victorias sin ninguna, la siguiente la trae seguro. Los cofres de la arena también pueden dar una.
 - **Esencias**: extraer una pieza la destruye y enseña su esencia para siempre. Las aprendidas se imprimen, por coronas, en cualquier legendaria, única o ancestral del mismo sitio, así que se puede tener a la vez el poder de una pieza única y el de una de clase. La esencia que hubiera antes no se pierde: queda aprendida.
 - **Van con el héroe**: al ponerse una pieza mejor, la esencia pasa sola a la nueva.
 - **Se ven**: las casillas llevan un rombo del color de la clase; la barra y el libro marcan con un rombo dorado los poderes potenciados, y al lanzarlos aparece un sello de oro en el suelo. En el libro, cada poder dice también qué pieza lo potenciaría.
@@ -314,7 +314,7 @@ Niveles de leyenda a partir del 100, en **Personaje**, en **Paragón**.
 
 ## Saber a quién le sirve una pieza
 
-En la tienda, la vitrina, la forja, los talleres, el mercado entre jugadores y el botín, cada pieza lleva debajo la cara de los tres héroes con lo que ganarían o perderían al ponérsela: en verde, quien mejora; en rojo, quien sale perdiendo; en gris, quien no tiene nivel. La cuenta mira la senda de cada uno y también los conjuntos que se completan o se rompen. En la bolsa, la cara de quien gana sale en la esquina de la casilla, y la flecha verde deja a la vista solo lo que mejora a alguien. Al comprar o fabricar algo que sirve, se puede poner sin salir de la ventana. Vender de golpe nunca se lleva lo que le mejora el equipo a alguien.
+En la tienda, la vitrina, la forja, los talleres, el mercado entre jugadores y el botín, cada pieza lleva debajo lo que el héroe ganaría o perdería al ponérsela: en verde, si mejora; en rojo, si sale perdiendo; en gris, si no tiene nivel. La cuenta mira su senda y también los conjuntos que se completan o se rompen. En la bolsa, la cara de quien gana sale en la esquina de la casilla, y la flecha verde deja a la vista solo lo que mejora a alguien. Al comprar o fabricar algo que sirve, se puede poner sin salir de la ventana. Vender de golpe nunca se lleva lo que le mejora el equipo a alguien.
 
 ## Poderes a medida
 
@@ -322,7 +322,7 @@ En la ventana **Hechizos**, cada héroe tiene lo suyo, y todo se cambia gratis y
 
 - **La barra**: doce poderes de todos los que sabe, hasta 25: sobra sitio para llevar lo de siempre y lo que solo sirve contra algunos. Se cambian de sitio con las flechas o arrastrando, y un poder de la lista entra tocando el hueco donde va. Si nadie la toca, lleva la recomendada para su senda y su nivel, y se renueva sola al aprender.
 - **Niveles**: un punto cada cuatro niveles del héroe, 50 en total. Cada poder sube hasta cuatro niveles más de los que trae: gana un 7 % de fuerza en cada uno y, algunos, alcance, un turno menos de recarga o 1 PA menos de coste. Los niveles altos cuestan más puntos, así que no llega para todo.
-- **Automático**: el de base piensa por su cuenta con los doce de la barra. Con **Mi secuencia** se le escribe una lista de hasta catorce pasos, cada uno con su condición («Si alguien está mal», «Alcanza a dos o más», «Tiene el recurso lleno»…), si cada turno empieza por el primero o sigue por donde iba, y qué hace al acabarla. El movimiento sigue siendo cosa suya. Vale también en compañía y para el grupo que defiende en la arena.
+- **Automático**: el de base piensa por su cuenta con los doce de la barra. Con **Mi secuencia** se le escribe una lista de hasta catorce pasos, cada uno con su condición («Si alguien está mal», «Alcanza a dos o más», «Tiene el recurso lleno»…), si cada turno empieza por el primero o sigue por donde iba, y qué hace al acabarla. El movimiento sigue siendo cosa suya. Vale también en compañía y para el héroe que defiende en la arena.
 
 `poderes.js` son las reglas y `libro.js`, la ventana.
 
@@ -342,7 +342,7 @@ No se venden ni se fabrican. Lo del taller se elige y sale seguro; esto hay que 
 ## Ritmo y reacciones
 
 - **Ritmo**: cada poder distinto que se encadena en el mismo turno suma un 10 % a lo que hace el siguiente, hasta un 40 %. Repetir uno corta la racha.
-- **Reacciones**: un golpe deja en el enemigo la huella de su elemento, y otro golpe de un elemento distinto la hace reaccionar. Da igual quién dé cada uno, así que un grupo con varios elementos reacciona más. En la ventana **Grupo** están las que puede hacer el tuyo.
+- **Reacciones**: un golpe deja en el enemigo la huella de su elemento, y otro golpe de un elemento distinto la hace reaccionar. Da igual quién dé cada uno, así que una mascota de otro elemento o una compañía variada reaccionan más.
 
 `combos.js` son las reglas y `chispazos.js`, cómo se ven.
 
@@ -362,9 +362,9 @@ Están en **Misiones → Logros**, en nueve ramas. Cada grado da puntos y oro; l
 
 ## Arena
 
-Cada persona decide en **Arena → Defensa** si quiere que la reten, con qué héroes se defiende y cómo se llama su grupo. Quien ataca juega su bando y el juego mueve a los que defienden. Todos luchan con el mismo nivel y un equipo parecido. Lo único que cada cual trae de casa es su armadura de duelo.
+Cada persona decide en **Arena → Defensa** si quiere que la reten, con cuál de sus héroes se defiende y cómo se llama su casa. Quien ataca juega con el suyo y el juego mueve al que defiende. Los dos luchan con el mismo nivel y un equipo parecido. Lo único que cada cual trae de casa es su armadura de duelo.
 
-Lo que se comparte está en `arena/<persona>`: la ficha del grupo y, debajo, las grabaciones de sus últimos ataques. Cada cual escribe solo en lo suyo. Una grabación es la semilla del combate y las órdenes: el aparato de quien defiende lo vuelve a jugar entero y solo cuenta el resultado si le sale igual. Si cambian las reglas del combate, las grabaciones viejas dejan de valer (`reglasArena`).
+Lo que se comparte está en `arena/<persona>`: la ficha de quien defiende y, debajo, las grabaciones de sus últimos ataques. Cada cual escribe solo en lo suyo. Una grabación es la semilla del combate y las órdenes: el aparato de quien defiende lo vuelve a jugar entero y solo cuenta el resultado si le sale igual. Si cambian las reglas del combate, las grabaciones viejas dejan de valer (`reglasArena`).
 
 Quien está invitado solo para ver el juego puede leer, pero no guardar. Su página enseña lo suyo en la sala y la de quien creó el juego lo comprueba y lo guarda cuando coinciden.
 
@@ -385,8 +385,8 @@ Con la IA en los dos bandos y grupos iguales, llevarla entera y al máximo gana 
 
 Lo que queda por hacer al llegar arriba. Las reglas están en `favores.js` y `cumbre.js`, y las ventanas en `gloria.js`.
 
-- **Ley de la semana**: once leyes que cambian el combate para los dos bandos en toda la arena. Cambia cada lunes y no se repite hasta pasadas once semanas, así que cada semana conviene otro grupo. Va escrita en la grabación del combate.
-- **Torneo** (Arena → Torneo, desde el nivel 20): hasta doce victorias o tres caídas. Todos llevan el mismo equipo, más su armadura de duelo. Tras cada victoria se elige uno de tres **favores del público**, veinte en total, que se suman y suben de grado; tras una caída se puede cambiar uno. Los rivales son cada vez más fuertes y también traen favores, y uno de cada tres es el grupo de otra persona, si lo hay. No mueve los puntos de la liga. Si se cierra el juego a medias, se sigue donde estaba.
+- **Ley de la semana**: once leyes que cambian el combate para los dos bandos en toda la arena. Cambia cada lunes y no se repite hasta pasadas once semanas, así que cada semana conviene otro héroe u otra senda. Va escrita en la grabación del combate.
+- **Torneo** (Arena → Torneo, desde el nivel 20): hasta doce victorias o tres caídas. Todos llevan el mismo equipo, más su armadura de duelo. Tras cada victoria se elige uno de tres **favores del público**, veinte en total, que se suman y suben de grado; tras una caída se puede cambiar uno. Los rivales son cada vez más fuertes y también traen favores, y uno de cada tres es el héroe de otra persona, si lo hay. No mueve los puntos de la liga. Si se cierra el juego a medias, se sigue donde estaba.
 - **Recompensas**: laureles, oro y experiencia por cada victoria; una pieza de equipo con tres, una de clase con seis y otra con doce. Dos torneos al día dan la recompensa entera.
 - **Cofre de la semana** (Misiones → Cofre, desde el nivel 100): nueve casillas que se llenan ganando en la arena, venciendo a jefes y cazando. El lunes se elige una sola cosa entre las que den las casillas llenas. Si no se abre, espera.
 - **Laureles y honores**: los laureles salen de la arena, de los duelos, del Infierno y del cofre, y se gastan en nueve halos y cinco huellas que ven también los demás. No dan ninguna ventaja. Algunos piden además una hazaña.
@@ -395,10 +395,10 @@ La IA jugando por los dos bandos saca entre cinco y seis victorias de media en u
 
 ## La estatua de la plaza
 
-En medio de cada campamento está la figura de quien va primero en la clasificación de la arena: otra persona, un grupo del juego o tu grupo. Tocándola se abre su placa, y desde ahí se le reta. Las reglas están en `trono.js`, y la figura y la ventana, en `estatua.js`.
+En medio de cada campamento está la figura de quien va primero en la clasificación de la arena: otra persona, un rival del juego o tú. Tocándola se abre su placa, y desde ahí se le reta. Las reglas están en `trono.js`, y la figura y la ventana, en `estatua.js`.
 
 - **Premio de la semana**: 25 laureles la primera vez que se le vence, da igual desde qué ventana se le rete. Si quien va primero eres tú, el rival es quien va detrás.
-- **Cansancio**: los grupos del juego que llegan tan arriba luchan con un 160 % de tu fuerza. Cada derrota en la que se aguanten tres rondas les quita 16 puntos, hasta quedar al 100 %, y también valen menos en la clasificación. El lunes vuelven a estar enteros. Los grupos de otras personas no se cansan: siempre se lucha de igual a igual.
+- **Cansancio**: los rivales del juego que llegan tan arriba luchan con un 160 % de tu fuerza. Cada derrota en la que se aguanten tres rondas les quita 16 puntos, hasta quedar al 100 %, y también valen menos en la clasificación. El lunes vuelven a estar enteros. Los héroes de otras personas no se cansan: siempre se lucha de igual a igual.
 - **Tu estatua**: se elige qué héroe posa, una de ocho posturas y una de doce frases para la placa. Las frases están escritas de antemano porque las ven los demás. Mientras sea la tuya hay un tributo al día, con oro y cuatro laureles.
 - **De qué está hecha**: bronce, plata, oro, jade, cristal o mármol, según la liga. Se vacía a partir de la figura vestida del héroe en una sola malla, sin huesos que mover, y se guardan las cuatro últimas.
 
@@ -408,12 +408,12 @@ Con la IA en los dos bandos, al primero del juego no se le vence cuando está en
 
 Un pozo de lava en cada campamento, a la derecha de la estatua. Se abre al nivel 100, y también se llega desde el mapa del mundo. Las reglas están en `infierno.js`, y las ventanas y los pisos, en `abismo.js`.
 
-- **Pisos sin límite**: van de cinco en cinco, y cada cinco son un círculo con el terreno quemado de una región y su jefe de guardián. Cada piso es un 4,5 % más duro que el anterior. Los enemigos salen del nivel y el equipo del grupo, así que lo que baja a cada cual es cómo juega y cómo va armado, no el nivel que tenga.
-- **Castigos**: tres reglas contra el grupo, de ocho posibles, que cambian cada lunes. Entran en los pisos 6, 16 y 26, y cada una dice cómo se le responde.
+- **Pisos sin límite**: van de cinco en cinco, y cada cinco son un círculo con el terreno quemado de una región y su jefe de guardián. Cada piso es un 4,5 % más duro que el anterior. Los enemigos salen del nivel y el equipo del héroe, así que lo que baja a cada cual es cómo juega y cómo va armado, no el nivel que tenga.
+- **Castigos**: tres reglas en contra, de ocho posibles, que cambian cada lunes. Entran en los pisos 6, 16 y 26, y cada una dice cómo se le responde.
 - **Pactos**: al vencer a un guardián se elige uno de tres, de catorce posibles. Dura toda la bajada, da algo y cobra algo, y algunos se refuerzan al repetirlos.
 - **Caer** acaba la bajada, pero lo cobrado se queda. Se puede volver a empezar en el círculo siguiente al último guardián vencido, con los pactos que tocaban por elegir. Si se cierra el juego a mitad de un piso se puede repetir, dos veces por bajada.
 - **Premios**: coronas, experiencia, materiales y chatarra en cada piso, y un cofre por guardián y semana con laureles, gemas y una pieza: ancestral en los círculos impares y de clase en los pares. Cuanto más hondo, mejor **temple**, que aquí llega a +14 (en las mazmorras, a +9).
-- **Clasificación de la semana**: los pisos, los guardianes y los castigos son iguales para todos. Salen los grupos del juego y los de las personas que están a la vista en la arena.
+- **Clasificación de la semana**: los pisos, los guardianes y los castigos son iguales para todos. Salen los rivales del juego y las personas que están a la vista en la arena.
 
 Con la IA jugando sola y tres intentos por bajada, un grupo de nivel 200 recién equipado llega de media al piso 19, uno bien equipado al 28 y uno con todo al máximo al 34 (`node tests/infierno.js fuerza`).
 
@@ -421,7 +421,7 @@ Con la IA jugando sola y tres intentos por bajada, un grupo de nivel 200 recién
 
 Un muñeco en cada campamento. También se llega desde el mapa del mundo y desde la ventana de Personaje («Probarlo en el campo»). Las reglas están en `entreno.js`; el recinto, en `campo.js`; el informe, en `informe.js`, y sus gráficas, en `grafica.js`.
 
-- **Pruebas**: daño a uno, daño a varios, aguante, curación y combate completo, con uno, dos o tres héroes. Se elige el elemento del muñeco, cuántas rondas dura y cuánto pega. En aguante y curación el muñeco ataca según el nivel del grupo y va subiendo hasta que cae alguien.
+- **Pruebas**: daño a uno, daño a varios, aguante, curación y combate completo. Se elige el elemento del muñeco, cuántas rondas dura y cuánto pega. En aguante y curación el muñeco ataca según el nivel del héroe y va subiendo hasta que cae alguien.
 - **Cambiar sin salir**: senda, puntos, talentos, poderes y sus niveles, barra, automático, equipo y mascota se cambian con sus ventanas de siempre. Cada cambio pone el marcador a cero. Dentro no se gasta ni se vende nada: lo que toca la bolsa o el dinero está cerrado.
 - **La partida de verdad no se entera** hasta salir. Entonces se pregunta si quedarse con los cambios o volver a lo de antes. Si algo falla a mitad, se vuelve con lo de antes.
 - **Medir**: repite la prueba en automático, entre 8 y 30 veces, hasta que el margen sea pequeño, y la compara con lo corriente a ese nivel (equipo común y reparto recomendado) y con la mejor versión del mismo héroe. Lo que se juega a mano sale aparte, porque es una sola muestra.
@@ -446,7 +446,7 @@ La introducción se ve al empezar la primera aventura y se puede repetir desde l
 - **Lo que no va en la app**: la sala, la arena con otras personas y el mercado usan los datos compartidos del juego en Claude, así que ahí no salen.
 - **Gráficos**: bajos, medios o altos, en Ajustes. Los mismos nombres piden menos en un móvil que en un ordenador: menos puntos, sombras más pequeñas y menos hierba.
 - **Entrada a un mapa**: el suelo se pinta por trozos y los materiales se preparan con el telón echado, para no pedirle todo a la gráfica de una vez.
-- **Si el móvil cierra el juego**: antes de entrar en un mapa queda una marca en el aparato, que se quita cuando lleva unos segundos yendo bien. Si al abrir sigue puesta, el juego entra con los gráficos en bajos y lo cuenta. Si vuelve a pasar con los gráficos en bajos, además lleva al grupo a la Pradera. No se pierde nada más.
+- **Si el móvil cierra el juego**: antes de entrar en un mapa queda una marca en el aparato, que se quita cuando lleva unos segundos yendo bien. Si al abrir sigue puesta, el juego entra con los gráficos en bajos y lo cuenta. Si vuelve a pasar con los gráficos en bajos, además lleva al héroe a la Pradera. No se pierde nada más.
 - **Modo seguro**: el enlace que hay debajo de «Continuar», en la portada, entra directamente así.
 
 ## Archivos
