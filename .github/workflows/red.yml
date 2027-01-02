@@ -3,7 +3,7 @@ name: Aldrún en línea
 on:
   push:
     branches: ['claude/**']
-    paths: ['aldrun/servidor/**', 'aldrun/red.js', 'aldrun/amigos.js', 'aldrun/tests/amigos.js', 'aldrun/tests/red.js', 'aldrun/tests/gente.js', 'aldrun/tests/servidor.js', '.github/workflows/red.yml']
+    paths: ['aldrun/servidor/**', 'aldrun/red.js', 'aldrun/google.js', 'aldrun/amigos.js', 'aldrun/tests/amigos.js', 'aldrun/tests/red.js', 'aldrun/tests/gente.js', 'aldrun/tests/servidor.js', '.github/workflows/red.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,6 +27,8 @@ jobs:
           cp "$GITHUB_WORKSPACE/aldrun/servidor/esquema.sql" supabase/migrations/20270101000000_aldrun.sql
           cp "$GITHUB_WORKSPACE/aldrun/servidor/entra/index.ts" supabase/functions/entra/index.ts
           printf '\n[functions.entra]\nverify_jwt = false\n' >> supabase/config.toml
+          printf '\n[auth.external.google]\nenabled = true\nclient_id = "deprueba.apps.googleusercontent.com"\nsecret = "deprueba"\n\n[auth.external.gitlab]\nenabled = true\nclient_id = "deprueba"\nsecret = "deprueba"\nurl = "http://172.17.0.1:24399"\n' >> supabase/config.toml # «gitlab» es un proveedor de mentira que levanta tests/red.js: hace el papel de Google
+          sed -i -E '/^\[auth\]/,/^\[auth\.email\]/{s/^enable_signup = .*/enable_signup = false/;s/^enable_manual_linking = .*/enable_manual_linking = true/;s#^additional_redirect_urls = .*#additional_redirect_urls = ["http://127.0.0.1:24398/", "com.cronicasdealdrun.juego://entra"]#}' supabase/config.toml; grep -nE '^enable_signup|^enable_manual|^additional_' supabase/config.toml
           sed -i -E 's/= 543(2[0-9])$/= 243\1/' supabase/config.toml; grep -n 'port = ' supabase/config.toml | head -12 # los puertos de fábrica caen donde el sistema reparte los suyos, y a veces están cogidos
           arranca() { supabase start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,storage-api,supavisor > arranque.txt 2>&1; }
           arranca || { tail -5 arranque.txt | cut -c1-600; supabase stop --no-backup > /dev/null 2>&1 || true; sleep 5; arranca || { tail -50 arranque.txt | cut -c1-600; exit 1; }; }
@@ -37,7 +39,7 @@ jobs:
           psql "$DB_URL" -q -c "insert into privado.invitaciones (codigo, quedan) values ('pruebared1', 30)"
       - name: Cuentas, datos y canales
         run: |
-          cd "$RUNNER_TEMP/red"; . ./estado.env; export RED_URL="$API_URL" RED_CLAVE="${PUBLISHABLE_KEY:-$ANON_KEY}" RED_SECRETA="${SECRET_KEY:-$SERVICE_ROLE_KEY}"; echo "::add-mask::$RED_SECRETA"
+          cd "$RUNNER_TEMP/red"; . ./estado.env; export RED_URL="$API_URL" RED_CLAVE="${PUBLISHABLE_KEY:-$ANON_KEY}" RED_SECRETA="${SECRET_KEY:-$SERVICE_ROLE_KEY}" RED_FALSO=24399; echo "::add-mask::$RED_SECRETA"
           node "$GITHUB_WORKSPACE/aldrun/tests/red.js"; psql "$DB_URL" -q -c "delete from privado.intentos"
       - name: Un duelo entre dos navegadores
         run: |

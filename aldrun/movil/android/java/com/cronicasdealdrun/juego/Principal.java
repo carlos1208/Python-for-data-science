@@ -61,7 +61,7 @@ public class Principal extends Activity {
   private long ultimoAtras = -9999, ultimaCaida = -99999;
   private int caidas = 0;
   private final ExecutorService disco = Executors.newSingleThreadExecutor();
-  private final AtomicReference<String> porGuardar = new AtomicReference<String>();
+  private final AtomicReference<String> porGuardar = new AtomicReference<String>(), vuelta = new AtomicReference<String>();
 
   @Override protected void onCreate(Bundle estado) {
     super.onCreate(estado);
@@ -88,7 +88,20 @@ public class Principal extends Activity {
       });
     }
     pantallaCompleta();
+    if (estado == null) apuntaVuelta(getIntent());
     abreJuego();
+  }
+
+  // ---- La vuelta desde Google: se apunta y la recoge el juego, esté ya abierto o se acabe de abrir ----
+  private boolean apuntaVuelta(Intent i) {
+    Uri u = i == null ? null : i.getData();
+    if (u == null || !getPackageName().equals(u.getScheme()) || !"entra".equals(u.getHost()) || u.toString().length() > 2000) return false;
+    vuelta.set(u.toString());
+    return true;
+  }
+  @Override protected void onNewIntent(Intent i) {
+    super.onNewIntent(i);
+    if (apuntaVuelta(i) && web != null) web.evaluateJavascript("window.vueltaGoogle && vueltaGoogle()", null);
   }
 
   private void abreJuego() {
@@ -274,6 +287,20 @@ public class Principal extends Activity {
       });
       return true;
     }
+
+    @JavascriptInterface public void google(final String u) { // abre la página de entrada en el navegador del móvil, en una pestaña encima del juego si el navegador sabe hacerlo
+      final Uri d = Uri.parse(u);
+      if (!"https".equals(d.getScheme())) return;
+      runOnUiThread(new Runnable() {
+        @Override public void run() {
+          Bundle b = new Bundle();
+          b.putBinder("android.support.customtabs.extra.SESSION", null);
+          try { startActivity(new Intent(Intent.ACTION_VIEW, d).putExtras(b)); } catch (RuntimeException e) { Log.w(TAG, "sin navegador", e); Toast.makeText(Principal.this, "No hay navegador en este móvil", Toast.LENGTH_LONG).show(); }
+        }
+      });
+    }
+
+    @JavascriptInterface public String vuelta() { return vuelta.getAndSet(null); }
 
     @JavascriptInterface public String aparato() { return Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE; }
   }

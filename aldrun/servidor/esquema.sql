@@ -21,6 +21,12 @@ $$ select exists (select 1 from privado.miembros where id = (select auth.uid()))
 revoke all on function privado.es_miembro() from public, anon;
 grant execute on function privado.es_miembro() to authenticated;
 
+-- Para que el juego sepa si quien entra con Google ya ha puesto su código. Solo contesta por quien pregunta
+create or replace function public.soy_miembro() returns boolean language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from privado.miembros where id = (select auth.uid())) $$;
+revoke all on function public.soy_miembro() from public, anon;
+grant execute on function public.soy_miembro() to authenticated;
+
 -- Las dos que usa la función «entra»; nadie más puede llamarlas. quien es una huella de la dirección desde la que se pide, nunca la dirección
 create or replace function public.entra_reserva(p_codigo text, p_quien text) returns text language plpgsql security definer set search_path = '' as $$
 declare n int;

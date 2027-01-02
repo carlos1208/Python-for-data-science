@@ -20,13 +20,13 @@ select pg_temp.falla($$insert into public.docs (ruta, d) values ('arena/00000000
 select pg_temp.falla($$select * from privado.miembros$$, 'leer los miembros'), pg_temp.falla($$select * from privado.invitaciones$$, 'leer las invitaciones'), pg_temp.falla($$select public.entra_reserva('pruebauno', 'x3')$$, 'gastar un código a mano'), pg_temp.falla($$select public.entra_alta('00000000-0000-4000-8000-00000000000c', 'x')$$, 'darse de alta a mano');
 
 select pg_temp.soy('00000000-0000-4000-8000-00000000000b');
-select pg_temp.vale((select count(*) from public.docs) = 3, 've lo de la arena y el mercado, y no la partida ajena'), pg_temp.vale(not exists (select 1 from public.docs where ruta like 'data/%'), 'no lee la partida de otro');
+select pg_temp.vale(public.soy_miembro(), 'sabe que es miembro'); select pg_temp.vale((select count(*) from public.docs) = 3, 've lo de la arena y el mercado, y no la partida ajena'), pg_temp.vale(not exists (select 1 from public.docs where ruta like 'data/%'), 'no lee la partida de otro');
 update public.docs set d = '{"v":9}' where ruta = 'mercado/00000000-0000-4000-8000-00000000000a'; select pg_temp.vale((select d->>'v' from public.docs where col = 'mercado') = '2', 'no cambia lo de otro');
 select pg_temp.falla($$insert into public.docs (ruta, d) values ('data/users/00000000-0000-4000-8000-00000000000a/save', '{}') on conflict (ruta) do update set d = excluded.d$$, 'pisar la partida de otro');
 
 select pg_temp.soy('00000000-0000-4000-8000-00000000000c');
-select pg_temp.vale((select count(*) from public.docs) = 0, 'quien no es miembro no ve nada'), pg_temp.falla($$insert into public.docs (ruta, d) values ('arena/00000000-0000-4000-8000-00000000000c', '{}')$$, 'escribir sin ser miembro');
+select pg_temp.vale(not public.soy_miembro(), 'sabe que no es miembro'); select pg_temp.vale((select count(*) from public.docs) = 0, 'quien no es miembro no ve nada'), pg_temp.falla($$insert into public.docs (ruta, d) values ('arena/00000000-0000-4000-8000-00000000000c', '{}')$$, 'escribir sin ser miembro');
 select pg_temp.vale(privado.canal_vale('plaza') and privado.canal_vale('mesa:ab12') and privado.canal_vale('mapa:0.3.12') and not privado.canal_vale('mesa:ab1') and not privado.canal_vale('otra') and not privado.canal_vale('mapa:1.2'), 'los canales que hay');
-reset role; set local role anon; select pg_temp.soy(null); select pg_temp.falla($$select * from public.docs$$, 'leer sin cuenta'), pg_temp.falla($$select privado.es_miembro()$$, 'llamar a lo privado sin cuenta');
+reset role; set local role anon; select pg_temp.soy(null); select pg_temp.falla($$select * from public.docs$$, 'leer sin cuenta'), pg_temp.falla($$select privado.es_miembro()$$, 'llamar a lo privado sin cuenta'), pg_temp.falla($$select public.soy_miembro()$$, 'preguntar sin cuenta');
 reset role; select 'Permisos bien' as prueba;
 rollback;

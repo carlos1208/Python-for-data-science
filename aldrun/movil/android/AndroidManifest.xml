@@ -26,6 +26,13 @@
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <!-- La vuelta desde Google: el navegador devuelve aquí a la persona (ver google.js) -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="com.cronicasdealdrun.juego" android:host="entra" />
+      </intent-filter>
     </activity>
   </application>
 </manifest>
