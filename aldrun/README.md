@@ -10,7 +10,8 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Combate en cuadrícula**: PA y PM, línea de visión, empujes, trampas, glifos, invocaciones, escudos, venenos y estados que se combinan entre clases.
 - **Ventajas entre elementos**: agua vence a fuego, fuego a tierra, tierra a aire y aire a agua. Un golpe al elemento que vences hace un 25 % más de daño, y al que te vence, un 20 % menos. Cuenta el elemento del monstruo o el de la senda del héroe. Quien lucha en solitario sufre solo la mitad de cada desventaja.
 - **Historia en diez capítulos**, uno por región: personajes con los que hablar, respuestas que se recuerdan, pistas que buscar, combates con objetivo y un final que depende de lo que se elija. Cada jefe tiene su porqué.
-- **20 mascotas** que nacen de huevos, crecen, siguen a su dueño por el mapa y pelean a su lado, con un gran truco que se lanza a mano y cuatro pelajes cada una.
+- **Un héroe cada vez**: cada uno guarda su progreso, su bolsa, sus oficios y su historia, y los demás esperan en la posada. Con un héroe de nivel 200, los siguientes empiezan en el 100.
+- **36 mascotas** de cuatro rarezas, de la común a la legendaria. Suben hasta el nivel 100, cambian de forma dos veces, pelean al lado de su héroe y le dan un don que combina con los poderes de unas clases y no con los de otras.
 - **9 oficios**: cuatro recogen materiales por el mapa (minería, tala, herboristería y arqueología), tres fabrican equipo (herrería, joyería y sastrería) y dos preparan lo que se come y se bebe (cocina y alquimia). Cada héroe elige dos, según su clase y la sinergia entre ellos. Los vecinos hacen pedidos.
 - **15 tipos de arma**: cada clase lleva los suyos, dos o tres, con su figura, su golpe y su don. Un Piromante usa bastón o varita; un Baluarte, espada y escudo, dos espadas o un mandoble.
 - **Gemas**: nueve clases que se tallan, se engarzan en el equipo y se suben hasta el nivel 10 con los oficios. Juntar varias de la misma clase despierta un don.
@@ -24,7 +25,7 @@ Para jugar basta con abrir `index.html`. No hay que instalar ni compilar nada y 
 - **Armaduras de duelo**: equipo solo para jugar contra otras personas. Se consigue en la arena o venciendo en los cruces de duelistas.
 - **La estatua de la plaza**: en cada campamento está la figura de quien va primero en la arena, y desde ella se le reta. Si vas tú, es la tuya.
 - **88 logros** con 246 grados, puntos, cofres y títulos.
-- Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones, retos y grupo de hasta 3 héroes.
+- Equipo en 8 huecos y 21 conjuntos, forja que crea y mejora piezas, mercado con vitrina de piezas raras, misiones y retos.
 - **En compañía, en directo**: mazmorras cooperativas de 2 a 4 personas y duelos de uno contra uno o de dos contra dos. Cada persona juega con **un solo héroe**, el que elija entre los suyos que tengan al menos nivel 10. Solo cuando el juego se abre como artefacto de Claude; con `index.html` suelto se juega en solitario.
 - **Arena**: combates contra los grupos de otras personas aunque no estén conectadas, con ligas, temporadas de un mes, clasificación y repeticiones. También hay rivales del propio juego, y con `index.html` suelto son los únicos.
 - **El Infierno**, desde el nivel 100: pisos sin final bajo la aldea, cada uno más duro que el anterior, con guardianes, castigos que cambian cada semana, pactos que se eligen y los mejores premios en lo más hondo.
@@ -162,24 +163,53 @@ La gran misión del nivel 200. Se lee en el atril de la aldea y dura un mes: hay
 
 Las reglas están en `cronicas.js`, los textos en `almanaque.js` y las ventanas en `escribania.js`.
 
+## Un héroe cada vez
+
+Se juega con un solo héroe. Los demás, hasta doce en total, descansan en **Mis héroes** (tecla `G`), y cada uno conserva lo suyo tal y como lo dejó: nivel, equipo, bolsa, materiales, coronas, oficios, historia, mazmorras y el sitio por el que anda. Cambiar de uno a otro es un toque.
+
+- **De la cuenta, y por tanto de todos**: las mascotas, el vestidor, los logros, la arena, los laureles y el puesto del mercado.
+- **El baúl**: lo que un héroe deja en él (piezas, materiales, coronas o chatarra) lo puede coger cualquier otro.
+- **Empezar de nuevo**: cuando un héroe llega al nivel 200, los que se creen después empiezan en el 100, con equipo de su senda, algo de dinero y los capítulos anteriores cerrados.
+- **Las partidas de antes**, con tres héroes a la vez, se convierten solas: quien iba primero sigue jugando y los otros dos pasan a la posada con su equipo.
+
+En compañía y en la arena de tres contra tres siguen saliendo varios: en la primera, uno por persona; en la segunda, los que se elijan de la posada.
+
+Las reglas están en `vidas.js` y la ventana, en `posada.js`.
+
 ## Mascotas
 
-Se abren con **Mascotas** en el menú (tecla `B`). Ganar combates deja huevos en el nido: cada región tiene una especie común, y su jefe guarda una rara que la primera vez cae seguro. Los tres primeros huevos se abren ganando combates. Un huevo de una especie que ya se tiene trae un pelaje que falte.
+Se abren con **Mascotas** en el menú (tecla `B`). La primera se elige después de ganar el primer combate, entre tres: de fuego, de agua o de tierra. Las demás nacen de huevos, que salen al ganar combates: cada región tiene los suyos y cada jefe guarda uno que la primera vez cae seguro. Los tres primeros huevos del nido se abren ganando combates, y cuanto más rara es la criatura, más tardan. Un huevo de una especie que ya se tiene trae un pelaje que falte y experiencia.
 
-Cada héroe lleva una. Crece con las victorias, la comida (los materiales de los monstruos; prefiere los de su tierra) y una caricia por combate, en tres etapas: cría, joven y adulta. Con cada etapa se hace más grande y su truco vale más, y desde joven puede cambiarlo por otro. Ayuda en los combates contra monstruos, también en compañía; en los duelos y en la arena solo acompaña.
+Hay **36 especies de cuatro rarezas**: 10 comunes, 13 raras, 8 épicas y 5 legendarias. La rareza marca lo fuerte que es todo lo que hacen. Las legendarias salen de los jefes en mítica, del Infierno y de la Crónica del mes.
+
+**Nivel**: del 1 al 100. Sube con las victorias, la comida (los materiales de los monstruos; prefiere los de su tierra) y una caricia por combate. Pasa por cuatro etapas:
+
+| Etapa | Desde el nivel | Qué cambia |
+|---|---|---|
+| Cría | 1 | Hace uno de sus dos trucos |
+| Joven | 15 | Ya sabe los dos y se elige cuál hace |
+| Adulta | 40 | Cambia de forma y de nombre, y hace los dos trucos en cada combate |
+| Ancestral | 75 | Cambia otra vez de forma y ataca a una dos veces por turno |
+
+**Don**: cada especie le da a su héroe una ayuda fija, que crece con el nivel. Hay 31, y casi todos piden algo que solo hacen unas clases: más daño a los enemigos quemados, escudos mayores, más fuerza por cada criatura invocada, curas que sobran convertidas en escudo… La ventana dice con quién combina cada una, y en la colección las que le van bien al héroe llevan una estrella.
+
+**Elemento**: si es el mismo que el de su héroe, todo lo que hace vale un 25 % más. Si es otro, sus golpes provocan con los de él las reacciones entre elementos.
+
+Con una mascota de su nivel, un héroe hace entre un 25 y un 60 % más de daño, según la rareza y lo bien que combinen; las que cuidan dan a cambio curas y escudos. Ayuda en los combates contra monstruos, también en compañía; en los duelos y en la arena solo acompaña.
 
 Todo lo que hace en combate se ve:
 
 - **A una**: cuando su dueño ataca, salta sobre el mismo enemigo, una vez por turno. Si cura, lame a quien peor haya quedado.
 - **Su truco**, solo, cada uno, dos o tres turnos. La burbuja que lleva encima dice cuál es y cuántos turnos le faltan.
-- **Se cruza** cuando un golpe directo le quitaría a su dueño más del 10 % de la vida: para hasta el 55 % y se queda mareada hasta que acabe el próximo turno de su dueño. Puede repetirlo a los tres turnos.
+- **Se cruza** cuando un golpe directo le quitaría a su dueño más del 10 % de la vida: para entre el 35 y el 58 %, según su etapa, y se queda mareada hasta que acabe el próximo turno de su dueño. Puede repetirlo a los tres turnos.
 - **Vínculo**: seis puntos, los tramos dorados de la burbuja y del botón. Sube cada turno, al atacar a una y al parar un golpe.
 - **Gran truco**: con el vínculo lleno, su botón (encima de «Pasar turno», tecla `G`) brilla. Se toca, se elige a quién y lo hace. No cuesta PA y gasta todo el vínculo. Cada truco tiene el suyo. El modo automático también los usa.
 
 Con el vínculo a medias, el botón abre su ficha. Sus golpes, curas y escudos salen con una huella al lado del número, y al acabar el combate hay un resumen de lo que ha hecho cada una.
 
-- `mascotas.js` son las reglas, sin pantalla: especies, trucos, huevos, crecimiento y lo que hacen en combate. Un truco es un gancho como los de las clases (`TRUCOS`); un gran truco, un hechizo más de su dueño (`GRANDES`). Lo que toca al motor lo envuelve desde fuera, para que la arena, donde no ayudan, no cambie de reglas.
-- `crias.js` son las figuras: los modelos de los monstruos con otras proporciones y colores, los huevos y cómo siguen a su dueño.
+- `especies.js` son los datos: rarezas, niveles, especies y dones. Añadir una especie es escribir una línea ahí y su figura.
+- `mascotas.js` son las reglas, sin pantalla: trucos, huevos, crecimiento y lo que hacen en combate. Un truco es un gancho como los de las clases (`TRUCOS`); un gran truco, un hechizo más de su dueño (`GRANDES`). Lo que toca al motor lo envuelve desde fuera, para que la arena, donde no ayudan, no cambie de reglas.
+- `crias.js` y `bestias.js` son las figuras: los modelos de los monstruos con otras proporciones, colores y adornos que crecen en cada etapa, siete criaturas hechas a mano, los huevos y cómo siguen a su dueño.
 - `nido.js` es la ventana, y `manada.js`, lo que se ve en combate: saltos, burbuja, botón, ficha y resumen.
 
 ## Oficios
@@ -432,7 +462,9 @@ La introducción se ve al empezar la primera aventura y se puede repetir desde l
 | `tierras.js`, `parajes.js` | Las tierras lejanas: reglas de cada sitio, y sus figuras, el mapa de la región y las ventanas |
 | `cronicas.js`, `almanaque.js`, `escribania.js` | La Crónica del mes: reglas y piezas, los textos de las seis historias, y las ventanas |
 | `logros.js` | Logros, puntos, cofres y títulos |
-| `mascotas.js`, `crias.js`, `nido.js`, `manada.js` | Mascotas: reglas, figuras, ventana y combate |
+| `vidas.js`, `posada.js` | Un héroe cada vez: lo que guarda cada uno y el baúl, y la ventana |
+| `especies.js`, `mascotas.js` | Mascotas: especies, rarezas, niveles y dones, y reglas |
+| `crias.js`, `bestias.js`, `nido.js`, `manada.js` | Mascotas: figuras, ventana y combate |
 | `combos.js`, `chispazos.js` | Ritmo y reacciones entre elementos: reglas, y cómo se ven |
 | `poderes.js`, `libro.js` | Barra de doce, niveles de los poderes y automático programable: reglas, y ventana |
 | `obras.js` | Objetos únicos: nombres y poderes |
@@ -491,9 +523,9 @@ La introducción se ve al empezar la primera aventura y se puede repetir desde l
 - `node tests/cronicas.js`: las seis historias se pueden acabar, cada pregunta tiene respuesta y cada sitio existe; sellos, pistas, releer, tinta, el cambio de mes, las piezas y el guardado.
 - `node tests/escribania.js [movil|pc|tumbado] [carpeta de capturas]`: un mes de la Crónica tocándolo de verdad. Con un `1` o un `2` detrás del tamaño hace solo esa mitad. Necesita Playwright.
 - `node tests/logros.js`: contadores, grados, premios y cofres; los de los jefes se consiguen, pero no solos.
-- `node tests/mascotas.js`: huevos, crecimiento, comida, guardado, los quince trucos y los quince grandes trucos, el ataque a una, el vínculo y cuándo se cruza.
+- `node tests/mascotas.js`: huevos, crecimiento, comida, guardado, los veintiún trucos y sus grandes trucos, los dones, las etapas, el ataque a una, el vínculo y cuándo se cruza.
 - `node tests/manada.js [pc|movil|tumbado|duelo|todo] [carpeta de capturas]`: la mascota en un combate de verdad: su ficha, el gran truco con el botón y con el teclado, el automático y el resumen final. Necesita Playwright.
-- `node tests/nido.js [pc|movil|tumbado|todo] [carpeta de capturas]`: la ventana de mascotas tocándola de verdad, del primer huevo a la colección completa. Necesita Playwright.
+- `node tests/nido.js [pc|movil|tumbado|todo] [carpeta de capturas]`: la ventana de mascotas tocándola de verdad, de elegir la primera a la colección completa. Necesita Playwright.
 - `node tests/oficios.js`: niveles, yacimientos, talleres, cocina, comidas, botica, elixires, pedidos y partidas de antes.
 - `node tests/obras.js`: los 160 objetos únicos y sus poderes, que solo salgan de los talleres, y a quién dice el juego que le mejora cada pieza.
 - `node tests/gemas.js`: engarzar, cambiar de pieza, tallar, subir y fundir sin perder ni duplicar gemas, el guardado, las cartas y que cada don haga algo.

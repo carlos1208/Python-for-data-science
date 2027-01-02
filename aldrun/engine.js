@@ -79,7 +79,7 @@ const expHp = l => 58 + 5.5 * l + (l < 6 ? 0 : 5.2 * l);
 const MOB_HP = 2.1, MOB_DU = 40, aguante = l => 1 + .27 * Math.min(1, l / 50); // aguante: el ritmo y las reacciones suman daño según se aprenden poderes, y los monstruos lo compensan con vida
 const early = l => Math.min(1, .6 + l * .02);
 // Ajuste fino, medido con las 30 sendas jugadas por la IA (tests/curva.js): los grupos se ganan casi siempre a solas; los jefes, unas nueve de cada diez veces en trío.
-const DUREZA = [1.16, 1.23, 1.28, 1.34, 1.34, 1.48, 1.39, 1.42, 1.5, 1.45], JEFE = [1.6, 1.5, 1.76, 1.6, 1.71, 2.21, 2.24, 1.28, 2.22, 1.6], JEFE_N = [.62, .86, 1.08, 1.13], JEFE_SOLO = { 2: .94, 4: .87 }, JEFE_DOCE = 1.05; // JEFE_SOLO: aquellos cuya mecánica pesa más a quien va sin compañía. JEFE_DOCE: lo que ayudan los cuatro últimos huecos de la barra, desde que hay poderes para llenarlos
+const DUREZA = [1.16, 1.23, 1.28, 1.34, 1.34, 1.48, 1.39, 1.42, 1.5, 1.45], JEFE = [1.6, 1.5, 1.76, 1.6, 1.71, 2.21, 2.24, 1.28, 2.22, 1.6], JEFE_N = [.62, .86, 1.08, 1.13], JEFE_SOLO = { 2: .94, 4: .87 }, JEFE_DOCE = 1.05, JEFE_MAS = 1.45; // JEFE_MAS: lo que ayuda la mascota a quien entra sin compañía en una mazmorra, que ya no es un adorno. JEFE_SOLO: aquellos cuya mecánica pesa más a quien va sin compañía. JEFE_DOCE: lo que ayudan los cuatro últimos huecos de la barra, desde que hay poderes para llenarlos
 const dureza = l => { const p = Math.max(0, Math.min(9, (l - 10) / 20)), i = Math.min(8, p | 0); return DUREZA[i] + (DUREZA[i + 1] - DUREZA[i]) * (p - i); };
 // Ventajas entre elementos: cuenta el del golpe contra el de quien lo recibe (la senda del héroe, el del monstruo o el de quien lo ha invocado)
 const RUEDA = { mas: 1.25, menos: .8 }, eficacia = (e, el) => !ELS[e] || !ELS[el] ? 1 : ELS[el].op === e ? RUEDA.mas : ELS[e].op === el ? RUEDA.menos : 1, venceA = e => Object.keys(ELS).find(k => ELS[k].op === e);
@@ -98,7 +98,7 @@ function genGroup(r, lvlLo, lvlHi, nHero, rnd) {
 }
 
 function bossGroup(r, n, dif = 1) { // dif: 1 normal; más en las mazmorras heroicas y míticas
-  const l = regHi(r), k = JEFE[r] * JEFE_N[n - 1] * (n < 2 && JEFE_SOLO[r] || 1) * (r > 1 ? JEFE_DOCE : 1) * dif, b = mobUnit(r, 'b', l, k); b.hp = b.mhp = Math.round(b.mhp * (.62 + .5 * (n - 1)));
+  const l = regHi(r), k = JEFE[r] * JEFE_N[n - 1] * (n < 2 ? JEFE_MAS * (JEFE_SOLO[r] || 1) : 1) * (r > 1 ? JEFE_DOCE : 1) * dif, b = mobUnit(r, 'b', l, k); b.hp = b.mhp = Math.round(b.mhp * (.62 + .5 * (n - 1)));
   return [b, ...Array.from({ length: n * 2 - 1 }, (_, i) => mobUnit(r, i % 4, l - 1, k))];
 }
 
