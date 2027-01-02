@@ -1,5 +1,5 @@
 // Convierte los modelos libres (GLB/GLTF) en paquetes .js ligeros que el juego carga sin servidor ni descompresores.
-// Uso: node empacar.mjs <carpeta con los repositorios de KayKit> <carpeta library/lowpoly de @netforge/asset-library-files> [salida]
+// Uso: node empacar.mjs <carpeta con los repositorios de KayKit> <carpeta library/lowpoly de @netforge/asset-library-files> [salida] [paquetes, con comas; sin nada, todos]
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
@@ -8,7 +8,7 @@ import * as T from 'three';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const [KK, LOW, OUT = path.join(import.meta.dirname, '../modelos')] = process.argv.slice(2);
+const [KK, LOW, OUT = path.join(import.meta.dirname, '../modelos'), SOLO] = process.argv.slice(2);
 await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.name === '.git' ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
@@ -140,6 +140,7 @@ async function fijo(bin, f, kay) {
 // ================= Qué entra en cada paquete =================
 fs.mkdirSync(OUT, { recursive: true });
 async function paquete(nombre, tareas) {
+  if (SOLO && !SOLO.split(',').includes(nombre)) return;
   const bin = new Bin(), J = {}; for (const [k, f] of Object.entries(tareas)) { try { J[k] = await f(bin); } catch (e) { console.log('  FALLO', nombre, k, e.message); } }
   const b = bin.out(), s = `MODELOS.add(${JSON.stringify(J)},"${b.toString('base64')}");\n`; fs.writeFileSync(path.join(OUT, nombre + '.js'), s); console.log(nombre.padEnd(10), Object.keys(J).length, 'modelos', (b.length / 1024 | 0) + ' KB', '->', (s.length / 1024 | 0) + ' KB');
 }
@@ -165,6 +166,8 @@ const crew = { idle: /\|Idle\|/, walk: /\|Walk\|/, run: /\|Run\|/, attack: /\|Sw
 const beast = { idle: /\|Idle$/, walk: /\|Walk$/, run: /\|Gallop$/, attack: /\|Attack(_Headbutt)?$/, hit: /HitReact_Left$/, death: /\|Death$/ };
 const dino = n => ({ idle: RegExp(n + '_Idle$'), walk: RegExp(n + '_Walk$'), run: RegExp(n + '_Run$'), attack: RegExp(n + '_Attack$'), death: RegExp(n + '_Death$'), cast: RegExp(n + '_Jump$') });
 const wing = n => ({ idle: RegExp(n + '_Flying$'), attack: RegExp(n + '_Attack$'), cast: RegExp(n + '_Attack2$'), hit: RegExp(n + '_Hit$'), death: RegExp(n + '_Death$') });
+const troz = { idle: /\|Idle$/, walk: /\|Walk$/, run: /\|Run$/, attack: /\|Attack$/, cast: /\|Jump$/, hit: /HitRecieve$/, death: /\|Death$/ };
+const robo = { idle: /\|Idle$/, walk: /\|Walk$/, run: /\|Run$/, attack: /\|Kick$/, cast: /\|Shoot_Big$/, hit: /HitRecieve_1$/, death: /\|Death$/ };
 const low = (n, clips, o) => bin => animado(bin, [path.join(LOW, n + '.glb')], { clips, fps: 16, grad: 1, ...o });
 const arma = (n, tx) => bin => fijo(bin, ADV.get(n) || SKE.get(n), tx);
 await paquete('heroes', { heroes, ...Object.fromEntries([...SKW.map(n => [n, arma(n, 4)]), ['quiver', arma('quiver', 3)], ['arrow', arma('arrow', 3)]]) });
@@ -172,6 +175,9 @@ await paquete('bichos0', { slime_pink: low('slime_pink', blob), slime_horned: lo
 await paquete('bichos1', { crab: low('crab', blob), jelly_flyer: low('jelly_flyer', fly), skeleton_crew: low('skeleton_crew', crew, { ratio: .55 }), pirate: low('pirate', crew, { ratio: .7 }), demon_blue: low('demon_blue', bip), bat: low('bat', wing('Bat')), armored_bee: low('armored_bee', fly), ghost: low('ghost', fly), frog: low('frog', { idle: /Frog_Idle$/, walk: /Frog_Jump$/, attack: /Frog_Attack$/, death: /Frog_Death$/ }), blob_wizard: low('blob_wizard', blob), ghost_skull: low('ghost_skull', fly) });
 await paquete('bichos2', { raptor: low('raptor', dino('Velociraptor')), imp: low('imp', fly), triceratops: low('triceratops', dino('Triceratops')), husky: low('husky', beast), dragon_whelp: low('dragon_whelp', fly), blob_yeti: low('blob_yeti', blob), yeti: low('yeti', bip), pebble_flyer: low('pebble_flyer', fly), blob_alien: low('blob_alien', blob), slime_green: low('slime_green', blob) });
 await paquete('bichos3', { mushroom_king: low('mushroom_king', bip), trex: low('trex', dino('TRex')), dino: low('dino', bip), skull_hopper: low('skull_hopper', blob), dragon: low('dragon', fly), wyvern: low('wyvern', wing('Dragon')), demon: low('demon', bip) });
+// Los jefes de las otras diez mazmorras (mazmorras.js), de cinco en cinco regiones
+await paquete('bichos4', { goblin: low('goblin', troz), orc_brute: low('orc_brute', bip, { ratio: .75 }), mech: low('mech', robo, { ratio: .8 }), robot_large: low('robot_large', { idle: troz.idle, walk: troz.walk, run: troz.run, attack: troz.attack, cast: /\|Shoot$/, death: troz.death }), zombie: low('zombie', { idle: bip.idle, walk: bip.walk, run: bip.run, attack: bip.punch, cast: bip.cast, hit: bip.hit, death: bip.death }, { ratio: .6 }) });
+await paquete('bichos5', { ninja_brute: low('ninja_brute', bip, { ratio: .8 }), mech_heavy: low('mech_heavy', robo), bee: low('bee', { idle: /\|Flying$/, attack: /Bite_Front$/, hit: /HitRecieve$/, death: /\|Death$/ }), zombie_grunt: low('zombie_grunt', troz), monarch: low('monarch', { idle: /\|Idle_Sword$/, walk: /\|Walk$/, run: /\|Run$/, attack: /\|Sword_Slash$/, cast: /\|Wave$/, hit: /\|HitRecieve$/, death: /\|Death$/ }, { ratio: .5 }) });
 const hex = n => HEX.has(n) ? n : n + '_red', H = l => Object.fromEntries(l.split(' ').map(n => [n, bin => fijo(bin, HEX.get(hex(n)), 5)])), U = l => Object.fromEntries(l.split(' ').map(n => [n, bin => fijo(bin, DUN.get(n), 6)])), W = l => Object.fromEntries(l.split(' ').map(n => [n, bin => fijo(bin, HAL.get(n), 7)])), Q = l => Object.fromEntries(l.split(' ').map(n => [n, bin => fijo(bin, path.join(LOW, n + '.glb'))]));
 await paquete('decorado', {
   ...H('building_blacksmith building_market building_tavern building_windmill building_home_A building_home_B building_church building_castle building_tower_A building_tower_B building_well building_lumbermill building_mine building_watermill building_destroyed tent barrel crate_A_big crate_open crate_long_A crate_long_B crate_long_C sack wheelbarrow weaponrack target resource_lumber resource_stone fence_wood_straight fence_stone_straight mountain_A mountain_B mountain_C rock_single_A rock_single_B rock_single_C rock_single_D rock_single_E waterlily_A waterplant_A waterplant_B waterplant_C cloud_big cloud_small building_bridge_A'),
