@@ -37,7 +37,7 @@ function conArma(it, hs = grupo(), rnd = Math.random) { // a lo que cae, se comp
 }
 function ponArmas(g) { // las partidas de antes: a cada arma le toca la forma que su dueño llevaba en la mano, y a las de la bolsa, la de alguno de los héroes
   for (const h of g.heroes) { const it = h.eq.arma; if (it && !formaFija(it)) delete it.w; else if (it && !leCuadra(it, h) || it && !it.w) it.w = formaLibre(h); }
-  const l = g.party.map(i => g.heroes[i]); g.inv.forEach((it, i) => { if (!formaFija(it) || ARMAS[it.w]) return; const c = it.z && [...l, ...g.heroes].find(h => claseEse(it.z).id === h.cls), h = c || l[i % l.length]; it.w = formaLibre(h); });
+  const l = g.party.map(i => g.heroes[i]); g.inv.forEach((it, i) => { if (!formaFija(it) || ARMAS[it.w]) return; const c = it.z && [...l, ...g.heroes].find(h => claseEse(it.z).id === h.cls), h = c || l[i % l.length]; it.w = it.z && !c ? ARMAS_DE[claseEse(it.z).id][0] : formaLibre(h); });
 }
 // Refundir: la forja le cambia la forma a un arma por otra de las que usa ese héroe. No toca su calidad, ni sus gemas, ni su esencia
 const costeRefundir = it => Math.max(10, Math.round(itemPrice(it) * .06)), puedeRefundir = (it, h, w) => formaFija(it) && formasDe(h).includes(w) && it.w !== w && G.gold >= costeRefundir(it);

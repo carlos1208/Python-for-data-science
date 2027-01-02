@@ -3,7 +3,7 @@ const assert = require('assert'), carga = require('./carga'), X = carga(), { her
 const prueba = (n, f) => { try { f(); console.log('  bien  ' + n); } catch (e) { mal++; console.log('  MAL   ' + n + ': ' + e.message); } };
 const Z = (c, i) => X.CLASSES.findIndex(q => q.id === c) + X.LETRA_ESE[i], TODAS = X.CLASSES.flatMap(c => X.todasEse(c.id)), SUELTAS = TODAS.filter(z => !X.esConjunto(z)), CONJ = TODAS.filter(X.esConjunto);
 const deEse = (z, l = 200, q = 3) => heroe(X, X.esencia(z).cls, l, { esp: Math.max(0, X.sendaEse(z)), q }), ponla = (h, z, n = 4) => { for (const s of X.sitiosEse(z).slice(0, n)) h.eq[s].z = z; return h; };
-const partida = (l = 100) => { const g = X.partidaNueva(); g.heroes = [heroe(X, 'piromante', l, { q: 3 }), heroe(X, 'baluarte', l, { q: 3 }), heroe(X, 'savia', l, { q: 3 })]; g.party = [0, 1, 2]; g.gold = 1e7; g.r = 4; g.asp = X.TIERS.map(() => 0); X.G = X.validaPartida(JSON.parse(JSON.stringify(g))); return X.G; };
+const partida = (l = 100) => { const g = X.partidaNueva(); g.heroes = [heroe(X, 'piromante', l, { q: 3 }), heroe(X, 'baluarte', l, { q: 3 }), heroe(X, 'savia', l, { q: 3 })]; g.party = [0, 1, 2]; g.gold = 1e7; g.r = 4; g.asp = X.TIERS.map(() => 0); X.G = require('./carga').enGrupo(X, JSON.parse(JSON.stringify(g))); return X.G; };
 const pelea = (h, foes = 3, s = 7) => { const f = new X.Fight(X.genMap(s), [X.heroUnit(h)], Array.from({ length: foes }, (_, i) => X.mobUnit(9, i % 3, 200)), X.rng32(s)); f.start(); return { f, u: f.units.find(u => u.hero) }; };
 
 prueba('hay 200 esencias y 30 conjuntos, con nombre propio y textos que caben', () => {

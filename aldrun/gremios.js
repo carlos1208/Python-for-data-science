@@ -1,6 +1,6 @@
 // Los oficios que elige cada héroe: dos por cabeza, a gusto de quien juega, con consejo según su clase. No toca la pantalla: se prueba en Node (tests/gremios.js).
-// h.of = { min: 12, art: 8 }: cuáles tiene y con qué nivel. El libro de cada oficio es de todo el grupo (G.ofi.x): cambiar de oficio no borra lo aprendido, y si dos héroes comparten uno, aprenden del mismo.
-// Para recoger hace falta que alguien del grupo sepa; para fabricar basta con que sepa cualquiera de los héroes, aunque esté descansando en la posada. La cocina no se elige: cocina todo el mundo.
+// h.of = { min: 12, art: 8 }: cuáles tiene y con qué nivel. Cada héroe lleva su propio libro de oficios (G.ofi.x es de su vida, vidas.js): cambiar de oficio no borra lo aprendido. Lo que hace uno le llega a otro por el baúl o por el mercado.
+// Para recoger y para fabricar hay que saber. La cocina no se elige: cocina todo el mundo.
 const RECOGEN = ['min', 'tal', 'her', 'arq'], FABRICAN = ['art', 'joy', 'sas', 'alq'], GREMIOS = [...RECOGEN, ...FABRICAN], TOCA_OF = 2, AFIN = 1.25, MENOS_MAT = .75, MAS_MANOS = 1.25, MAS_ARTE = 1.5, MAS_DURA = 1.25;
 // Los que mejor le van a cada clase: los aprende un 25 % más deprisa
 const AFINES = { baluarte: ['min', 'art', 'sas', 'arq'], sanguino: ['min', 'tal', 'art', 'alq'], domador: ['tal', 'her', 'sas', 'alq'], saeta: ['tal', 'her', 'art', 'sas'], filo: ['her', 'arq', 'alq', 'joy'], piromante: ['her', 'tal', 'sas', 'alq'], savia: ['her', 'tal', 'alq', 'sas'], cronista: ['arq', 'min', 'joy', 'alq'], tahur: ['arq', 'min', 'joy', 'sas'], runico: ['min', 'arq', 'art', 'joy'] };
@@ -49,9 +49,7 @@ const cuotaOficio = h => 100 + h.lvl * 25, costeOficios = (h, l) => oficiosDe(h)
 const puedeElegir = (h, l) => l.length <= TOCA_OF && new Set(l).size === l.length && l.every(k => GREMIOS.includes(k)) && G.gold >= costeOficios(h, l);
 function eligeOficios(h, l) { if (!puedeElegir(h, l)) return false; G.gold -= costeOficios(h, l); h.of = Object.fromEntries(enPareja(l).map(k => [k, nivelOfi(k)])); if (!l.length) delete h.of; return true; }
 const ponNiveles = g => { for (const h of g.heroes) for (const k in h.of || {}) h.of[k] = nivelOfi(k, g); };
-// Quien se queda en la posada no para: cada cuatro victorias trae un puñado de lo que sepa recoger, de la región por donde ande el grupo
-const CADA_POSADA = 4, DA_POSADA = 4;
-function acopio(r) { const o = []; if (G.wins % CADA_POSADA) return o; for (const h of G.heroes) if (!grupo().includes(h)) for (const k of oficiosDe(h)) if (RECOGEN.includes(k)) { const m = r + '_' + OFICIOS[k].k; mete(m, DA_POSADA); practica(k, xpYac(r) / YAC.da); o.push({ h, k: m, n: DA_POSADA }); } return o; }
+
 
 // ---- Guardado y cartas ----
 function okOficios(o) { const n = {}; if (!o || typeof o !== 'object') return null; for (const k of GREMIOS) if (Object.hasOwn(o, k) && Object.keys(n).length < TOCA_OF) n[k] = entre(aNum(o[k], 1) | 0, 1, MAX_OFI); return Object.keys(n).length ? n : null; }

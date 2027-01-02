@@ -9,7 +9,7 @@ async function subeNube() {
   if (!nube.lista || nube.ocupada || !nube.sucia || !G) return; nube.ocupada = 1; nube.sucia = 0;
   try { await nube.doc.set({ json: JSON.stringify(partidaReal()), ts: G.ts, parte: parte() }); nube.no = 0; } catch (e) { if (negado(e) && ++nube.no > 2) nube.lista = 0; } setTimeout(() => { nube.ocupada = 0; subeNube(); }, 4000);
 }
-const avance = g => g.heroes.reduce((s, h) => s + h.lvl, 0), sueltaOtra = () => { if (!nube.otra) return; nube.otra = null; nube.lista = nube.doc ? 1 : 0; nube.sucia = 1; }; // sueltaOtra: quien juega ha elegido la partida de este aparato
+const avance = g => losHeroes(g).reduce((s, h) => s + h.lvl, 0), sueltaOtra = () => { if (!nube.otra) return; nube.otra = null; nube.lista = nube.doc ? 1 : 0; nube.sucia = 1; }; // sueltaOtra: quien juega ha elegido la partida de este aparato
 async function iniciaNube() {
   if (!window.claude || !claude.use) return;
   try {

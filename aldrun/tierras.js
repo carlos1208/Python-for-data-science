@@ -1,12 +1,12 @@
 // Las tierras lejanas: alrededor de los nueve mapas de siempre hay un anillo de dieciséis más, y en cada uno, un sitio propio. No toca la pantalla: se prueba en Node (tests/tierras.js). Las figuras y las ventanas están en parajes.js.
 // Las casillas del mundo van de −1 a 3 en los dos ejes: las de dentro conservan sus números, así que las partidas, la historia y los logros de antes valen igual (partida.js, MUNDO).
-// Cuando todo el grupo llega al nivel 200, las tierras lejanas de las diez regiones despiertan: sus monstruos suben al 200 y dan lo que corresponde a ese nivel.
+// Cuando se llega al nivel 200, las tierras lejanas de las diez regiones despiertan: sus monstruos suben al 200 y dan lo que corresponde a ese nivel.
 // G.ti = { l [por región, qué ruinas se han leído], c { mapa: semana en la que se abrió su cofre }, b { mapa: victorias que llevaba la partida al vencer a su bestia }, s { mapa: día en el que se rezó }, z bendición { k, n victorias que le quedan } o null }
 const ANILLO = [[-1, -1], [0, -1], [1, -1], [2, -1], [3, -1], [3, 0], [3, 1], [3, 2], [3, 3], [2, 3], [1, 3], [0, 3], [-1, 3], [-1, 2], [-1, 1], [-1, 0]], puestoAnillo = (x, y) => ANILLO.findIndex(c => c[0] === x && c[1] === y);
 const TIERRAS = { brota: 12, prodigio: 2, bendice: 8 }; // brota: victorias hasta que vuelve una bestia; prodigio: yacimientos de más en los valles; bendice: victorias que dura una bendición
 // Qué hay en cada mapa del anillo: r ruina que se lee, s santuario, c cofre, b bestia con nombre, a valle con más que recoger, d cruce donde espera un duelista
 const REPARTO_T = 'rscbrscabrscdrba', LUGAR = {
-  r: { n: 'Ruinas', ico: ['oficios', 'stone-tablet', 't'], d: 'Una piedra con algo escrito.' }, s: { n: 'Santuario', ico: ['leyenda', 'sunrise', 'luz'], d: 'Una bendición al día para todo el grupo.' }, c: { n: 'Cofre escondido', ico: ['leyenda', 'locked-chest', 't'], d: 'Se llena otra vez cada lunes.' },
+  r: { n: 'Ruinas', ico: ['oficios', 'stone-tablet', 't'], d: 'Una piedra con algo escrito.' }, s: { n: 'Santuario', ico: ['leyenda', 'sunrise', 'luz'], d: 'Una bendición al día.' }, c: { n: 'Cofre escondido', ico: ['leyenda', 'locked-chest', 't'], d: 'Se llena otra vez cada lunes.' },
   b: { n: 'Guarida de una bestia', ico: ['leyenda', 'fangs', 'san'], d: 'Un monstruo con nombre, más fuerte que los demás y mejor pagado.' }, a: { n: 'Valle fértil', ico: ['leyenda', 'sprout', 'vida'], d: 'Más que recoger que en ningún otro sitio.' }, d: { n: 'Cruce de duelistas', ico: ['leyenda', 'crossed-swords', 'f'], d: 'Alguien espera para medirse contigo.' },
 };
 const lugarDe = (r, x, y) => { const i = puestoAnillo(x, y); return i < 0 ? '' : REPARTO_T[(r % 2 ? 16 - i : i) + r * 5 & 15]; }, lugaresDe = (r, k) => ANILLO.filter(([x, y]) => lugarDe(r, x, y) === k), cualEs = (r, x, y) => lugaresDe(r, lugarDe(r, x, y)).findIndex(c => c[0] === x && c[1] === y);
@@ -21,8 +21,8 @@ function validaTi(o) {
 
 // ---- Santuarios: una bendición al día en cada uno. Dura unas cuantas victorias y solo sirve contra monstruos ----
 const BENDICIONES = {
-  f: { n: 'Mano de la brasa', ico: ['burning-passion', 'f'], d: 'El grupo hace un 8 % más de daño.', g: { dano: () => 8 } },
-  g: { n: 'Corteza del tejo', ico: ['leather-armor', 'hie'], d: 'El grupo recibe un 8 % menos de daño.', g: { recibe: () => 8 } },
+  f: { n: 'Mano de la brasa', ico: ['burning-passion', 'f'], d: 'Haces un 8 % más de daño.', g: { dano: () => 8 } },
+  g: { n: 'Corteza del tejo', ico: ['leather-armor', 'hie'], d: 'Recibes un 8 % menos de daño.', g: { recibe: () => 8 } },
   l: { n: 'Ojo de la urraca', ico: ['coins', 'luz'], d: 'Un 25 % más de oro y de experiencia.', mas: .25 },
 };
 const rezado = (k, t = Date.now()) => tierras().s[k] === diaDe(t), puedeRezar = (k, t) => lugarDe(...deClave(k)) === 's' && !rezado(k, t), deClave = k => [+k[0], +k[1] - 1, +k[2] - 1];

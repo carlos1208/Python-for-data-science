@@ -48,7 +48,7 @@ prueba('tras el nivel 200 la experiencia sube el Paragón, cada vez más despaci
 });
 prueba('el botín del combate avisa de los puntos nuevos', () => { const g = partida(101), h = g.heroes[0]; h.xp = X.xpNeed(101) - 1; const p = X.cobra([X.mobUnit(5, 0, 101)]), n = p.filas[0].nuevo.find(q => q.t === 'paragon'); assert(n && n.n === 1); });
 prueba('guardado: ida y vuelta, y lo de fuera se limpia', () => {
-  const g = partida(200, 3), h = g.heroes[0]; lleno(h, 'abc'); X.reparteParagon(h, 1); h.pg.n = 7; const v = X.validaPartida(JSON.parse(JSON.stringify(g))); assert.deepEqual(v.heroes[0].rg, h.rg); assert.deepEqual(v.heroes[0].pg, h.pg); assert.equal(v.ch, g.ch); assert(!v.heroes[1].rg && !v.heroes[1].pg);
+  const g = partida(200, 3), h = g.heroes[0]; lleno(h, 'abc'); X.reparteParagon(h, 1); h.pg.n = 7; const v = X.validaPartida(JSON.parse(JSON.stringify(g))); assert.deepEqual(v.heroes[0].rg, h.rg); assert.deepEqual(v.heroes[0].pg, h.pg); assert.equal(v.ch, g.ch); assert(!X.losHeroes(v)[1].rg && !X.losHeroes(v)[1].pg);
   const m = X.okRangos({ arma: { r: 99, a: 'aaz!' }, casco: { r: 1.5, a: '' }, capa: { r: 6, a: '' }, otra: { r: 3, a: '' }, botas: { r: 3, a: 'abc' } }); assert(m.arma.r === 20 && m.arma.a.length === 3 && new Set(m.arma.a).size === 3 && !m.casco && m.capa.a.length === 1 && !m.otra && m.botas.a === ''); assert.equal(X.okRangos('x'), null); assert.equal(X.okRangos({}), null);
   const p = X.okParagon({ n: 0, a: 9, p: ['aaaa11', 'aaaa11', 'zz', 4] }, { lvl: 200 }); assert(p.a === 3 && X.gastadoParagon({ lvl: 200, pg: p }) <= 51 && p.p.length === 4); assert.equal(X.okParagon({ n: 3 }, { lvl: 80 }), null);
 });

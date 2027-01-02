@@ -53,7 +53,7 @@ async function aPelea(u) { // antes de la primera vez se cuenta de qué va; desp
 P.pelea = { t: st => st.arg.q.L.n, chica: 1, h(st) {
   const { q } = st.arg, m = q.foes.filter(u => u.mob), [n, c] = q.L.duelo ? ['Igualado', '#ffe08a'] : peligro(m.map(u => ({ l: u.lvl })), [...grupo(), ...q.ali.filter(u => u.spells.length)]); return `<p class="meta-l">${icoUi('reto')}<b>${q.L.o}</b></p>
   <div class="bandos"><div>${q.ali.length ? q.ali.map(u => `<div class="bicho">${RETRATO.cara(u)}<b>${escapa(u.name)}</b><small>${u.clave ? 'Hay que proteger' : 'Lucha contigo'}</small></div>`).join('') : grupo().map(h => `<div class="bicho">${RETRATO.cara(h)}<b>${escapa(h.name)}</b><small>Nivel ${h.lvl}</small></div>`).join('')}</div><i>contra</i><div>${q.foes.slice(0, 5).map(u => `<div class="bicho">${RETRATO.cara(u)}<b>${escapa(u.name)}</b><small>Nivel ${u.lvl}</small></div>`).join('')}</div></div>
-  ${q.meta.olas.length ? `<p class="mut">Llegarán más durante el combate.</p>` : ''}<p class="lema">Para tu grupo, combate <b style="color:${c}">${n.toLowerCase()}</b>.</p><div class="fila fin">${boton('Todavía no', 'data-a="cierra"')}${boton('¡Vamos!', 'data-a="pelea"', 'oro gran')}</div>`;
+  ${q.meta.olas.length ? `<p class="mut">Llegarán más durante el combate.</p>` : ''}<p class="lema">Para ti, combate <b style="color:${c}">${n.toLowerCase()}</b>.</p><div class="fila fin">${boton('Todavía no', 'data-a="cierra"')}${boton('¡Vamos!', 'data-a="pelea"', 'oro gran')}</div>`;
 } };
 AC.pelea = () => { const { q } = PN.arg; cierra(1); empiezaLucha(q.foes, { hist: q }); };
 async function trasHist(win) { // de vuelta en el mapa después de un combate de la historia

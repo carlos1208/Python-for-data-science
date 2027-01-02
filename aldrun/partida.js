@@ -1,4 +1,4 @@
-// Partida: estado guardado, grupo, mundo, botín, misiones, crónica y mazmorras.
+// Partida: estado guardado, mundo, botín, misiones, crónica y mazmorras. Se juega con un héroe: los demás esperan con lo suyo guardado (vidas.js). Las reglas del combate y del botín admiten varios, porque en compañía se lucha con los de otras personas.
 // No toca la pantalla: se puede probar en Node (tests/progreso.js).
 const CLAVE = 'aldrun-save-1', MAX_BOLSA = 200, MAX_HEROES = 12;
 let G = null; // la partida en curso
@@ -24,7 +24,7 @@ function llevaPuesto(h) { // de qué conjunto es cada parte según el equipo
 const letraDe = v => 'cpdq'[(v.tono ? 1 : 0) + (v.traje ? 2 : 0)];
 function aspectoDe(h) { if (typeof h.asp === 'string') return h.asp; const v = h.ves || {}, l = llevaPuesto(h); const s = Object.keys(PARTES).map(k => { const t = v[k] ?? l[k]; return t < 0 ? 'x' : t ? t.toString(36) : '-'; }); return s.slice(0, 7).join('') + (v.cara || 0) + (h.eq && h.eq.arma ? Math.min(UNICO, h.eq.arma.q) : 0) + letraDe(v) + (/[^x-]/.test(s[7]) ? s[7] : '') + (v.halo || v.hue ? '!' + (v.halo || '-') + (v.hue || '-') : ''); }
 const ES_ASPECTO = /^[1-9a-kx-]{7}[0-4][0-4][cpdq][1-9a-k]?(?:![a-i-][a-e-])?$/, leeAspecto = S => { const [s, hon = ''] = S.split('!'), o = {}; Object.keys(PARTES).forEach((k, i) => { const c = s[i < 7 ? i : i + 3]; o[k] = !c || c === '-' ? 0 : c === 'x' ? -1 : parseInt(c, 36); }); return Object.assign(o, { cara: +s[7] || 0, q: +s[8] || 0, propio: s[9] === 'p' || s[9] === 'q', traje: s[9] === 'd' || s[9] === 'q', halo: hon[0] && hon[0] !== '-' ? hon[0] : '', hue: hon[1] && hon[1] !== '-' ? hon[1] : '' }); };
-function apuntaAspectos(g) { // recuerda todo lo que se ha tenido alguna vez, para el vestidor; devuelve los conjuntos que acaban de abrir una parte nueva
+function apuntaAspectos(g) { // recuerda todo lo que se ha tenido alguna vez con cualquier héroe, para el vestidor; devuelve los conjuntos que acaban de abrir una parte nueva
   const nuevos = [], hs = Object.keys(SLOTS), mira = x => { if (!x || !x.t) return; const a = g.asp[x.t], b = a | 1 << hs.indexOf(x.s); if (a === b) return; g.asp[x.t] = b; for (const k in PARTES) if (PARTES[k].min && cuantasDe(a) < PARTES[k].min && cuantasDe(b) >= PARTES[k].min) nuevos.push([k, x.t]); }; g.inv.forEach(mira); for (const h of g.heroes) for (const s in h.eq) mira(h.eq[s]); return nuevos;
 }
 function validaHeroe(h) {
@@ -38,18 +38,17 @@ function validaHeroe(h) {
   return n;
 }
 function validaPartida(o) {
-  if (!o || !Array.isArray(o.heroes)) return null;
+  if (!o || !Array.isArray(o.heroes)) return null; o = separaVidas(o);
   const g = partidaNueva(), copia = (de, a, re, f) => { for (const k in de || {}) if (re.test(k)) { const v = f(de[k]); if (v) a[k] = v; } }, op = o.opt || {};
-  g.heroes = o.heroes.filter(h => h && CLS[h.cls]).slice(0, MAX_HEROES).map(validaHeroe); if (!g.heroes.length) return null;
-  g.party = [...new Set((o.party || []).filter(i => g.heroes[i]))].slice(0, 3); if (!g.party.length) g.party = [0];
+  g.heroes = o.heroes.filter(h => h && CLS[h.cls]).slice(0, 1).map(validaHeroe); if (!g.heroes.length) return null; g.party = [0];
   g.inv = (o.inv || []).map(okObjeto).filter(Boolean).slice(0, MAX_BOLSA);
   const cuenta = v => Math.max(0, aNum(v) | 0); copia(o.res, g.res, ES_MAT, cuenta); copia(o.kills, g.kills, /^\d_[0-3b]$/, cuenta); copia(o.claimed, g.claimed, /^\d_\d$/, () => 1); copia(o.visto, g.visto, /^[a-z0-9_]{1,16}$/, () => 1); copia(o.maz, g.maz, /^\d$/, v => entre(cuenta(v), 0, 3));
   if (o.vit && Array.isArray(o.vit.c) && Array.isArray(o.vit.g)) { const v = o.vit.g.map(okObjeto); if (v.length === 4 && v.every(Boolean)) g.vit = { k: cuenta(o.vit.k), g: v, c: [0, 1, 2, 3].filter(i => o.vit.c.includes(i)) }; }
-  if (o.due) { const a = cuenta(o.due.g), b = cuenta(o.due.p); if (a + b) g.due = { g: a, p: b }; } if (o.jun && g.heroes[o.jun | 0]) g.jun = o.jun | 0; if (Array.isArray(o.co)) { const l = o.co.filter(Number.isInteger).slice(-8); if (l.length) g.co = l; } // duelos ganados y perdidos, el héroe con el que juega en compañía y últimos combates en compañía ya cobrados
-  g.asp = TIERS.map((_, i) => cuenta(o.asp && o.asp[i]) & 255); if (o.ar) { const a = validaArena(o.ar, g.heroes.length); if (a) g.ar = a; } if (o.hist) { const h = validaHist(o.hist); if (h) g.hist = h; } if (o.lg) { const l = validaLg(o.lg); if (l) g.lg = l; } { const m = validaMas(o.mas, g.heroes); if (m) g.mas = m; else for (const h of g.heroes) delete h.mas; } if (o.ofi) { const a = validaOfi(o.ofi); if (a) g.ofi = a; } if (o.merc) { const m = validaMerc(o.merc); if (m) g.merc = m; } { const j = validaJef(o.jef); if (j) g.jef = j; } { const e = validaEse(o.es); if (e) g.es = e; } { const q = validaTrono(o.tr); if (q) g.tr = q; } { const q = validaInf(o.inf); if (q) g.inf = q; } { const q = validaTi(o.ti); if (q) g.ti = q; } { const q = validaCm(o.cm); if (q) g.cm = q; } { const q = validaLi(o.li); if (q) g.li = q; } { const q = validaEnt(o.ent, g.heroes.length); if (q) g.ent = q; } { const c = validaCum(o.cum); if (c) g.cum = c; for (const h of g.heroes) for (const k in ES_LETRA_HONOR) if (h.ves[k] && !(c && c.h.includes((k === 'halo' ? 'h' : 'p') + h.ves[k]))) delete h.ves[k]; }
+  if (o.due) { const a = cuenta(o.due.g), b = cuenta(o.due.p); if (a + b) g.due = { g: a, p: b }; } if (Array.isArray(o.co)) { const l = o.co.filter(Number.isInteger).slice(-8); if (l.length) g.co = l; } // duelos ganados y perdidos y últimos combates en compañía ya cobrados
+  g.asp = TIERS.map((_, i) => cuenta(o.asp && o.asp[i]) & 255); if (o.ar) { const a = validaArena(o.ar); if (a) g.ar = a; } if (o.hist) { const h = validaHist(o.hist); if (h) g.hist = h; } if (o.lg) { const l = validaLg(o.lg); if (l) g.lg = l; } { const m = validaMas(o.mas, g.heroes); if (m) g.mas = m; else for (const h of g.heroes) delete h.mas; } if (o.ofi) { const a = validaOfi(o.ofi); if (a) g.ofi = a; } if (o.merc) { const m = validaMerc(o.merc); if (m) g.merc = m; } { const j = validaJef(o.jef); if (j) g.jef = j; } { const e = validaEse(o.es); if (e) g.es = e; } { const q = validaTrono(o.tr); if (q) g.tr = q; } { const q = validaInf(o.inf); if (q) g.inf = q; } { const q = validaTi(o.ti); if (q) g.ti = q; } { const q = validaCm(o.cm); if (q) g.cm = q; } { const q = validaLi(o.li); if (q) g.li = q; } { const q = validaEnt(o.ent, g.heroes.length); if (q) g.ent = q; } { const c = validaCum(o.cum); if (c) g.cum = c; for (const h of g.heroes) for (const k in ES_LETRA_HONOR) if (h.ves[k] && !(c && c.h.includes((k === 'halo' ? 'h' : 'p') + h.ves[k]))) delete h.ves[k]; }
   g.ch = cuenta(o.ch); g.gold = cuenta(o.gold); g.ts = aNum(o.ts); g.wins = cuenta(o.wins); g.r = entre(aNum(o.r) | 0, 0, 9); g.mx = entre(aNum(o.mx, 1) | 0, MUNDO.a, MUNDO.b); g.my = entre(aNum(o.my, 1) | 0, MUNDO.a, MUNDO.b); g.x = aNum(o.x, 8) | 0; g.y = aNum(o.y, 10) | 0;
   g.opt = { snd: op.snd === 0 ? 0 : 1, mus: op.mus === 0 ? 0 : 1, spd: entre(aNum(op.spd, 1) | 0, 1, 3), gfx: entre(aNum(op.gfx) | 0, 0, 3), log: op.log === 0 ? 0 : 1, ...(op.lejos ? { lejos: 1 } : {}), ...(op.solo ? { solo: 1 } : {}), ...(entre(aNum(op.cam) | 0, 0, 2) ? { cam: entre(aNum(op.cam) | 0, 0, 2) } : {}) };
-  ponArmas(g); ponNiveles(g); if (!g.visto.b12) { g.visto.b12 = 1; g.heroes.forEach(ensanchaBarra); } return g;
+  ponArmas(g); ponNiveles(g); if (!g.visto.b12) { g.visto.b12 = 1; g.heroes.forEach(ensanchaBarra); } { const b = validaBaul(o.baul); if (b) g.baul = b; const l = (Array.isArray(o.otros) ? o.otros : []).slice(0, MAX_HEROES - 1).map(v => validaVida(v, o)).filter(Boolean); if (l.length) g.otros = l; } return g;
 }
 // La app de Android guarda además una copia fuera del navegador: se abre la más reciente de las dos
 const leeLocal = () => { let m = null; for (const f of [() => localStorage.getItem(CLAVE), () => window.Aldrun && Aldrun.lee()]) try { const g = validaPartida(JSON.parse(f())); if (g && (!m || g.ts > m.ts)) m = g; } catch { } return m; };
@@ -103,7 +102,7 @@ const LADOS = { oeste: [-1, 0, 'este'], este: [1, 0, 'oeste'], norte: [0, -1, 's
 const esCampamento = () => G.mx === 1 && G.my === 1, esMazmorra = () => G.mx === 2 && G.my === 0;
 const salidasDe = (x, y) => ({ oeste: x > MUNDO.a, este: x < MUNDO.b, norte: y > MUNDO.a, sur: y < MUNDO.b }), haySalida = d => salidasDe(G.mx, G.my)[d];
 const semillaDe = (r, x, y) => 1000 + r * 97 + x * 13 + y * 31;
-const despiertas = () => grupo().every(h => h.lvl >= MAXLV); // con todo el grupo en el 200, las tierras lejanas de las diez regiones suben a ese nivel
+const despiertas = () => grupo().every(h => h.lvl >= MAXLV); // al llegar al 200, las tierras lejanas de las diez regiones suben a ese nivel
 function nivelZona(r, mx, my) { // las lejanas van un paso por delante de la zona que tienen al lado
   const l = lejana(mx, my); if (l && despiertas()) return [MAXLV - 4, MAXLV]; const k = ORDEN.findIndex(o => o[0] === entre(mx, 0, 2) && o[1] === entre(my, 0, 2)); if (k < 0) return null; const c = regLo(r) + Math.min(k + (l ? 1 : 0), 7) * 2.5; return [Math.max(regLo(r), Math.floor(c)), Math.min(regHi(r), Math.ceil(c + 2))];
 }
@@ -129,7 +128,7 @@ function cumpleReto(id, f, hs) { const tot = hs.reduce((a, u) => a + u.hp, 0) / 
 function cobra(foes, { reto = false, dif = 0, hs = grupo(), junto = 0, prima = 0 } = {}) { // apunta el botín en la partida y cuenta qué ha pasado
   // prima: nivel de lo que paga la historia aparte, aunque el objetivo no fuera vencer a nadie
   // junto: combate en compañía, { n: héroes que han luchado entre todos, tope: niveles que puede subir de golpe cada uno }. Quien acompaña a gente de más nivel cobra según el suyo, y la victoria solo cuenta en regiones que ya puede pisar
-  const D = DIFICULTAD[dif], k = (reto ? RETO_PREMIO : 1) * (dif ? D.x : 1), res = {}, loot = [], posada = [], techo = junto ? nivelMax() + 5 : MAXLV; let oro = 0, jef = null; G.wins++; const reb = hs.map(mascotaDe).filter(m => m && m.tr === 'rebusca').reduce((a, m) => Math.max(a, TRUCOS.rebusca.k[m.et]), 0) / 100, donde = Math.max(...foes.map(m => +m.mob.split('_')[0])), com = comidaEn(donde), ben = junto ? 0 : masBendito(); // solo cuenta quien mejor rebusca; ben: lo que da de más la bendición de un santuario
+  const D = DIFICULTAD[dif], k = (reto ? RETO_PREMIO : 1) * (dif ? D.x : 1), res = {}, loot = [], techo = junto ? nivelMax() + 5 : MAXLV; let oro = 0, jef = null; G.wins++; const reb = hs.map(mascotaDe).filter(m => m && m.tr === 'rebusca').reduce((a, m) => Math.max(a, TRUCOS.rebusca.k[m.et]), 0) / 100, donde = Math.max(...foes.map(m => +m.mob.split('_')[0])), com = comidaEn(donde), ben = junto ? 0 : masBendito(); // solo cuenta quien mejor rebusca; ben: lo que da de más la bendición de un santuario
   for (const m of foes) {
     const r = +m.mob.split('_')[0], l = Math.min(m.lvl, techo), cuenta = !junto || regionAbierta(r); if (cuenta) G.kills[m.mob] = (G.kills[m.mob] || 0) + 1; oro += (6 + l * 1.6) * (m.boss ? 6 : 1) * k;
     const n = m.boss ? 2 + dif : (Math.random() < .75) + (Math.random() < .2) + (reb && Math.random() < reb ? 1 : 0) + (com.mat && Math.random() < com.mat ? 1 : 0); if (n) res[m.mob] = (res[m.mob] || 0) + n;
@@ -139,10 +138,10 @@ function cobra(foes, { reto = false, dif = 0, hs = grupo(), junto = 0, prima = 0
   if (!jef && foes.length) cuentaSemana('z');
   if (prima) oro += (6 + prima * 1.6) * 3; oro = Math.round(oro * (1 + reb + (com.oro || 0) + ben + ventaja('oro', hs))); G.gold += oro; if (ventaja('manos', hs)) { const m = foes[Math.random() * foes.length | 0].mob; res[m] = (res[m] || 0) + 1; } if (!junto || regionAbierta(donde)) for (const k of gemaCaida(donde, foes.some(m => m.boss), dif)) res[k] = (res[k] || 0) + 1; for (const i in res) G.res[i] = (G.res[i] || 0) + res[i];
   const ch = Math.round(chatarraCaida(foes, k) * (1 + ventaja('chatarra', hs))); G.ch = (G.ch | 0) + ch; if (ventaja('ojo', hs)) for (const it of loot) if (it.q < 2 && Math.random() < .25) it.q++;
-  for (const k of junto ? [] : acopio(donde)) { res[k.k] = (res[k.k] || 0) + k.n; posada.push(k); }
+
   for (const it of loot) conArma(it, hs); for (const it of loot) if (G.inv.length < MAX_BOLSA) G.inv.push(it); else G.gold += Math.round(itemPrice(it) / 4);
   const filas = hs.map(h => filaXp(h, Math.min((fightXp(foes, h.lvl, heroStats(h).sab) + (prima ? mobXp(prima) * 3 : 0)) * k * (1 + (com.xp || 0) + ben + ventaja('xp', hs)) / (1 + REPARTO * ((junto ? junto.n : hs.length) - 1)), junto ? junto.tope * xpNeed(h.lvl) : Infinity)));
-  return { oro, res, ch, loot, filas, jef, posada, mas: cobraMascotas(foes, hs, dif, junto, Math.random, com.nido || 0), com: gastaComida(donde), eli: junto ? null : gastaElixir(donde), ben: junto ? null : gastaBendicion() };
+  return { oro, res, ch, loot, filas, jef, mas: cobraMascotas(foes, hs, dif, junto, Math.random, com.nido || 0), com: gastaComida(donde), eli: junto ? null : gastaElixir(donde), ben: junto ? null : gastaBendicion() };
 }
 const vendeObjeto = i => { const v = Math.round(itemPrice(G.inv.splice(i, 1)[0]) / 4); G.gold += v; return v; };
 function forja(t, s, e, w) { const c = recipe(t, s); G.gold -= c.gold; for (const [k, n] of c.res) G.res[k] -= n; const r = Math.random(), it = { t, s, e, q: r < .08 ? 3 : r < .35 ? 2 : 1, ...(w ? { w } : {}) }; conArma(it); G.inv.push(it); suma('for'); return it; }

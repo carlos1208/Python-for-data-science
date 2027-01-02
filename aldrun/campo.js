@@ -38,9 +38,9 @@ function escenarioCampo() { // un corral detrás de la aldea: dianas, armeros y 
     [-5, -6.2, .7, 'target', 6.2, .4], [-2.7, -7.3, .7, 'target', 6.2, .2], [-.3, -7.8, .7, 'target', 6.2, 0], [2.3, -7.4, .8, 'weaponrack', 7, -.15], [5, -6.4, .8, 'weaponrack', 7, -.4], [6.2, -4.6, .5, 'barrel', 4.6, .3], [6.5, -3.7, .4, 'barrel_large', .42, 0], [-6.5, -3.6, .5, 'resource_lumber', 1.7, 1], [-6.4, 2.8, .4, 'sack', 8, 0], [6.4, 3.4, .5, 'crates_stacked', .5, .4],
     [-7.3, -7.8, .4, 'banner_shield_red', .8, .5], [7.6, -7.4, .4, 'banner_shield_red', .8, -.6], [-4.7, -7.3, .3, 'post_lantern', .52, .5], [4.9, -7.3, .3, 'post_lantern', .52, -.5], [-8.9, -11.5, 2, 'tent', 4.6, .5, t], [9.2, -11, 2, 'tent', 4.6, -.5, t]] });
 }
-async function entraCampo(i) { // i: un héroe solo; si no, los de la última vez o los del grupo
-  if (EN || modo !== 'mundo' || ocupado) return; const e = entG(), va = i !== undefined ? [+i] : e.hs.filter(j => G.heroes[j]), nuevo = !e.hs.length; EN = { foto: JSON.parse(JSON.stringify(Object.fromEntries(CONF_G.filter(k => G[k] !== undefined).map(k => [k, G[k]])))), cfg: '', vivo: null, inf: null, auto: 0 };
-  G.party = va.length ? va : G.party.slice(); e.hs = G.party.slice(); quien = G.party[0];
+async function entraCampo() {
+  if (EN || modo !== 'mundo' || ocupado) return; const e = entG(), nuevo = !e.hs.length; EN = { foto: JSON.parse(JSON.stringify(Object.fromEntries(CONF_G.filter(k => G[k] !== undefined).map(k => [k, G[k]])))), cfg: '', vivo: null, inf: null, auto: 0 };
+  e.hs = [0]; quien = 0;
   try { ocupado = true; cierra(1); suena('portal'); await telon(1); await cargaRegion(G.r, grupo()); vacia(); escenarioCampo(); M3.rejilla.value = .6; CAM.libre = 0; CAM.u = null; plantaCampo(); ponMusica('mundo', G.r); await M3.listo(); await telon(0); ocupado = false; if (nuevo) abre('entreno'); } catch (x) { anota(x, 'el campo'); await interrumpe(); }
 }
 function plantaCampo() { // una prueba nueva con lo que llevan puesto ahora, y el contador a cero
@@ -58,9 +58,9 @@ function cambiosCampo() { // en qué han cambiado los héroes desde que se entr�
   return G.heroes.map((h, i) => { const a = EN.foto.heroes[i]; if (!a || JSON.stringify(a) === JSON.stringify(h)) return null; const l = quePasa(aCarta(a), aCarta(h)); return [h.name, l.length ? l : ['el aspecto']]; }).filter(Boolean);
 }
 async function saleCampo(queda) { // queda: 1, se quedan los cambios; 0, todo como estaba; sin decir nada, se pregunta si hace falta
-  if (!EN) return; if (queda === undefined && cambiosCampo().length) { if (modo === 'lucha') plantaCampo(); ocupado = false; return abre('entsalida'); } const party = EN.foto.party, hs = G.party.slice(); ocupado = true; if (EN.inf) EN.inf.para = 1; if (!queda) quitaFoto(); else G.party = party; entG().hs = hs; EN = null; cierra(1); guarda(); suena('portal'); await llega(null, { callado: 1 }); if (AR.est === 'lista') protege('la ficha', () => mandaFicha());
+  if (!EN) return; if (queda === undefined && cambiosCampo().length) { if (modo === 'lucha') plantaCampo(); ocupado = false; return abre('entsalida'); } ocupado = true; if (EN.inf) EN.inf.para = 1; if (!queda) quitaFoto(); EN = null; cierra(1); guarda(); suena('portal'); await llega(null, { callado: 1 }); if (AR.est === 'lista') protege('la ficha', () => mandaFicha());
 }
-P.entsalida = { t: 'Salir del campo', chica: 1, h: () => `<p>Aquí dentro has cambiado la configuración:</p><ul class="ent-cambios">${cambiosCampo().map(([n, l]) => `<li><b>${escapa(n)}</b><span>${listaDe(l)}</span></li>`).join('')}</ul><p class="mut">¿Os la lleváis puesta o volvéis a lo de antes? Lo que hayas guardado en el informe se conserva igual.</p><div class="fila fin">${boton('Volver como estaba', 'data-a="entsale:0"')}${boton('Quedarme con los cambios', 'data-a="entsale:1"', 'oro')}</div><div class="fila fin">${boton('Seguir entrenando', 'data-a="cierra"')}</div>` };
+P.entsalida = { t: 'Salir del campo', chica: 1, h: () => `<p>Aquí dentro has cambiado la configuración:</p><ul class="ent-cambios">${cambiosCampo().map(([n, l]) => `<li><b>${escapa(n)}</b><span>${listaDe(l)}</span></li>`).join('')}</ul><p class="mut">¿Te la llevas puesta o vuelves a lo de antes? Lo que hayas guardado en el informe se conserva igual.</p><div class="fila fin">${boton('Volver como estaba', 'data-a="entsale:0"')}${boton('Quedarme con los cambios', 'data-a="entsale:1"', 'oro')}</div><div class="fila fin">${boton('Seguir entrenando', 'data-a="cierra"')}</div>` };
 
 // ---- Qué se puede tocar aquí dentro: todo lo que cambia la configuración, y nada que gaste, venda o lleve a otro sitio ----
 const VENTANAS_E = /^(entreno|informe|entsalida|pj|tal|spells|inv|ves|mas|par|ran|ese|oficios|forja)$/;
@@ -81,15 +81,14 @@ function contadorCampo() { // lo que se lleva medido
   const q = F.cuentas(), ro = Math.max(1, F.round), k = op.k, t = k === 'd' || k === 'g' ? [q.d, 'por ronda'] : k === 'm' ? [q.d, 'de daño por ronda'] : [q.br, 'soportado'], p = [t[1], k === 't' || k === 'c' ? '' : `${cifra(Math.round(q.v * (k === 'm' ? 1 : q.r)))} en total`, k === 't' || k === 'c' || k === 'm' ? `cura ${cifra(Math.round(q.c + q.e))} por ronda` : '', q.pa && q.lib > 0 ? `${num1(q.lib)} PA sin gastar` : ''].filter(Boolean);
   return `${icoMenu(ICO_E.informe)}<div class="cont-e"><b>${cifra(Math.round(t[0]))}</b>${F.tope && !conFin(k) ? `<span class="va"><i style="width:${Math.min(100, (ro - 1) / F.tope * 100)}%"></i><em>Ronda ${ro} de ${F.tope}</em></span>` : ''}<small>${p.join(' · ')}</small></div>`;
 }
-AC.entotra = () => { if (!enCampo()) return; EN.auto = LU.auto; suena('clic'); aviso('Contador a cero'); ocupado = false; plantaCampo(); }; AC.entacaba = () => { suena('clic'); return acabaCampo(); }; AC.entsale = q => saleCampo(q === undefined ? undefined : +q); AC.entrena = i => entraCampo(i);
+AC.entotra = () => { if (!enCampo()) return; EN.auto = LU.auto; suena('clic'); aviso('Contador a cero'); ocupado = false; plantaCampo(); }; AC.entacaba = () => { suena('clic'); return acabaCampo(); }; AC.entsale = q => saleCampo(q === undefined ? undefined : +q); AC.entrena = () => entraCampo();
 AC.entmide = () => { if (modo !== 'previa' || ocupado) return; suena('clic'); abre('informe'); };
 
 // ---- La ventana de la prueba ----
 P.entreno = {
   t: 'Campo de entrenamiento', h() {
     const op = opCampo(), lv = nivelCampo(grupo()), sel = (a, l, v) => `<div class="selec">${l.map(([k, t]) => `<button data-a="${a}:${k}" class="${String(v) === String(k) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-    return `<h3>Quién entrena <small>de uno a tres</small></h3><div class="heroes ent-hs">${G.heroes.map((h, i) => `<button data-a="enthe:${i}" class="${G.party.includes(i) ? 'on' : ''}">${retratoAro(h, '', `<em>${h.lvl}</em>`)}<span>${escapa(h.name)}</span></button>`).join('')}</div>
-    <h3>Qué se prueba</h3><div class="ent-pruebas">${Object.entries(PRUEBA).map(([k, q]) => `<button data-a="entpru:0:${k}" class="${op.k === k ? 'on' : ''}">${icoHtml('comun', ROL[q.ico] ? ROL[q.ico].ico : INTERFAZ.reto[0], ROL[q.ico] ? ROL[q.ico].c : 'luz')}<span><b>${q.n}</b><small>${q.d}</small></span></button>`).join('')}</div>
+    return `<h3>Qué se prueba</h3><div class="ent-pruebas">${Object.entries(PRUEBA).map(([k, q]) => `<button data-a="entpru:0:${k}" class="${op.k === k ? 'on' : ''}">${icoHtml('comun', ROL[q.ico] ? ROL[q.ico].ico : INTERFAZ.reto[0], ROL[q.ico] ? ROL[q.ico].c : 'luz')}<span><b>${q.n}</b><small>${q.d}</small></span></button>`).join('')}</div>
     <div class="ent-ajustes"><div><b>Muñecos</b><div class="selec">${Object.entries(ELEM_E).map(([k, [n, i]]) => `<button data-a="entpru:1:${k}" class="${op.el === k ? 'on' : ''}" aria-label="${n}" data-tip="txt:${k === 'x' ? 'Sin elemento: ni débiles ni fuertes contra nadie, y pegan cada vez con uno' : `De ${n.toLowerCase()}`}">${icoUi(i)}</button>`).join('')}</div></div>
     ${/[tcm]/.test(op.k) ? `<div><b>Pegada</b>${sel('entpru:2', PEGADA_E.map((n, i) => [i, n]), op.dur)}</div>` : ''}${conFin(op.k) ? '' : `<div><b>Rondas</b>${sel('entpru:3', ENTRENO.rondas.map((n, i) => [i, n || 'Libre']), ENTRENO.rondas.indexOf(op.r))}</div>`}</div>
     <p class="mut">${op.k === 'd' || op.k === 'g' ? `Los muñecos tienen mucha vida y apenas pegan. Se compara con lo corriente a nivel ${lv}.` : `Los muñecos pegan como monstruos de nivel ${lv}${op.dur ? `, y un ${Math.round((ENTRENO.dur[op.dur] - 1) * 100)} % más fuerte` : ''}. Se compara con lo corriente a ese nivel.`} «Medir» juega muchos combates seguidos en automático y saca el informe; en «Entrenar» juegas tú.</p>
@@ -97,7 +96,7 @@ P.entreno = {
   },
 };
 AC.entpru = (i, v) => { const e = entG(), s = e.op.split(''); s[+i] = v; if (ES_PRUEBA.test(s.join(''))) e.op = s.join(''); hecho('elige'); };
-AC.enthe = i => { i = +i; const l = G.party.slice(), j = l.indexOf(i); if (j >= 0) { if (l.length < 2) return void suena('no'); l.splice(j, 1); } else if (l.length > 2) { suena('no'); return void aviso('Como mucho, tres a la vez', 'mal'); } else l.push(i); G.party = l; entG().hs = l.slice(); if (!l.includes(quien)) quien = l[0]; hecho('elige'); };
+
 AC.entjuega = () => { cierra(1); repasaCampo(); comienza(); };
 
 // ---- En la aldea: el muñeco de la plaza, la tarjeta del mapa y el botón del personaje ----
